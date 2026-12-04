@@ -6,6 +6,8 @@ using System.Text.RegularExpressions;
 
 namespace Hub;
 
+using static Hub.HubText;
+
 internal static partial class SyncArchive
 {
     internal const int Limit = 48 * 1024 * 1024;
@@ -97,13 +99,13 @@ internal static partial class SyncArchive
         List<SharedUser> users = [];
         foreach (var (key, bytes) in data)
         {
-            if (!ValidKey(key)) throw new IOException("동기화 파일의 경로 형식이 맞지 않습니다.");
+            if (!ValidKey(key)) throw new IOException(Tr("InvalidSyncPath"));
             if (key.EndsWith("/profile.json", StringComparison.Ordinal))
             {
                 var profile = JsonSerializer.Deserialize<Profile>(bytes);
                 if (profile is null || key != $"profiles/{profile.Id:N}/profile.json" ||
                     string.IsNullOrWhiteSpace(profile.Name) || !ReleaseCatalog.ValidTag(profile.Tag))
-                    throw new IOException("동기화 프로필의 형식이 맞지 않습니다.");
+                    throw new IOException(Tr("InvalidSyncedProfile"));
                 profiles.Add(profile with { ImageFile = null });
             }
             else if (key.EndsWith("/user.json", StringComparison.Ordinal))
@@ -111,7 +113,7 @@ internal static partial class SyncArchive
                 var user = JsonSerializer.Deserialize<SharedUser>(bytes);
                 if (user is null || key != $"users/{user.Id:N}/user.json" ||
                     string.IsNullOrWhiteSpace(user.Name) || string.IsNullOrWhiteSpace(user.Family))
-                    throw new IOException("동기화 사용자의 형식이 맞지 않습니다.");
+                    throw new IOException(Tr("InvalidSyncedUser"));
                 users.Add(user);
             }
         }
@@ -148,7 +150,7 @@ internal static partial class SyncArchive
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
             foreach (var (key, bytes) in data)
             {
-                if (!ValidKey(key)) throw new IOException("동기화 파일 이름을 확인해 주세요.");
+                if (!ValidKey(key)) throw new IOException(Tr("InvalidSyncFileName"));
                 using var output = zip.CreateEntry(key).Open();
                 output.Write(bytes);
             }
@@ -157,7 +159,7 @@ internal static partial class SyncArchive
 
     internal static Dictionary<string, byte[]> Unpack(byte[] archive)
     {
-        if (archive.Length > Limit) throw new IOException("GitHub 동기화 파일이 48MiB를 넘습니다.");
+        if (archive.Length > Limit) throw new IOException(Tr("SyncFileTooLarge"));
         Dictionary<string, byte[]> data = new(StringComparer.Ordinal);
         HashSet<string> paths = new(StringComparer.OrdinalIgnoreCase);
         using var zip = new ZipArchive(new MemoryStream(archive, writable: false));
@@ -166,7 +168,7 @@ internal static partial class SyncArchive
         {
             size += entry.Length;
             if (size > Limit || data.Count >= 10000 || !ValidKey(entry.FullName) || !paths.Add(entry.FullName))
-                throw new IOException("GitHub 동기화 파일의 크기 또는 경로를 확인해 주세요.");
+                throw new IOException(Tr("InvalidSyncArchive"));
             using var stream = entry.Open();
             var bytes = new byte[(int)entry.Length];
             stream.ReadExactly(bytes);
@@ -235,7 +237,7 @@ internal static partial class SyncArchive
 
     private static byte[] ReadLocal(string file)
     {
-        if (new FileInfo(file).Length > Limit) throw new IOException("동기화 파일 한 개가 48MiB를 넘습니다.");
+        if (new FileInfo(file).Length > Limit) throw new IOException(Tr("SingleSyncFileTooLarge"));
         return File.ReadAllBytes(file);
     }
 
@@ -254,7 +256,7 @@ internal static partial class SyncArchive
     private static void CheckSize(Dictionary<string, byte[]> data)
     {
         if (data.Count > 10000 || data.Values.Sum(v => (long)v.Length) > Limit)
-            throw new IOException("저장 데이터가 GitHub 동기화 한도인 48MiB를 넘습니다.");
+            throw new IOException(Tr("SyncDataTooLarge"));
     }
 
     private static bool Equal(byte[]? left, byte[]? right) => left is null ? right is null :

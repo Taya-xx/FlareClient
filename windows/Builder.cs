@@ -8,6 +8,8 @@ using System.Text.RegularExpressions;
 
 namespace Hub;
 
+using static Hub.HubText;
+
 public sealed record BuiltGame(string Tag, string JarHash, int Java, int Revision);
 public sealed record BuildProgress(string Message, int Percent);
 
@@ -19,7 +21,7 @@ public sealed class SourceBuilder(HubPaths paths)
 
     public async Task<BuiltGame> BuildAsync(Profile profile, Release release, IProgress<BuildProgress> progress, CancellationToken token)
     {
-        if (profile.Tag != release.Tag) throw new ArgumentException("릴리스와 프로필의 버전이 다릅니다.");
+        if (profile.Tag != release.Tag) throw new ArgumentException(Tr("ReleaseVersionMismatch"));
         await BuildGate.WaitAsync(token).ConfigureAwait(false);
         try
         {
@@ -43,19 +45,19 @@ public sealed class SourceBuilder(HubPaths paths)
         {
             log = new(paths.BuildLog(tag), false) { AutoFlush = true };
             await log.WriteLineAsync($"{tag} | {DateTimeOffset.Now:O} | GitHub source tag");
-            progress.Report(new("GitHub에서 소스 가져오는 중", 8));
+            progress.Report(new(Tr("FetchingSource"), 8));
             string sourceZip = Path.Combine(stage, "source.zip");
             await DownloadAsync($"https://codeload.github.com/Anuken/Mindustry/zip/refs/tags/{Uri.EscapeDataString(tag)}",
                 sourceZip, token).ConfigureAwait(false);
             string source = Extract(sourceZip, Path.Combine(stage, "src"), token);
             File.Delete(sourceZip);
             string wrapper = Path.Combine(source, "gradle", "wrapper", "gradle-wrapper.properties");
-            if (!File.Exists(wrapper)) throw new IOException("이 태그에 Gradle 빌드 설정이 없습니다.");
+            if (!File.Exists(wrapper)) throw new IOException(Tr("GradleWrapperMissing"));
             var gradle = GradleVersion(File.ReadAllText(wrapper));
             int java = BuildJava(source, gradle);
             await log.WriteLineAsync($"Gradle {gradle} | JDK {java}");
 
-            progress.Report(new($"빌드 도구 준비 중 · Java {java}", 24));
+            progress.Report(new(Tr("PreparingBuildTools", java), 24));
             string jdk = await GetJdkAsync(java, token).ConfigureAwait(false);
             string gradleHome = await GetGradleAsync(gradle, token).ConfigureAwait(false);
             await AdaptBuildAsync(source, release, gradle, log, token).ConfigureAwait(false);
@@ -64,7 +66,7 @@ public sealed class SourceBuilder(HubPaths paths)
                 string? arcRevision = ReadArcRevision(source);
                 if (arcRevision is not null)
                 {
-                    progress.Report(new("해당 버전의 Arc 소스 빌드 중", 35));
+                    progress.Report(new(Tr("BuildingArc"), 35));
                     await PrepareArcAsync(source, jdk, gradleHome, gradle, arcRevision,
                         Path.Combine(stage, "runtime"), progress, log, token).ConfigureAwait(false);
                 }
@@ -74,16 +76,16 @@ public sealed class SourceBuilder(HubPaths paths)
             var start = GradleStart(source, jdk, gradleHome, gradle, Path.Combine(stage, "runtime"));
             string task = Directory.Exists(Path.Combine(source, "desktop")) ? ":desktop:dist" : "dist";
             foreach (var arg in new[] { task, $"-Pbuildversion={tag.TrimStart('v', 'V')}", "-Prelease" }) start.ArgumentList.Add(arg);
-            progress.Report(new("Mindustry 데스크톱 소스 빌드 중", 45));
+            progress.Report(new(Tr("BuildingDesktop"), 45));
             int exit = await RunGradleAsync(start, log, progress, token).ConfigureAwait(false);
-            if (exit != 0) throw new IOException($"Gradle 빌드 실패 (종료 코드 {exit}). 빌드 로그를 열어 확인할 수 있습니다.");
+            if (exit != 0) throw new IOException(Tr("GradleBuildFailed", exit));
 
             string output = Path.Combine(source, "desktop", "build", "libs");
             string jar = Directory.Exists(output)
                 ? Directory.EnumerateFiles(output, "*.jar").Where(HasMainClass).MaxBy(path => new FileInfo(path).Length)
-                    ?? throw new IOException("실행 가능한 데스크톱 JAR를 찾지 못했습니다.")
-                : throw new IOException("데스크톱 빌드 결과물이 없습니다.");
-            progress.Report(new("빌드 결과 확인 중", 93));
+                    ?? throw new IOException(Tr("RunnableJarMissing"))
+                : throw new IOException(Tr("DesktopBuildMissing"));
+            progress.Report(new(Tr("CheckingBuild"), 93));
             token.ThrowIfCancellationRequested();
             Directory.CreateDirectory(Path.GetDirectoryName(build)!);
             string completed = Directory.CreateDirectory(Path.Combine(stage, "Completed")).FullName;
@@ -93,7 +95,7 @@ public sealed class SourceBuilder(HubPaths paths)
             AtomicJson.Write(Path.Combine(completed, "build.json"), receipt);
             Clean(build);
             Directory.Move(completed, build);
-            progress.Report(new("소스 빌드 완료", 100));
+            progress.Report(new(Tr("BuildComplete"), 100));
             return receipt;
         }
         catch (Exception ex)
@@ -114,21 +116,21 @@ public sealed class SourceBuilder(HubPaths paths)
     {
         if (FindRunning(profile) is { } existing) return Task.FromResult((existing, GameDirectory(profile)));
         if (SharedSessions.ProfilePending(paths, profile.Id))
-            throw new IOException("이 프로필에 정리할 공유 저장이 있습니다. 연결된 사용자로 다시 실행해 주세요.");
+            throw new IOException(Tr("PendingSharedSave"));
         return Task.FromResult(LaunchGame(profile, built, GameDirectory(profile), GameRuntime(profile), token));
     }
 
     internal (Process Process, string Directory) LaunchGame(Profile profile, BuiltGame built, string game, string runtime, CancellationToken token)
     {
-        if (built.Tag != profile.Tag) throw new ArgumentException("빌드와 프로필의 버전이 다릅니다.");
+        if (built.Tag != profile.Tag) throw new ArgumentException(Tr("BuildVersionMismatch"));
         string version = paths.ProfileVersion(profile.Id, profile.Tag);
         Directory.CreateDirectory(game);
         string tool = JdkDirectory(built.Java);
         if (!File.Exists(Path.Combine(tool, "bin", "javaw.exe")))
-            throw new IOException("프로필 실행에 필요한 Java가 없습니다.");
+            throw new IOException(Tr("JavaMissing"));
         string jar = Path.Combine(paths.BuildDirectory(profile), "Mindustry.jar");
         if (!HashFile(jar).Equals(built.JarHash, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("프로필의 게임 파일이 변경되었습니다. 프로필 설정에서 다시 빌드해 주세요.");
+            throw new IOException(Tr("GameFilesChanged"));
         var start = CreateJavaStart(tool, game, runtime, true);
         start.Environment["MINDUSTRY_DATA_DIR"] = game;
         start.ArgumentList.Add("-Dorg.lwjgl.system.SharedLibraryExtractPath=" +
@@ -137,12 +139,12 @@ public sealed class SourceBuilder(HubPaths paths)
         start.ArgumentList.Add("-jar");
         start.ArgumentList.Add(jar);
         token.ThrowIfCancellationRequested();
-        var process = Process.Start(start) ?? throw new IOException("Mindustry 실행 프로세스를 만들 수 없습니다.");
+        var process = Process.Start(start) ?? throw new IOException(Tr("GameProcessFailed"));
         if (process.HasExited)
         {
             int code = process.ExitCode;
             process.Dispose();
-            throw new IOException($"Mindustry가 바로 종료되었습니다 (종료 코드 {code}).");
+            throw new IOException(Tr("GameClosedImmediately", code));
         }
         try
         {
@@ -236,7 +238,7 @@ public sealed class SourceBuilder(HubPaths paths)
             await InstallToolAsync(url.ToString(), destination, Path.Combine("bin", "javac.exe"), null, token).ConfigureAwait(false);
             return destination;
         }
-        throw new IOException($"Azul에서 Windows x64 JDK {java}를 찾지 못했습니다.");
+        throw new IOException(Tr("JdkUnavailable", java));
     }
 
     private string JdkDirectory(int java) => Path.Combine(paths.Toolchains, $"Java-{java}");
@@ -249,7 +251,7 @@ public sealed class SourceBuilder(HubPaths paths)
         string url = $"https://downloads.gradle.org/distributions/gradle-{gradle}-bin.zip";
         string checksum = (await ReleaseCatalog.Web.GetStringAsync(url + ".sha256", token).ConfigureAwait(false)).Trim();
         if (!Regex.IsMatch(checksum, @"\A[a-f0-9]{64}\z", RegexOptions.IgnoreCase))
-            throw new IOException("Gradle의 공식 SHA-256을 읽을 수 없습니다.");
+            throw new IOException(Tr("GradleChecksumMissing"));
         await InstallToolAsync(url, destination, probe, checksum, token).ConfigureAwait(false);
         return destination;
     }
@@ -265,9 +267,9 @@ public sealed class SourceBuilder(HubPaths paths)
             string zip = Path.Combine(stage, "tool.zip");
             await DownloadAsync(url, zip, token).ConfigureAwait(false);
             if (checksum is not null && !HashFile(zip).Equals(checksum, StringComparison.OrdinalIgnoreCase))
-                throw new IOException("도구 다운로드의 SHA-256이 일치하지 않습니다.");
+                throw new IOException(Tr("ToolChecksumMismatch"));
             string extracted = Extract(zip, Path.Combine(stage, "extract"), token);
-            if (!File.Exists(Path.Combine(extracted, probe))) throw new IOException("다운로드한 도구가 올바르지 않습니다.");
+            if (!File.Exists(Path.Combine(extracted, probe))) throw new IOException(Tr("InvalidToolDownload"));
             Clean(destination);
             Directory.Move(extracted, destination);
         }
@@ -289,7 +291,7 @@ public sealed class SourceBuilder(HubPaths paths)
                 await using var file = File.Create(path);
                 await input.CopyToAsync(file, deadline.Token).ConfigureAwait(false);
                 if (response.Content.Headers.ContentLength is long expected && expected != file.Length)
-                    throw new IOException("다운로드가 중간에 끊겼습니다.");
+                    throw new IOException(Tr("DownloadInterrupted"));
                 return;
             }
             catch (Exception ex) when (attempt < 3 && !token.IsCancellationRequested
@@ -309,7 +311,7 @@ public sealed class SourceBuilder(HubPaths paths)
             token.ThrowIfCancellationRequested();
             string path = Path.GetFullPath(Path.Combine(root, entry.FullName));
             if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase) || entry.FullName.Contains(':'))
-                throw new IOException("압축 파일에 잘못된 경로가 포함되어 있습니다.");
+                throw new IOException(Tr("InvalidArchivePath"));
             if (entry.Name.Length == 0) Directory.CreateDirectory(path);
             else
             {
@@ -319,7 +321,7 @@ public sealed class SourceBuilder(HubPaths paths)
         }
         string[] children = Directory.GetFileSystemEntries(directory);
         if (children.Length != 1 || !Directory.Exists(children[0]))
-            throw new IOException("압축 파일에서 최상위 폴더를 찾지 못했습니다.");
+            throw new IOException(Tr("ArchiveFolderMissing"));
         return children[0];
     }
 
@@ -327,7 +329,7 @@ public sealed class SourceBuilder(HubPaths paths)
     {
         var match = Regex.Match(properties, @"gradle-(\d+\.\d+(?:\.\d+)?)-(?:bin|all)\.zip");
         return match.Success ? Version.Parse(match.Groups[1].Value)
-            : throw new IOException("해당 태그의 Gradle 배포 버전을 확인할 수 없습니다.");
+            : throw new IOException(Tr("GradleVersionUnknown"));
     }
 
     private static int BuildJava(string source, Version gradle)
@@ -401,7 +403,7 @@ public sealed class SourceBuilder(HubPaths paths)
             response.EnsureSuccessStatusCode();
             using var commit = JsonDocument.Parse(await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false));
             string revision = commit.RootElement[0].GetProperty("sha").GetString()!;
-            if (!Regex.IsMatch(revision, @"\A[a-f0-9]{40}\z")) throw new IOException("당시 Arc 커밋을 확인할 수 없습니다.");
+            if (!Regex.IsMatch(revision, @"\A[a-f0-9]{40}\z")) throw new IOException(Tr("ArcCommitUnknown"));
             root = Regex.Replace(root, @"'git ls-remote https://github\.com/Anuken/Arc\.git'\.execute\(\)\.text\.split\([^\r\n]+?\)\[0\]", $"'{revision[..10]}'");
             File.AppendAllText(Path.Combine(source, "gradle.properties"), $"\narchash={revision}\n");
             await log.WriteLineAsync($"Historical Arc revision: {revision}");
@@ -537,7 +539,7 @@ public sealed class SourceBuilder(HubPaths paths)
         var start = GradleStart(arc, jdk, gradleHome, gradle, runtime);
         start.ArgumentList.Add("jar");
         int exit = await RunGradleAsync(start, log, progress, token).ConfigureAwait(false);
-        if (exit != 0) throw new IOException($"Arc 소스 빌드 실패 (종료 코드 {exit}).");
+        if (exit != 0) throw new IOException(Tr("ArcBuildFailed", exit));
         File.Move(Path.Combine(arc, "build", "libs", "HubArc.jar"), Path.Combine(source, "HubArc.jar"));
 
     }

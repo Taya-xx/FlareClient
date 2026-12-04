@@ -9,6 +9,8 @@ using System.Text.Json;
 
 namespace Hub;
 
+using static Hub.HubText;
+
 internal sealed record GitHubDeviceCode(string Code, string UserCode, string VerificationUrl, int Expires, int Interval);
 internal sealed record GitHubAccount(string Login, string AvatarUrl);
 internal sealed record GitHubSession(string Token, GitHubAccount Account, string Repository);
@@ -29,7 +31,7 @@ internal sealed class GitHubConnection(HubPaths paths)
     internal void SaveClientId(string value)
     {
         if (value.Length < 8 || value.Length > 100 || value.Any(c => !char.IsAsciiLetterOrDigit(c)))
-            throw new IOException("GitHub OAuth Client ID를 확인해 주세요.");
+            throw new IOException(Tr("InvalidOAuthClient"));
         Directory.CreateDirectory(Path.GetDirectoryName(ClientPath)!);
         File.WriteAllText(ClientPath, value);
     }
@@ -74,7 +76,7 @@ internal sealed class GitHubConnection(HubPaths paths)
         var json = result.RootElement;
         if (json.TryGetProperty("error", out var error))
             throw new IOException(error.GetString() == "device_flow_disabled"
-                ? "GitHub OAuth 앱 설정에서 Device Flow를 켜 주세요." : "GitHub OAuth Client ID를 확인해 주세요.");
+                ? Tr("EnableDeviceFlow") : Tr("InvalidOAuthClient"));
         string code = json.GetProperty("device_code").GetString()!;
         string userCode = json.GetProperty("user_code").GetString()!;
         return new(code, userCode, "https://github.com/login/device", json.GetProperty("expires_in").GetInt32(),
@@ -99,12 +101,12 @@ internal sealed class GitHubConnection(HubPaths paths)
                 string? error = json.GetProperty("error").GetString();
                 if (error == "authorization_pending") continue;
                 if (error == "slow_down") { interval += 5; continue; }
-                throw new IOException(error == "access_denied" ? "GitHub 로그인이 거부되었습니다." : "GitHub 인증이 만료되었습니다.");
+                throw new IOException(error == "access_denied" ? Tr("OAuthDenied") : Tr("OAuthExpired"));
             }
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
-            throw new IOException("GitHub 인증 시간이 초과되었습니다.");
+            throw new IOException(Tr("OAuthTimeout"));
         }
     }
 
@@ -143,7 +145,7 @@ internal sealed class GitHubConnection(HubPaths paths)
         Verify(response);
         using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(token), cancellationToken: token);
         if (!json.RootElement.GetProperty("private").GetBoolean())
-            throw new IOException("저장 데이터의 동기화에는 비공개 GitHub 저장소를 연결해 주세요.");
+            throw new IOException(Tr("UsePrivateRepo"));
     }
 
     internal static async Task<GitHubFile> ReadFileAsync(GitHubSession session, string path, CancellationToken token)
@@ -157,7 +159,7 @@ internal sealed class GitHubConnection(HubPaths paths)
         var file = json.RootElement;
         string sha = file.GetProperty("sha").GetString()!;
         if (sha.Length != 40 || sha.Any(c => !char.IsAsciiHexDigit(c)) || file.GetProperty("size").GetInt64() > SyncArchive.Limit)
-            throw new IOException("GitHub 동기화 파일의 크기 또는 형식이 올바르지 않습니다.");
+            throw new IOException(Tr("InvalidSyncPayload"));
         if (file.GetProperty("encoding").GetString() == "base64")
             return new(Convert.FromBase64String(file.GetProperty("content").GetString()!), sha);
         using var raw = await SendAsync($"{prefix}/git/blobs/{sha}", session.Token, "application/vnd.github.raw+json", cancellation: token);
@@ -167,7 +169,7 @@ internal sealed class GitHubConnection(HubPaths paths)
 
     internal static async Task<bool> WriteFileAsync(GitHubSession session, string path, byte[] archive, string? sha, CancellationToken token)
     {
-        if (archive.Length > SyncArchive.Limit) throw new IOException("압축된 GitHub 동기화 파일이 48MiB를 넘습니다.");
+        if (archive.Length > SyncArchive.Limit) throw new IOException(Tr("CompressedSyncTooLarge"));
         object body = sha is null
             ? new { message = "Sync Mindustry Launcher data", content = Convert.ToBase64String(archive) }
             : new { message = "Sync Mindustry Launcher data", content = Convert.ToBase64String(archive), sha };
@@ -206,9 +208,9 @@ internal sealed class GitHubConnection(HubPaths paths)
         if (response.IsSuccessStatusCode) return;
         throw new IOException(response.StatusCode switch
         {
-            HttpStatusCode.Unauthorized => "GitHub 인증이 만료되었습니다. 설정에서 다시 로그인해 주세요.",
-            HttpStatusCode.Forbidden => "GitHub 저장소에 대한 접근 권한 또는 API 한도를 확인해 주세요.",
-            _ => $"GitHub 요청 실패 ({(int)response.StatusCode})"
+            HttpStatusCode.Unauthorized => Tr("GitHubReauthenticate"),
+            HttpStatusCode.Forbidden => Tr("GitHubForbidden"),
+            _ => Tr("GitHubRequestFailed", (int)response.StatusCode)
         });
     }
 
@@ -218,7 +220,7 @@ internal sealed class GitHubConnection(HubPaths paths)
         if (parts.Length != 2 || parts.Any(part => part.Length == 0 || part is "." or ".." ||
             part.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_' or '.'))) ||
             value.Equals(DistributionRepository, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("별도의 동기화 저장소를 선택해 주세요.");
+            throw new IOException(Tr("SeparateSyncRepo"));
         return string.Join('/', parts.Select(Uri.EscapeDataString));
     }
 
@@ -230,7 +232,7 @@ internal sealed class GitHubConnection(HubPaths paths)
         int read;
         while ((read = await input.ReadAsync(buffer, token)) > 0)
         {
-            if (output.Length + read > SyncArchive.Limit) throw new IOException("GitHub 동기화 파일이 48MiB를 넘습니다.");
+            if (output.Length + read > SyncArchive.Limit) throw new IOException(Tr("SyncFileTooLarge"));
             output.Write(buffer, 0, read);
         }
         return output.ToArray();

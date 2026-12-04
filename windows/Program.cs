@@ -2,6 +2,8 @@ using System.Windows;
 
 namespace Hub;
 
+using static Hub.HubText;
+
 public static class Program
 {
     [STAThread]
@@ -10,6 +12,7 @@ public static class Program
         var paths = new HubPaths(AppContext.BaseDirectory);
         if (args is ["--shared-session", var id] && Guid.TryParseExact(id, "N", out Guid request))
         {
+            Initialize(paths, saveDefault: false);
             SharedSessions.Work(paths, request);
             return;
         }
@@ -19,11 +22,13 @@ public static class Program
         catch (AbandonedMutexException) { owns = true; }
         if (!owns)
         {
-            MessageBox.Show("이 폴더의 Mindustry Launcher가 이미 실행 중입니다.", "Mindustry Launcher");
+            Initialize(paths, saveDefault: false);
+            MessageBox.Show(Tr("AlreadyRunning"), "Mindustry Launcher");
             return;
         }
         try
         {
+            Initialize(paths);
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
             var window = new HubWindow(paths);
             if (args is not ["--skip-launcher-update"]) window.CheckReleaseOnStartup();

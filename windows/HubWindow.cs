@@ -7,12 +7,15 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Shell;
 
 namespace Hub;
+
+using static Hub.HubText;
 
 internal sealed partial class HubWindow : Window
 {
@@ -49,6 +52,7 @@ internal sealed partial class HubWindow : Window
     private bool closeRequested;
     private bool localOperation;
     private Task? catalogRequest;
+    private event Action? LanguageChanged;
 
     private enum Page { Home, Profiles, Users, Settings }
 
@@ -67,7 +71,8 @@ internal sealed partial class HubWindow : Window
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.CanResize;
         Background = BackgroundColor;
-        FontFamily = new("Segoe UI, Malgun Gothic");
+        Language = XmlLanguage.GetLanguage(HubText.Current.Code);
+        FontFamily = new("Global User Interface");
         Resources.MergedDictionaries.Add(new()
         {
             Source = new Uri("ScrollBars.xaml", UriKind.Relative)
@@ -124,9 +129,9 @@ internal sealed partial class HubWindow : Window
     {
         var bar = new DockPanel { Background = Rail, LastChildFill = true };
         var controls = new StackPanel { Orientation = Orientation.Horizontal };
-        var minimize = Button(IconShape("minimize", 15), "최소화", Transparent, 6);
-        var maximize = Button(IconShape("maximize", 15), "최대화", Transparent, 6);
-        var close = Button(IconShape("close", 15), "닫기", Transparent, 6, Art.Brush("#A73B40"));
+        var minimize = Button(IconShape("minimize", 15), Tr("Minimize"), Transparent, 6);
+        var maximize = Button(IconShape("maximize", 15), Tr("Maximize"), Transparent, 6);
+        var close = Button(IconShape("close", 15), Tr("Close"), Transparent, 6, Art.Brush("#A73B40"));
         foreach (var button in new[] { minimize, maximize, close })
         {
             button.Width = 47;
@@ -138,7 +143,13 @@ internal sealed partial class HubWindow : Window
         }
         minimize.Click += (_, _) => WindowState = WindowState.Minimized;
         maximize.Click += (_, _) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-        StateChanged += (_, _) => maximize.Content = IconShape(WindowState == WindowState.Maximized ? "restore" : "maximize", 15);
+        StateChanged += (_, _) =>
+        {
+            maximize.Content = IconShape(WindowState == WindowState.Maximized ? "restore" : "maximize", 15);
+            NameCaptionButtons();
+        };
+        LanguageChanged += NameCaptionButtons;
+        NameCaptionButtons();
         close.Click += (_, _) => Close();
         DockPanel.SetDock(controls, Dock.Right);
         bar.Children.Add(controls);
@@ -147,24 +158,36 @@ internal sealed partial class HubWindow : Window
         brand.VerticalAlignment = VerticalAlignment.Center;
         bar.Children.Add(brand);
         return Frame(bar, Rail, BorderColor, 0, new Thickness(0, 0, 0, 1));
+
+        void NameCaptionButtons()
+        {
+            AutomationProperties.SetName(minimize, Tr("Minimize"));
+            AutomationProperties.SetName(maximize, Tr(WindowState == WindowState.Maximized ? "Restore" : "Maximize"));
+            AutomationProperties.SetName(close, Tr("Close"));
+        }
     }
 
     private UIElement Sidebar()
     {
         var rail = new DockPanel { LastChildFill = false, Background = Rail, Margin = new(0, 10, 0, 10) };
-        AddTab(Page.Home, "메인", "home", Dock.Top);
-        AddTab(Page.Profiles, "프로필", "profiles", Dock.Top);
-        AddTab(Page.Users, "사용자", "user", Dock.Top);
-        AddTab(Page.Settings, "설정", "settings", Dock.Bottom);
+        AddTab(Page.Home, "Home", "home", Dock.Top);
+        AddTab(Page.Profiles, "Profiles", "profiles", Dock.Top);
+        AddTab(Page.Users, "Users", "user", Dock.Top);
+        AddTab(Page.Settings, "Settings", "settings", Dock.Bottom);
         return Frame(rail, Rail, BorderColor, 0, new Thickness(0, 0, 1, 0));
 
-        void AddTab(Page page, string name, string glyph, Dock dock)
+        void AddTab(Page page, string nameKey, string glyph, Dock dock)
         {
-            var tab = Button(IconShape(glyph, 23), name, Transparent, 8, animate: true);
+            var tab = Button(IconShape(glyph, 23), Tr(nameKey), Transparent, 8, animate: true);
             tab.Height = 46;
             tab.Padding = new(0);
             tab.Margin = new(8, 2, 8, 4);
-            tab.ToolTip = name;
+            tab.ToolTip = Tr(nameKey);
+            LanguageChanged += () =>
+            {
+                tab.ToolTip = Tr(nameKey);
+                AutomationProperties.SetName(tab, (string)tab.ToolTip);
+            };
             DockPanel.SetDock(tab, dock);
             tab.Click += (_, _) => Navigate(page);
             tabs.Add(page, tab);
@@ -211,17 +234,17 @@ internal sealed partial class HubWindow : Window
         center.Children.Add(logo);
         var last = storage.State.Profiles.FirstOrDefault(p => p.Id == storage.State.LastPlayed);
         var text = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-        var primary = Row(IconShape("play", 21), Label("계속하기", 23, Ink, FontWeights.SemiBold));
+        var primary = Row(IconShape("play", 21), Label(Tr("ContinueGame"), 23, Ink, FontWeights.SemiBold));
         ((FrameworkElement)primary.Children[0]).Margin = new(0, 0, 10, 0);
         primary.HorizontalAlignment = HorizontalAlignment.Center;
         text.Children.Add(primary);
-        var lastName = Label(last is null ? "실행한 프로필이 없습니다" : $"{last.Name}  ·  {last.Tag}", 13, Ink);
+        var lastName = Label(last is null ? Tr("NoLastProfile") : $"{last.Name}  ·  {last.Tag}", 13, Ink);
         lastName.HorizontalAlignment = HorizontalAlignment.Center;
         lastName.TextTrimming = TextTrimming.CharacterEllipsis;
         lastName.MaxWidth = 382;
         lastName.Margin = new(0, 4, 0, 0);
         text.Children.Add(lastName);
-        var play = Button(text, "계속하기", Art.Brush("#80000000"), 13, Art.Brush("#B51F222B"));
+        var play = Button(text, Tr("ContinueGame"), Art.Brush("#80000000"), 13, Art.Brush("#B51F222B"));
         play.MinHeight = 82;
         play.Padding = new(13, 8, 13, 8);
         play.BorderBrush = Art.Brush("#66E8E4D8");
@@ -235,7 +258,7 @@ internal sealed partial class HubWindow : Window
 
     private UIElement Profiles()
     {
-        var page = PageStack("프로필", out var body);
+        var page = PageStack(Tr("Profiles"), out var body);
         var wrap = new WrapPanel { Orientation = Orientation.Horizontal };
         foreach (var profile in storage.State.Profiles) wrap.Children.Add(ProfileCard(profile));
         wrap.Children.Add(NewCard());
@@ -277,15 +300,15 @@ internal sealed partial class HubWindow : Window
         var controls = new Grid { Margin = new(8) };
         controls.ColumnDefinitions.Add(new() { Width = new(3, GridUnitType.Star) });
         controls.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
-        var play = ButtonWithIcon("play", "실행", Green, GreenInk, 7);
-        AutomationProperties.SetName(play, $"{profile.Name} 실행");
+        var play = ButtonWithIcon("play", Tr("Play"), Green, GreenInk, 7);
+        AutomationProperties.SetName(play, Tr("PlayNamed", profile.Name));
         play.Margin = new(0, 0, 5, 0);
         play.BorderThickness = new(0);
         play.Click += async (_, _) => await PlayAsync(profile);
         controls.Children.Add(play);
-        var edit = Button(IconShape("settings", 17), $"{profile.Name} 설정", Raised, 7);
+        var edit = Button(IconShape("settings", 17), Tr("NamedProfileSettings", profile.Name), Raised, 7);
         edit.Padding = new(0);
-        edit.ToolTip = "프로필 설정";
+        edit.ToolTip = Tr("ProfileSettings");
         edit.Click += (_, _) => EditProfile(profile);
         Grid.SetColumn(edit, 1);
         controls.Children.Add(edit);
@@ -298,13 +321,13 @@ internal sealed partial class HubWindow : Window
     {
         var card = CardGrid();
         var plus = new Grid { Background = ProfileBackdrop() };
-        var button = Button(IconShape("plus", 36, Accent), "새 프로필 이미지 영역", Transparent, 0);
+        var button = Button(IconShape("plus", 36, Accent), Tr("NewProfileImageArea"), Transparent, 0);
         button.BorderThickness = new(0);
         button.Focusable = false;
         button.Click += (_, _) => EditProfile(null);
         plus.Children.Add(button);
         card.Children.Add(plus);
-        var create = ButtonWithIcon("plus", "프로필 생성", Raised, Ink, 7);
+        var create = ButtonWithIcon("plus", Tr("NewProfile"), Raised, Ink, 7);
         create.Margin = new(8);
         create.Click += (_, _) => EditProfile(null);
         Grid.SetRow(create, 1);
@@ -335,7 +358,7 @@ internal sealed partial class HubWindow : Window
 
     private void EditProfile(Profile? profile)
     {
-        var page = PageStack(profile is null ? "프로필 생성" : "프로필 설정", out var body, 810);
+        var page = PageStack(profile is null ? Tr("NewProfile") : Tr("ProfileSettings"), out var body, 810);
         Replace(page);
         var form = new StackPanel();
         body.Children.Add(form);
@@ -349,12 +372,12 @@ internal sealed partial class HubWindow : Window
         badge.HorizontalAlignment = HorizontalAlignment.Right;
         badge.VerticalAlignment = VerticalAlignment.Bottom;
         picture.Children.Add(badge);
-        var pick = Button(picture, "프로필 이미지 선택", ProfileBackdrop(), 10);
-        pick.ToolTip = "프로필 이미지 선택";
+        var pick = Button(picture, Tr("PickProfileImage"), ProfileBackdrop(), 10);
+        pick.ToolTip = Tr("PickProfileImage");
         pick.Width = pick.Height = 134;
         pick.Padding = new(0);
         pick.HorizontalAlignment = HorizontalAlignment.Left;
-        var reset = Button("기본 이미지", "기본 이미지", Transparent, 7);
+        var reset = Button(Tr("DefaultImage"), Tr("DefaultImage"), Transparent, 7);
         reset.Margin = new(10, 0, 0, 0);
         reset.VerticalAlignment = VerticalAlignment.Bottom;
         reset.MinHeight = 36;
@@ -376,8 +399,8 @@ internal sealed partial class HubWindow : Window
         validation.TextWrapping = TextWrapping.Wrap;
         pick.Click += (_, _) =>
         {
-            var dialog = new OpenFileDialog { Title = "프로필 이미지 선택",
-                Filter = "이미지 파일|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|모든 파일|*.*" };
+            var dialog = new OpenFileDialog { Title = Tr("PickProfileImage"),
+                Filter = $"{Tr("ImageFiles")}|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|{Tr("AllFiles")}|*.*" };
             if (dialog.ShowDialog(this) != true) return;
             try
             {
@@ -388,7 +411,7 @@ internal sealed partial class HubWindow : Window
                 reset.IsEnabled = true;
             }
             catch (Exception ex) when (ex is IOException or NotSupportedException or FileFormatException or ArgumentException)
-            { validation.Text = "이 이미지 파일을 읽을 수 없습니다."; }
+            { validation.Text = Tr("ImageReadFailed"); }
         };
         reset.Click += (_, _) =>
         {
@@ -406,8 +429,8 @@ internal sealed partial class HubWindow : Window
             image.Source = bitmap;
         }
 
-        var name = Input(profile?.Name ?? "", "이름", 60);
-        var description = Input(profile?.Description ?? "", "설명", 500);
+        var name = Input(profile?.Name ?? "", Tr("Name"), 60);
+        var description = Input(profile?.Description ?? "", Tr("Description"), 500);
         IReadOnlyList<Release> all = catalog.All;
         var selected = all.FirstOrDefault(x => x.Tag == profile?.Tag) ??
             (profile is null ? all.FirstOrDefault() : new Release(profile.Tag, profile.Tag, default, false));
@@ -416,20 +439,20 @@ internal sealed partial class HubWindow : Window
         var userPicker = new ProfileUserPicker(this, page, profile?.UserId);
         userPicker.ShowFamily(selected?.Group);
         var nameField = new StackPanel();
-        nameField.Children.Add(FieldLabel("이름 *"));
+        nameField.Children.Add(FieldLabel(Tr("NameRequired")));
         nameField.Children.Add(name);
         var userField = new StackPanel();
-        userField.Children.Add(FieldLabel("사용자 (선택)"));
+        userField.Children.Add(FieldLabel(Tr("UserOptional")));
         userField.Children.Add(userPicker.View);
         form.Children.Add(ResponsiveColumns(nameField, userField, new(1, GridUnitType.Star)));
-        AddField("설명 (선택)", description);
-        form.Children.Add(FieldLabel("버전 *"));
+        AddField(Tr("DescriptionOptional"), description);
+        form.Children.Add(FieldLabel(Tr("VersionRequired")));
         var groups = new WrapPanel { Margin = new(0, 0, 0, 8) };
         form.Children.Add(groups);
         var versionControls = new StackPanel();
         form.Children.Add(versionControls);
 
-        var drop = Button("", "릴리스 선택", Panel, 8);
+        var drop = Button("", Tr("ChooseRelease"), Panel, 8);
         drop.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         drop.MinHeight = 44;
         versionControls.Children.Add(drop);
@@ -445,7 +468,7 @@ internal sealed partial class HubWindow : Window
         versionName.SetBinding(TextBlock.TextProperty, new Binding(nameof(Release.Name)));
         versionName.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
         dropList.ItemTemplate = new DataTemplate { VisualTree = versionName };
-        AutomationProperties.SetName(dropList, "버전 목록");
+        AutomationProperties.SetName(dropList, Tr("VersionList"));
         var listFrame = Frame(dropList, Panel, BorderColor, 8);
         listFrame.Margin = new(0, 4, 0, 0);
         listFrame.Visibility = Visibility.Collapsed;
@@ -484,7 +507,8 @@ internal sealed partial class HubWindow : Window
                     _ => int.TryParse(group[1..], out int number) ? number : int.MaxValue }).ToArray();
             foreach (string group in groupNames)
             {
-                var button = Button(group, $"{group} 버전", Panel, 7);
+                string familyName = FamilyName(group);
+                var button = Button(familyName, Tr("VersionChoice", familyName), Panel, 7);
                 button.Margin = new(0, 0, 6, 4);
                 button.MinWidth = 65;
                 button.MinHeight = 32;
@@ -518,18 +542,18 @@ internal sealed partial class HubWindow : Window
             var chevron = IconShape("chevron", 14, Muted);
             DockPanel.SetDock(chevron, Dock.Right);
             line.Children.Add(chevron);
-            var caption = Label(selected?.Name ?? "릴리스 선택", 14, Ink);
+            var caption = Label(selected?.Name ?? Tr("ChooseRelease"), 14, Ink);
             caption.TextTrimming = TextTrimming.CharacterEllipsis;
             line.Children.Add(caption);
             drop.Content = line;
-            AutomationProperties.SetName(drop, $"릴리스 선택 · {selected?.Name ?? "선택 없음"}");
+            AutomationProperties.SetName(drop, Tr("ReleaseSelection", selected?.Name ?? Tr("NoSelection")));
         }
 
         validation.Margin = new(0, 8, 0, 0);
         form.Children.Add(validation);
-        var connectionText = Label("생성할 때 인터넷 연결이 필요합니다.", 12, Muted);
+        var connectionText = Label(Tr("InternetRequired"), 12, Muted);
         connectionText.TextWrapping = TextWrapping.Wrap;
-        var retry = Button("다시 조회", "다시 조회", Raised, 6);
+        var retry = Button(Tr("Retry"), Tr("Retry"), Raised, 6);
         retry.MinHeight = 27;
         retry.Margin = new(8, 0, 0, 0);
         retry.Visibility = Visibility.Collapsed;
@@ -539,8 +563,8 @@ internal sealed partial class HubWindow : Window
         connection.Children.Add(connectionText);
         connection.Margin = new(0, 7, 0, 0);
         if (profile is null) form.Children.Add(connection);
-        var cancel = Button("취소", "취소", Panel, 8);
-        var save = ButtonWithIcon(profile is null ? "plus" : "check", profile is null ? "생성" : "저장", Green, GreenInk, 8);
+        var cancel = Button(Tr("Cancel"), Tr("Cancel"), Panel, 8);
+        var save = ButtonWithIcon(profile is null ? "plus" : "check", profile is null ? Tr("Create") : Tr("Save"), Green, GreenInk, 8);
         cancel.MinWidth = save.MinWidth = 99;
         cancel.MinHeight = save.MinHeight = 41;
         save.Margin = new(8, 0, 0, 0);
@@ -561,7 +585,7 @@ internal sealed partial class HubWindow : Window
             ready = false;
             save.IsEnabled = false;
             retry.Visibility = Visibility.Collapsed;
-            connectionText.Text = "GitHub에서 최신 버전 목록을 가져오는 중…";
+            connectionText.Text = Tr("FetchingReleases");
             try
             {
                 await RequestCatalogAsync();
@@ -571,12 +595,12 @@ internal sealed partial class HubWindow : Window
                 BuildTabs();
                 ready = true;
                 save.IsEnabled = true;
-                connectionText.Text = "생성할 때 인터넷 연결이 필요합니다.";
+                connectionText.Text = Tr("InternetRequired");
             }
             catch (Exception) when (!lifetime.IsCancellationRequested)
             {
                 if (!page.IsLoaded) return;
-                connectionText.Text = "버전 목록을 가져오지 못했습니다. 인터넷 연결을 확인해 주세요.";
+                connectionText.Text = Tr("ReleaseFetchFailed");
                 retry.Visibility = Visibility.Visible;
             }
             catch (OperationCanceledException) { }
@@ -587,15 +611,15 @@ internal sealed partial class HubWindow : Window
         {
             if (!ready || currentBuild is not null) return;
             string trimmed = name.Text.Trim();
-            if (trimmed.Length == 0) { validation.Text = "프로필 이름을 입력해 주세요."; name.Focus(); return; }
-            if (selected is null) { validation.Text = "버전을 선택해 주세요."; return; }
+            if (trimmed.Length == 0) { validation.Text = Tr("EnterProfileName"); name.Focus(); return; }
+            if (selected is null) { validation.Text = Tr("SelectVersion"); return; }
             var id = profile?.Id ?? Guid.NewGuid();
             var release = selected;
             string? file = useDefault ? null : profile?.ImageFile;
             var next = new Profile(id, trimmed, description.Text.Trim(), release.Tag, file, userPicker.Selected);
             if (profile is not null && (next.Tag != profile.Tag || next.UserId != profile.UserId) && builder.ProfileRunning(profile))
             {
-                validation.Text = "게임 종료와 공유 저장이 끝난 뒤 버전이나 사용자를 변경해 주세요.";
+                validation.Text = Tr("ProfileInUse");
                 return;
             }
             using var cancelSource = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
@@ -609,13 +633,13 @@ internal sealed partial class HubWindow : Window
                 if (needsFiles)
                 {
                     if (builder.ProfileRunning(next))
-                    { validation.Text = "실행 중인 게임을 종료한 뒤 다시 빌드해 주세요."; return; }
+                    { validation.Text = Tr("CloseGameToRebuild"); return; }
                     currentBuild = cancelSource;
                     form.IsEnabled = false;
                     validation.Text = "";
                     buildStep = 2;
-                    cancelButton = ActionButton("취소", () => cancelSource.Cancel());
-                    Notice($"{release.Tag} 소스 빌드 준비 중", cancelButton, buildStep);
+                    cancelButton = ActionButton(Tr("Cancel"), () => cancelSource.Cancel());
+                    Notice(Tr("SourceBuildPreparing", release.Tag), cancelButton, buildStep);
                     var progress = new Progress<BuildProgress>(step =>
                     {
                         if (currentBuild != cancelSource) return;
@@ -639,17 +663,17 @@ internal sealed partial class HubWindow : Window
                 saved = true;
                 if (profile?.ImageFile is not null && profile.ImageFile != file)
                     TryDeleteImage(paths.Image(profile));
-                Notice(profile is null ? $"{next.Name} 프로필이 생성되었습니다." : $"{next.Name} 프로필을 저장했습니다.");
+                Notice(profile is null ? Tr("ProfileCreated", next.Name) : Tr("ProfileSaved", next.Name));
             }
-            catch (OperationCanceledException) { Notice($"{release.Tag} 준비를 취소했습니다."); }
+            catch (OperationCanceledException) { Notice(Tr("PreparationCancelled", release.Tag)); }
             catch (Exception ex)
             {
                 if (file is not null && file != profile?.ImageFile)
                     TryDeleteImage(Path.Combine(paths.ProfileDirectory(id), file));
-                validation.Text = $"프로필 저장 실패 · {ex.Message}";
+                validation.Text = Tr("ProfileSaveFailed", ex.Message);
                 string log = paths.BuildLog(release.Tag);
                 Notice(validation.Text, buildStep is not null && File.Exists(log)
-                    ? ActionButton("빌드 로그", () => RunShell(() => log)) : null);
+                    ? ActionButton(Tr("BuildLog"), () => RunShell(() => log)) : null);
             }
             finally
             {
@@ -672,10 +696,10 @@ internal sealed partial class HubWindow : Window
         FrameworkElement actions = primaryActions;
         if (profile is not null)
         {
-            var remove = Button(Label("프로필 삭제", 13, Danger), "프로필 삭제", Transparent, 7);
+            var remove = Button(Label(Tr("DeleteProfile"), 13, Danger), Tr("DeleteProfile"), Transparent, 7);
             remove.MinHeight = 40;
             remove.Click += (_, _) => DeleteProfile(profile, validation);
-            var directory = ButtonWithIcon("folder", "저장 폴더", Panel, Ink, 7);
+            var directory = ButtonWithIcon("folder", Tr("SaveFolder"), Panel, Ink, 7);
             directory.MinHeight = 40;
             directory.Margin = new(6, 0, 0, 4);
             directory.Click += (_, _) => RunShell(() => Directory.CreateDirectory(builder.GameDirectory(profile)).FullName);
@@ -691,37 +715,68 @@ internal sealed partial class HubWindow : Window
         { form.Children.Add(FieldLabel(label)); form.Children.Add(input); }
     }
 
-    private UIElement Settings()
+    private UIElement Settings(bool focusLanguage = false)
     {
-        var page = PageStack("설정", out var body, 810);
+        var page = PageStack(Tr("Settings"), out var body, 810);
         var settings = new StackPanel();
         body.Children.Add(Frame(settings, Panel, BorderColor, 11));
         if (githubSession is { } session)
         {
-            AddSetting("GitHub 계정", $"{session.Account.Login}  ·  {session.Repository}", "로그아웃", _ => LogoutGitHub());
-            AddSetting("GitHub 동기화", "프로필, 사용자, 세이브와 공유 저장", "동기화", async _ => await SyncGitHubAsync(true));
+            AddSetting(Tr("GitHubAccount"), $"{session.Account.Login}  ·  {session.Repository}", Tr("Logout"), _ => LogoutGitHub());
+            AddSetting(Tr("GitHubSync"), Tr("SyncContents"), Tr("Sync"), async _ => await SyncGitHubAsync(true));
         }
         else
         {
-            AddSetting("GitHub 계정", "동기화 저장소 연결", "GitHub 로그인", async _ => await LoginGitHubAsync());
+            AddSetting(Tr("GitHubAccount"), Tr("ConnectSyncRepo"), Tr("GitHubLogin"), async _ => await LoginGitHubAsync());
         }
-        AddSetting("메인 배경 애니메이션", "검은 모래 지형 위에서 플레어가 움직입니다.",
-            storage.State.AnimatedMenu ? "켜짐" : "꺼짐", button =>
+        var languages = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        foreach (var language in Languages)
+        {
+            var choice = Button(language.DisplayName, language.DisplayName, Raised, 7);
+            choice.Language = XmlLanguage.GetLanguage(language.Code);
+            choice.MinHeight = 35;
+            choice.Margin = new(4, 0, 0, 0);
+            if (language == HubText.Current)
+            {
+                choice.BorderBrush = choice.Foreground = Accent;
+                AutomationProperties.SetItemStatus(choice, Tr("Selected"));
+                if (focusLanguage) choice.Loaded += (_, _) => choice.Focus();
+            }
+            choice.Click += (_, _) =>
+            {
+                if (language == HubText.Current) return;
+                try { HubText.Save(paths, language); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Notice(Tr("LanguageSaveFailed", ex.Message));
+                    return;
+                }
+                Language = XmlLanguage.GetLanguage(language.Code);
+                LanguageChanged?.Invoke();
+                statusBox.Visibility = Visibility.Collapsed;
+                Replace(Settings(focusLanguage: true));
+            };
+            languages.Children.Add(choice);
+        }
+        AddSettingRow(Tr("Language"), Tr("LanguageDetail"), languages);
+        AddSetting(Tr("BackgroundAnimation"), Tr("BackgroundDetail"),
+            storage.State.AnimatedMenu ? Tr("On") : Tr("Off"), button =>
             {
                 try
                 {
                     storage.SetAnimation(!storage.State.AnimatedMenu);
-                    button.Content = storage.State.AnimatedMenu ? "켜짐" : "꺼짐";
+                    button.Content = storage.State.AnimatedMenu ? Tr("On") : Tr("Off");
+                    AutomationProperties.SetName(button, (string)button.Content);
                 }
                 catch (Exception ex) { Notice(ex.Message); }
             });
-        AddSetting("GitHub 릴리스", $"릴리스 {catalog.All.Count}개", "새로 고침",
+        AddSetting(Tr("GitHubReleases"), Tr("ReleaseCount", catalog.All.Count), Tr("Refresh"),
             async _ => await RefreshCatalogAsync(true));
-        AddSetting("데이터 폴더", "프로필의 게임 파일과 저장 데이터가 들어 있습니다.", "열기",
+        AddSetting(Tr("DataFolder"), Tr("DataFolderDetail"), Tr("Open"),
             _ => RunShell(() => Directory.CreateDirectory(paths.Data).FullName));
-        var (delete, helpText) = AddSetting("캐시 삭제", "삭제할 수 있는 용량을 확인하는 중…", "삭제");
+        var (delete, helpText) = AddSetting(Tr("ClearCache"), Tr("MeasuringCache"), Tr("Delete"));
         var cache = new BuildCache(paths);
-        AutomationProperties.SetName(delete, "캐시 삭제");
+        AutomationProperties.SetName(delete, Tr("ClearCache"));
         delete.IsEnabled = false;
         page.Loaded += async (_, _) =>
         {
@@ -732,47 +787,52 @@ internal sealed partial class HubWindow : Window
             }
             catch (Exception ex)
             {
-                if (page.IsLoaded) helpText.Text = $"캐시 용량을 확인할 수 없습니다. {ex.Message}";
+                if (page.IsLoaded) helpText.Text = Tr("CacheMeasureFailed", ex.Message);
             }
         };
         delete.Click += async (_, _) =>
         {
             if (localOperation || currentBuild is not null) return;
             delete.IsEnabled = false;
-            delete.Content = "삭제 중…";
+            delete.Content = Tr("ClearingCache");
             try
             {
                 var result = await RunLocalOperationAsync(cache.Delete);
                 SetCacheSize(result.Remaining);
                 Notice(result.FailedDirectories == 0
-                    ? $"캐시 {BuildCache.FormatSize(result.Removed)}를 비웠습니다."
-                    : $"캐시 {BuildCache.FormatSize(result.Removed)}를 비웠습니다. 사용 중이거나 접근할 수 없는 캐시가 남아 있습니다.");
+                    ? Tr("CacheCleared", BuildCache.FormatSize(result.Removed))
+                    : Tr("CachePartlyCleared", BuildCache.FormatSize(result.Removed)));
             }
             catch (Exception ex)
             {
-                helpText.Text = $"캐시를 삭제할 수 없습니다. {ex.Message}";
+                helpText.Text = Tr("CacheClearFailed", ex.Message);
                 delete.IsEnabled = true;
             }
-            finally { delete.Content = "삭제"; }
+            finally { delete.Content = Tr("Delete"); }
         };
         return page;
 
         void SetCacheSize(long bytes)
         {
-            helpText.Text = $"{BuildCache.FormatSize(bytes)}를 비울 수 있습니다.";
+            helpText.Text = Tr("CacheReclaimable", BuildCache.FormatSize(bytes));
             delete.IsEnabled = bytes > 0;
         }
 
         (Button Button, TextBlock Help) AddSetting(string name, string description, string operation, Action<Button>? action = null)
         {
-            var row = new DockPanel { Margin = new(16, 12, 16, 12) };
             var button = Button(operation, operation, Raised, 7);
             button.MinWidth = 105;
             button.MinHeight = 35;
             button.VerticalAlignment = VerticalAlignment.Center;
             if (action is not null) button.Click += (_, _) => action(button);
-            DockPanel.SetDock(button, Dock.Right);
-            row.Children.Add(button);
+            return (button, AddSettingRow(name, description, button));
+        }
+
+        TextBlock AddSettingRow(string name, string description, FrameworkElement control)
+        {
+            var row = new DockPanel { Margin = new(16, 12, 16, 12) };
+            DockPanel.SetDock(control, Dock.Right);
+            row.Children.Add(control);
             var labels = new StackPanel { Margin = new(0, 0, 8, 0) };
             var title = Label(name, 15, Ink, FontWeights.SemiBold);
             title.TextWrapping = TextWrapping.Wrap;
@@ -783,7 +843,7 @@ internal sealed partial class HubWindow : Window
             labels.Children.Add(help);
             row.Children.Add(labels);
             settings.Children.Add(row);
-            return (button, help);
+            return help;
         }
     }
 
@@ -805,11 +865,31 @@ internal sealed partial class HubWindow : Window
     private void DeleteProfile(Profile profile, TextBlock feedback)
     {
         if (launching?.Id == profile.Id || builder.ProfileRunning(profile))
-        { feedback.Text = "이 프로필의 빌드 또는 실행을 종료한 뒤 삭제해 주세요."; return; }
-        if (MessageBox.Show(this, $"‘{profile.Name}’ 프로필과 해당 프로필의 모든 버전 저장을 삭제하시겠습니까?",
-                "프로필 삭제", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        { feedback.Text = Tr("EndProfileBeforeDelete"); return; }
+        if (!ConfirmDelete(Tr("DeleteProfile"), Tr("ConfirmDeleteProfile", profile.Name))) return;
         try { storage.DeleteProfile(profile.Id); Navigate(Page.Profiles); }
-        catch (Exception ex) { feedback.Text = $"프로필 폴더를 삭제할 수 없습니다. {ex.Message}"; }
+        catch (Exception ex) { feedback.Text = Tr("ProfileDeleteFailed", ex.Message); }
+    }
+
+    private bool ConfirmDelete(string title, string message)
+    {
+        var panel = new StackPanel { Margin = new(20) };
+        var dialog = LauncherDialog(title, panel);
+        var prompt = Label(message, 15);
+        prompt.TextWrapping = TextWrapping.Wrap;
+        panel.Children.Add(prompt);
+        var cancel = Button(Tr("Cancel"), Tr("Cancel"), Raised, 8);
+        cancel.IsCancel = cancel.IsDefault = true;
+        var delete = Button(Tr("Delete"), Tr("Delete"), Art.Brush("#A73B40"), 8, Art.Brush("#B9464C"));
+        cancel.MinHeight = delete.MinHeight = 36;
+        delete.Margin = new(8, 0, 0, 0);
+        delete.Click += (_, _) => dialog.DialogResult = true;
+        var actions = Row(cancel, delete);
+        actions.HorizontalAlignment = HorizontalAlignment.Right;
+        actions.Margin = new(0, 16, 0, 0);
+        panel.Children.Add(actions);
+        dialog.Loaded += (_, _) => cancel.Focus();
+        return dialog.ShowDialog() == true;
     }
 
     private async Task RefreshCatalogAsync(bool userInitiated)
@@ -820,11 +900,11 @@ internal sealed partial class HubWindow : Window
         {
             await RequestCatalogAsync();
             if (currentPage == Page.Settings) Navigate(Page.Settings);
-            if (userInitiated) Notice($"GitHub 릴리스 {catalog.All.Count}개를 불러왔습니다.");
+            if (userInitiated) Notice(Tr("ReleasesLoaded", catalog.All.Count));
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !lifetime.IsCancellationRequested)
         {
-            if (userInitiated) Notice($"릴리스 목록을 새로 고칠 수 없습니다. {ex.Message}");
+            if (userInitiated) Notice(Tr("ReleaseRefreshFailed", ex.Message));
         }
         catch (OperationCanceledException) { }
         finally { refreshing = false; }
@@ -858,14 +938,14 @@ internal sealed partial class HubWindow : Window
             if (profile.UserId is Guid userId)
             {
                 user = storage.Users.SingleOrDefault(item => item.Id == userId)
-                    ?? throw new IOException("연결된 사용자를 찾을 수 없습니다. 프로필 설정을 확인해 주세요.");
-                if (user.Family != release.Group) throw new IOException("프로필과 사용자 대분류 버전이 다릅니다.");
+                    ?? throw new IOException(Tr("LinkedUserMissing"));
+                if (user.Family != release.Group) throw new IOException(Tr("VersionFamilyMismatch"));
             }
             var result = builder.FindBuild(profile);
             if (result is null)
             {
-                var stop = ActionButton("취소", cancel.Cancel);
-                Notice($"{tag} Windows 빌드 준비 중", stop, 1);
+                var stop = ActionButton(Tr("Cancel"), cancel.Cancel);
+                Notice(Tr("WindowsBuildPreparing", tag), stop, 1);
                 var progress = new Progress<BuildProgress>(step =>
                 {
                     if (currentBuild == cancel) Notice($"{tag} · {step.Message}", stop, step.Percent);
@@ -874,21 +954,21 @@ internal sealed partial class HubWindow : Window
             }
             bool sharing = user is not null &&
                 (user.Shares != SharePart.None || ToolInstall.HasUserContent(paths.UserDirectory(user.Id)));
-            Notice(sharing ? $"{tag} 공유 저장 준비 중" : $"{tag} 실행 중", null, sharing ? 35 : 100);
+            Notice(sharing ? Tr("PrepareSharedSaves", tag) : Tr("Launching", tag), null, sharing ? 35 : 100);
             using var process = sharing
                 ? await SharedSessions.LaunchAsync(paths, profile, user!, cancel.Token)
                 : (await Task.Run(() => builder.LaunchAsync(profile, result, cancel.Token), cancel.Token)).Process;
             await WaitForGameAsync(process, cancel.Token);
             SafeSetLast(profile.Id);
-            Notice($"{profile.Name} 실행됨");
+            Notice(Tr("ProfileStarted", profile.Name));
         }
         catch (OperationCanceledException)
-        { if (!lifetime.IsCancellationRequested) Notice($"{tag} 실행 준비를 취소했습니다."); }
+        { if (!lifetime.IsCancellationRequested) Notice(Tr("LaunchCancelled", tag)); }
         catch (Exception ex)
         {
             string? sharingLog = profile.UserId is Guid id ? SharedSessions.ErrorLog(paths, id) : null;
             string log = sharingLog is not null && File.Exists(sharingLog) ? sharingLog : paths.BuildLog(tag);
-            string label = log == sharingLog ? "공유 저장 로그" : "빌드 로그";
+            string label = log == sharingLog ? Tr("ShareLog") : Tr("BuildLog");
             Notice($"{tag}  ·  {ex.Message}", File.Exists(log) ? ActionButton(label, () => RunShell(() => log)) : null);
         }
         finally
@@ -903,7 +983,7 @@ internal sealed partial class HubWindow : Window
     private void SafeSetLast(Guid id)
     {
         try { storage.SetLast(id); }
-        catch (Exception ex) { Notice($"마지막 실행 정보를 저장할 수 없습니다. {ex.Message}"); }
+        catch (Exception ex) { Notice(Tr("LastPlayedSaveFailed", ex.Message)); }
     }
 
     private static async Task WaitForGameAsync(Process process, CancellationToken token)
@@ -912,11 +992,11 @@ internal sealed partial class HubWindow : Window
         while (duration.Elapsed < TimeSpan.FromSeconds(50))
         {
             process.Refresh();
-            if (process.HasExited) throw new IOException($"게임이 시작 중 종료되었습니다 (종료 코드 {process.ExitCode}).");
+            if (process.HasExited) throw new IOException(Tr("GameExitedCode", process.ExitCode));
             if (process.MainWindowHandle != 0) return;
             await Task.Delay(325, token);
         }
-        throw new IOException("게임 창이 50초 안에 열리지 않았습니다.");
+        throw new IOException(Tr("GameWindowTimeout"));
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -956,7 +1036,7 @@ internal sealed partial class HubWindow : Window
         }
         if (progress is null)
         {
-            var close = Button(IconShape("close", 12), "알림 닫기", Transparent, 5);
+            var close = Button(IconShape("close", 12), Tr("DismissNotice"), Transparent, 5);
             close.Width = 25;
             close.Height = 27;
             close.Padding = new(0);

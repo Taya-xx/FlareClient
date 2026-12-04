@@ -6,6 +6,8 @@ using System.Windows.Media.Imaging;
 
 namespace Hub;
 
+using static Hub.HubText;
+
 internal sealed class FlyingMenu : FrameworkElement
 {
     private const int Columns = 100, Rows = 50, Tile = 16;
@@ -196,7 +198,7 @@ internal static class Art
     public static BitmapImage Load(string name)
     {
         using var stream = typeof(Art).Assembly.GetManifestResourceStream($"Hub.Art.{name}")
-            ?? throw new FileNotFoundException($"화면 이미지 리소스를 찾을 수 없습니다. ({name})");
+            ?? throw new FileNotFoundException(Tr("ImageResourceMissing", name));
         var image = new BitmapImage();
         image.BeginInit();
         image.CacheOption = BitmapCacheOption.OnLoad;

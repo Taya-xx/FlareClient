@@ -9,6 +9,8 @@ using System.Text.RegularExpressions;
 
 namespace Hub;
 
+using static Hub.HubText;
+
 public sealed record Release(
     [property: JsonPropertyName("tag_name")] string Tag,
     [property: JsonPropertyName("name")] string? Title,
@@ -49,7 +51,7 @@ public sealed class ReleaseCatalog
     {
         this.cache = cache;
         using var seed = Assembly.GetExecutingAssembly().GetManifestResourceStream("Hub.Releases")
-            ?? throw new InvalidOperationException("기본 릴리스 목록이 없습니다.");
+            ?? throw new InvalidOperationException(Tr("ReleaseSeedMissing"));
         var baseline = JsonSerializer.Deserialize<Release[]>(seed)!;
         var cached = AtomicJson.Read<Release[]>(cache) ?? [];
         All = Normalize(cached.Concat(baseline));
@@ -65,11 +67,11 @@ public sealed class ReleaseCatalog
             response.EnsureSuccessStatusCode();
             using var stream = await response.Content.ReadAsStreamAsync(token);
             var batch = await JsonSerializer.DeserializeAsync<Release[]>(stream, cancellationToken: token)
-                ?? throw new IOException("GitHub 릴리스 응답이 비어 있습니다.");
+                ?? throw new IOException(Tr("EmptyReleaseResponse"));
             releases.AddRange(batch);
             if (batch.Length < 100) break;
         }
-        if (releases.Count == 0) throw new IOException("GitHub 릴리스 목록이 비어 있습니다.");
+        if (releases.Count == 0) throw new IOException(Tr("EmptyReleaseList"));
         var next = Normalize(releases);
         AtomicJson.Write(cache, next);
         All = next;
@@ -120,7 +122,7 @@ public sealed class HubPaths(string root)
     public Mutex CreateMutex() => new(false, $@"Local\MindustryHub-{Hash(Root.ToUpperInvariant())}");
     public static string TagKey(string tag)
     {
-        if (!ReleaseCatalog.ValidTag(tag)) throw new ArgumentException("잘못된 Git 태그입니다.", nameof(tag));
+        if (!ReleaseCatalog.ValidTag(tag)) throw new ArgumentException(Tr("InvalidTag"), nameof(tag));
         return $"{tag}-{Hash(tag)[..10]}";
     }
     private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
@@ -129,7 +131,7 @@ public sealed class HubPaths(string root)
 public sealed class HubStorage(HubPaths paths)
 {
     public HubState State { get; private set; } = File.Exists(paths.State)
-        ? AtomicJson.Read<HubState>(paths.State) ?? throw new IOException("프로필 설정을 읽을 수 없습니다.")
+        ? AtomicJson.Read<HubState>(paths.State) ?? throw new IOException(Tr("ProfilesUnreadable"))
         : HubState.Empty();
     public IReadOnlyList<SharedUser> Users => State.Users ?? [];
     internal event Action? Changed;
@@ -145,7 +147,7 @@ public sealed class HubStorage(HubPaths paths)
     {
         if (profile.UserId is Guid id &&
             (Users.SingleOrDefault(user => user.Id == id) is not { } user || user.Family != family))
-            throw new IOException("같은 대분류 버전의 사용자만 선택할 수 있습니다.");
+            throw new IOException(Tr("ChooseSameFamilyUser"));
         var profiles = State.Profiles.ToList();
         int index = profiles.FindIndex(item => item.Id == profile.Id);
         if (index < 0) profiles.Add(profile);
@@ -156,16 +158,16 @@ public sealed class HubStorage(HubPaths paths)
     public void SaveUser(SharedUser user)
     {
         if (string.IsNullOrWhiteSpace(user.Name) || string.IsNullOrWhiteSpace(user.Family))
-            throw new ArgumentException("사용자 이름과 대분류 버전을 입력해 주세요.");
+            throw new ArgumentException(Tr("EnterUserNameAndFamily"));
         if (Users.Any(item => item.Id != user.Id && item.Family == user.Family &&
             string.Equals(item.Name, user.Name, StringComparison.OrdinalIgnoreCase)))
-            throw new IOException("같은 대분류에 이 이름의 사용자가 이미 있습니다.");
+            throw new IOException(Tr("DuplicateUserName"));
         var users = Users.ToList();
         int index = users.FindIndex(item => item.Id == user.Id);
         if (index < 0) users.Add(user);
         else
         {
-            if (users[index].Family != user.Family) throw new IOException("사용자의 대분류 버전은 생성할 때 정합니다.");
+            if (users[index].Family != user.Family) throw new IOException(Tr("UserFamilyFixed"));
             users[index] = user;
         }
         Save(State with { Users = users });
@@ -173,7 +175,7 @@ public sealed class HubStorage(HubPaths paths)
 
     internal SharedUser CopyUser(Guid id)
     {
-        var source = Users.SingleOrDefault(user => user.Id == id) ?? throw new IOException("복사할 사용자를 찾을 수 없습니다.");
+        var source = Users.SingleOrDefault(user => user.Id == id) ?? throw new IOException(Tr("CopyUserMissing"));
         string name = CopyName(1);
         int number = 2;
         while (Users.Any(user => user.Family == source.Family && string.Equals(user.Name, name, StringComparison.OrdinalIgnoreCase)))
@@ -194,7 +196,7 @@ public sealed class HubStorage(HubPaths paths)
 
         string CopyName(int index)
         {
-            string suffix = index == 1 ? " 복사본" : $" 복사본 {index}";
+            string suffix = index == 1 ? Tr("CopySuffix") : Tr("NumberedCopy", index);
             int length = Math.Min(source.Name.Length, 60 - suffix.Length);
             if (length < source.Name.Length && length > 0 && char.IsHighSurrogate(source.Name[length - 1])) length--;
             return source.Name[..length].TrimEnd() + suffix;

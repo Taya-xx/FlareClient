@@ -10,6 +10,8 @@ using System.Text.RegularExpressions;
 
 namespace Hub;
 
+using static Hub.HubText;
+
 internal sealed partial class HubWindow
 {
     internal void CheckReleaseOnStartup()
@@ -24,7 +26,7 @@ internal sealed partial class HubWindow
         {
             var token = lifetime.Token;
             stage = await LauncherUpdate.PrepareAsync(paths.Root, version =>
-                Notice($"Mindustry Launcher v{version} 다운로드 중…"), token);
+                Notice(Tr("DownloadingUpdate", version)), token);
             if (stage is null) return;
             while (currentPage != Page.Home || localOperation || currentBuild is not null || loginInProgress ||
                 storage.State.Profiles.Any(builder.ProfileRunning) ||
@@ -38,7 +40,7 @@ internal sealed partial class HubWindow
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception ex) when (ex is IOException or HttpRequestException or Win32Exception or UnauthorizedAccessException or OperationCanceledException)
         {
-            Notice($"Launcher 업데이트를 적용할 수 없습니다 · {ex.Message}");
+            Notice(Tr("UpdateFailed", ex.Message));
         }
         finally { if (stage is not null) LauncherUpdate.RemoveStage(stage); }
     }
@@ -70,7 +72,7 @@ internal static class LauncherUpdate
             await Task.Run(() => Extract(archive, stage, token), token);
             File.Delete(archive);
             using var installer = Assembly.GetExecutingAssembly().GetManifestResourceStream("Launcher.InstallUpdate")
-                ?? throw new IOException("업데이트 설치 스크립트가 없습니다.");
+                ?? throw new IOException(Tr("UpdateScriptMissing"));
             using var output = File.Create(Path.Combine(stage, "install.ps1"));
             installer.CopyTo(output);
             return stage;
@@ -130,12 +132,12 @@ internal static class LauncherUpdate
         for (int count; (count = await input.ReadAsync(buffer, stop)) > 0;)
         {
             total += count;
-            if (total > update.Size) throw new IOException("GitHub의 업데이트 파일 크기가 일치하지 않습니다.");
+            if (total > update.Size) throw new IOException(Tr("UpdateSizeMismatch"));
             digest.AppendData(buffer, 0, count);
             await output.WriteAsync(buffer.AsMemory(0, count), stop);
         }
         if (total != update.Size || !digest.GetHashAndReset().AsSpan().SequenceEqual(update.Digest))
-            throw new IOException("GitHub의 업데이트 파일 해시가 일치하지 않습니다.");
+            throw new IOException(Tr("UpdateHashMismatch"));
     }
 
     private static void Extract(string archive, string stage, CancellationToken token)
@@ -150,10 +152,10 @@ internal static class LauncherUpdate
             total += entry.Length;
             if (total > Limit || !names.Add(name) ||
                 (name != Executable && !Regex.IsMatch(name, @"\A[A-Za-z0-9][A-Za-z0-9._-]*\.dll\z")))
-                throw new IOException("Windows 업데이트 묶음의 파일 구성이 올바르지 않습니다.");
+                throw new IOException(Tr("InvalidUpdatePackage"));
             entry.ExtractToFile(Path.Combine(stage, name));
         }
-        if (!names.Contains(Executable)) throw new IOException("Windows 업데이트 묶음에 실행 파일이 없습니다.");
+        if (!names.Contains(Executable)) throw new IOException(Tr("UpdateExecutableMissing"));
     }
 
     internal static void Install(string stage)
@@ -163,7 +165,7 @@ internal static class LauncherUpdate
         foreach (string arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
             Path.Combine(stage, "install.ps1"), "-SourcePid", Environment.ProcessId.ToString() })
             start.ArgumentList.Add(arg);
-        using var process = Process.Start(start) ?? throw new IOException("Windows 업데이트 설치를 시작할 수 없습니다.");
+        using var process = Process.Start(start) ?? throw new IOException(Tr("UpdateInstallerFailed"));
     }
 
     internal static void RemoveStage(string stage)

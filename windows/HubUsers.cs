@@ -5,6 +5,8 @@ using System.Windows.Input;
 
 namespace Hub;
 
+using static Hub.HubText;
+
 internal sealed partial class HubWindow
 {
     private readonly HashSet<Guid> openUsers = [];
@@ -12,8 +14,8 @@ internal sealed partial class HubWindow
 
     private UIElement UsersPage()
     {
-        var page = UserPageStack("사용자", out var body, 875);
-        var add = ButtonWithIcon("plus", "사용자 생성", Green, GreenInk, 8);
+        var page = UserPageStack(Tr("Users"), out var body, 875);
+        var add = ButtonWithIcon("plus", Tr("NewUser"), Green, GreenInk, 8);
         add.HorizontalAlignment = HorizontalAlignment.Left;
         add.MinHeight = 42;
         add.Margin = new(0, 0, 0, 14);
@@ -28,10 +30,10 @@ internal sealed partial class HubWindow
         var card = new StackPanel();
         var header = new DockPanel { Margin = new(13, 8, 9, 8) };
         var actions = new StackPanel { Orientation = Orientation.Horizontal };
-        var copy = UserIcon("copy", "사용자 복사");
-        var edit = UserIcon("edit", "사용자 이름 편집");
-        var expand = UserIcon(openUsers.Contains(user.Id) ? "chevron" : "collapsed", "공유 항목 펼치기");
-        var delete = UserIcon("trash", "사용자 삭제");
+        var copy = UserIcon("copy", Tr("CopyUser"));
+        var edit = UserIcon("edit", Tr("EditUserName"));
+        var expand = UserIcon("collapsed", Tr("Expand", Tr("ShareItems")));
+        var delete = UserIcon("trash", Tr("DeleteUser"));
         actions.Children.Add(copy);
         actions.Children.Add(edit);
         actions.Children.Add(expand);
@@ -42,7 +44,7 @@ internal sealed partial class HubWindow
         title.TextTrimming = TextTrimming.CharacterEllipsis;
         var labels = new StackPanel();
         labels.Children.Add(title);
-        labels.Children.Add(Label(user.Family, 12, Muted));
+        labels.Children.Add(Label(FamilyName(user.Family), 12, Muted));
         header.Children.Add(labels);
         card.Children.Add(header);
 
@@ -52,12 +54,12 @@ internal sealed partial class HubWindow
         expand.Click += (_, _) =>
         {
             bool open = detail.Visibility != Visibility.Visible;
-            SetExpanded(expand, open, "공유 항목");
+            SetExpanded(expand, open, Tr("ShareItems"));
             detail.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
             if (open) openUsers.Add(user.Id);
             else openUsers.Remove(user.Id);
         };
-        SetExpanded(expand, detail.Visibility == Visibility.Visible, "공유 항목");
+        SetExpanded(expand, detail.Visibility == Visibility.Visible, Tr("ShareItems"));
         copy.Click += async (_, _) =>
         {
             if (currentBuild is not null || localOperation) return;
@@ -66,9 +68,9 @@ internal sealed partial class HubWindow
                 var duplicate = await RunLocalOperationAsync(() => storage.CopyUser(user.Id));
                 openUsers.Add(duplicate.Id);
                 Navigate(Page.Users);
-                Notice($"{duplicate.Name} 사용자를 만들었습니다.");
+                Notice(Tr("UserCopied", duplicate.Name));
             }
-            catch (Exception ex) { Notice($"사용자 복사 실패 · {ex.Message}"); }
+            catch (Exception ex) { Notice(Tr("UserCopyFailed", ex.Message)); }
         };
         edit.Click += (_, _) => EditUser(user);
         delete.Click += (_, _) => DeleteUser(user);
@@ -76,6 +78,7 @@ internal sealed partial class HubWindow
         var switches = new List<(Button Button, SharePart Parts, string Label)>();
         foreach (var group in ShareData.GroupsFor(user.Family))
         {
+            string groupName = Tr(group.NameKey);
             var groupPanel = new StackPanel { Margin = new(0, 0, 0, 5) };
             var section = new DockPanel { MinHeight = 40 };
             var groupActions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center,
@@ -85,22 +88,22 @@ internal sealed partial class HubWindow
             var children = new StackPanel { Margin = new(19, 1, 0, 4) };
             if (group.Options.Length > 1)
             {
-                var groupExpand = UserIcon("collapsed", $"{group.Name} 펼치기");
-                var key = (user.Id, group.Name);
+                var groupExpand = UserIcon("collapsed", Tr("Expand", groupName));
+                var key = (user.Id, group.NameKey);
                 children.Visibility = openUserGroups.Contains(key) ? Visibility.Visible : Visibility.Collapsed;
-                SetExpanded(groupExpand, children.Visibility == Visibility.Visible, group.Name);
+                SetExpanded(groupExpand, children.Visibility == Visibility.Visible, groupName);
                 groupExpand.Click += (_, _) =>
                 {
                     bool isOpen = children.Visibility != Visibility.Visible;
                     children.Visibility = isOpen ? Visibility.Visible : Visibility.Collapsed;
-                    SetExpanded(groupExpand, isOpen, group.Name);
+                    SetExpanded(groupExpand, isOpen, groupName);
                     if (isOpen) openUserGroups.Add(key);
                     else openUserGroups.Remove(key);
                 };
                 groupActions.Children.Add(groupExpand);
             }
-            groupActions.Children.Add(MakeSwitch(group.Name, group.Parts));
-            var name = Label(group.Name, 14, Ink, FontWeights.SemiBold);
+            groupActions.Children.Add(MakeSwitch(groupName, group.Parts));
+            var name = Label(groupName, 14, Ink, FontWeights.SemiBold);
             name.Margin = new(10, 0, 0, 0);
             name.TextWrapping = TextWrapping.Wrap;
             section.Children.Add(name);
@@ -109,12 +112,13 @@ internal sealed partial class HubWindow
             {
                 foreach (var option in group.Options)
                 {
+                    string optionName = Tr(option.NameKey);
                     var row = new DockPanel { MinHeight = 36 };
-                    var toggle = MakeSwitch(option.Name, option.Part);
+                    var toggle = MakeSwitch(optionName, option.Part);
                     toggle.Margin = new(0, 0, 8, 0);
                     DockPanel.SetDock(toggle, Dock.Right);
                     row.Children.Add(toggle);
-                    var optionLabel = Label(option.Name, 13, Ink);
+                    var optionLabel = Label(optionName, 13, Ink);
                     optionLabel.Margin = new(10, 0, 0, 0);
                     optionLabel.TextWrapping = TextWrapping.Wrap;
                     row.Children.Add(optionLabel);
@@ -133,7 +137,7 @@ internal sealed partial class HubWindow
 
         Button MakeSwitch(string label, SharePart parts)
         {
-            var button = Button("", $"{label} 공유", Transparent, 11);
+            var button = Button("", Tr("ShareNamed", label), Transparent, 11);
             button.Width = 60;
             button.Height = 29;
             button.Padding = new(0);
@@ -144,7 +148,7 @@ internal sealed partial class HubWindow
             {
                 if (SharedSessions.UserPending(paths, user.Id))
                 {
-                    Notice("같은 사용자의 게임과 공유 저장을 마친 뒤 설정을 변경해 주세요.");
+                    Notice(Tr("StopBeforeChangingShares"));
                     return;
                 }
                 try
@@ -176,21 +180,21 @@ internal sealed partial class HubWindow
                 };
                 track.Children.Add(thumb);
                 button.Content = Frame(track, on ? Green : partial ? Art.Brush("#7D6547") : BorderColor, Transparent, 10, new Thickness(0));
-                string state = on ? "켜짐" : partial ? "일부 켜짐" : "꺼짐";
-                button.ToolTip = $"{label} 공유 · {state}";
-                AutomationProperties.SetName(button, $"{label} 공유 · {state}");
+                string state = on ? Tr("On") : partial ? Tr("Partial") : Tr("Off");
+                button.ToolTip = Tr("ShareState", label, state);
+                AutomationProperties.SetName(button, Tr("ShareState", label, state));
             }
         }
     }
 
     private void EditUser(SharedUser? user)
     {
-        var page = UserPageStack(user is null ? "사용자 생성" : "사용자 설정", out var body, 740);
+        var page = UserPageStack(user is null ? Tr("NewUser") : Tr("UserSettings"), out var body, 740);
         Replace(page);
-        var input = Input(user?.Name ?? "", "사용자 이름", 60);
-        body.Children.Add(FieldLabel("사용자 이름 *"));
+        var input = Input(user?.Name ?? "", Tr("UserName"), 60);
+        body.Children.Add(FieldLabel(Tr("UserNameRequired")));
         body.Children.Add(input);
-        body.Children.Add(FieldLabel("대분류 버전"));
+        body.Children.Add(FieldLabel(Tr("VersionFamily")));
         string family = user?.Family ?? catalog.All.FirstOrDefault()?.Group ?? "v8";
         if (user is null)
         {
@@ -199,7 +203,8 @@ internal sealed partial class HubWindow
             foreach (string item in catalog.All.Select(r => r.Group).Distinct().OrderBy(item => item switch
             { "Classic" => 0, "v4–v5" => 4, _ => int.TryParse(item[1..], out int value) ? value : int.MaxValue }))
             {
-                var choice = Button(item, $"{item} 대분류", Panel, 7);
+                string familyName = FamilyName(item);
+                var choice = Button(familyName, Tr("VersionFamilyChoice", familyName), Panel, 7);
                 choice.MinWidth = 72;
                 choice.MinHeight = 35;
                 choice.Margin = new(0, 0, 6, 5);
@@ -219,13 +224,13 @@ internal sealed partial class HubWindow
                 }
             }
         }
-        else body.Children.Add(Label(family, 16));
+        else body.Children.Add(Label(FamilyName(family), 16));
         var validation = Label("", 13, Danger);
         validation.Margin = new(0, 8, 0, 0);
         validation.TextWrapping = TextWrapping.Wrap;
         body.Children.Add(validation);
-        var cancel = Button("취소", "취소", Panel, 8);
-        var save = ButtonWithIcon(user is null ? "plus" : "check", user is null ? "생성" : "저장", Green, GreenInk, 8);
+        var cancel = Button(Tr("Cancel"), Tr("Cancel"), Panel, 8);
+        var save = ButtonWithIcon(user is null ? "plus" : "check", user is null ? Tr("Create") : Tr("Save"), Green, GreenInk, 8);
         var buttons = new WrapPanel();
         buttons.Children.Add(cancel);
         buttons.Children.Add(save);
@@ -238,7 +243,7 @@ internal sealed partial class HubWindow
         save.Click += (_, _) =>
         {
             string name = input.Text.Trim();
-            if (name.Length == 0) { validation.Text = "사용자 이름을 입력해 주세요."; input.Focus(); return; }
+            if (name.Length == 0) { validation.Text = Tr("EnterUserName"); input.Focus(); return; }
             try
             {
                 var next = new SharedUser(user?.Id ?? Guid.NewGuid(), name, family, user?.Shares ?? SharePart.None);
@@ -266,11 +271,10 @@ internal sealed partial class HubWindow
     {
         if (SharedSessions.UserPending(paths, user.Id))
         {
-            Notice("같은 사용자의 게임과 공유 저장을 마친 뒤 삭제해 주세요.");
+            Notice(Tr("StopBeforeDeletingUser"));
             return;
         }
-        if (MessageBox.Show(this, $"‘{user.Name}’ 사용자와 이 사용자의 공유 데이터를 삭제하시겠습니까? 연결된 프로필은 자동으로 연결이 해제됩니다.",
-            "사용자 삭제", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (!ConfirmDelete(Tr("DeleteUser"), Tr("ConfirmDeleteUser", user.Name))) return;
         try
         {
             storage.DeleteUser(user.Id);
@@ -296,7 +300,7 @@ internal sealed partial class HubWindow
     private static void SetExpanded(Button button, bool expanded, string label)
     {
         button.Content = IconShape(expanded ? "chevron" : "collapsed", 14);
-        button.ToolTip = $"{label} {(expanded ? "접기" : "펼치기")}";
+        button.ToolTip = Tr(expanded ? "Collapse" : "Expand", label);
         AutomationProperties.SetName(button, (string)button.ToolTip);
     }
 
@@ -315,7 +319,7 @@ internal sealed partial class HubWindow
         {
             this.window = window;
             Selected = selected;
-            button = Button("", "사용자 선택", Panel, 7);
+            button = Button("", Tr("ChooseUser"), Panel, 7);
             button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             button.MinHeight = 44;
             choices = new ListBox
@@ -323,7 +327,7 @@ internal sealed partial class HubWindow
                 Background = Panel, BorderThickness = new(0), Padding = new(4),
                 ItemContainerStyle = VersionItemStyle()
             };
-            AutomationProperties.SetName(choices, "선택 가능한 사용자");
+            AutomationProperties.SetName(choices, Tr("CompatibleUsers"));
             ScrollViewer.SetHorizontalScrollBarVisibility(choices, ScrollBarVisibility.Disabled);
             ScrollViewer.SetVerticalScrollBarVisibility(choices, ScrollBarVisibility.Auto);
             list = Frame(choices, Panel, BorderColor, 7);
@@ -367,7 +371,7 @@ internal sealed partial class HubWindow
             if (compatible.All(user => user.Id != Selected)) Selected = null;
             refreshing = true;
             choices.Items.Clear();
-            choices.Items.Add(new ListBoxItem { Content = Label("<선택 없음>", 14, Muted) });
+            choices.Items.Add(new ListBoxItem { Content = Label(Tr("NoUser"), 14, Muted) });
             foreach (var user in compatible)
             {
                 var name = Label(user.Name, 14, Ink);
@@ -393,11 +397,11 @@ internal sealed partial class HubWindow
             var arrow = IconShape("chevron", 14, Muted);
             DockPanel.SetDock(arrow, Dock.Right);
             line.Children.Add(arrow);
-            var caption = Label(name ?? "<선택 없음>", 14, name is null ? Muted : Ink);
+            var caption = Label(name ?? Tr("NoUser"), 14, name is null ? Muted : Ink);
             caption.TextTrimming = TextTrimming.CharacterEllipsis;
             line.Children.Add(caption);
             button.Content = line;
-            AutomationProperties.SetName(button, $"사용자 선택 · {name ?? "선택 없음"}");
+            AutomationProperties.SetName(button, Tr("UserSelection", name ?? Tr("NoSelection")));
         }
     }
 }

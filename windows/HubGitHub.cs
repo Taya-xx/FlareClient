@@ -10,6 +10,8 @@ using System.Windows.Threading;
 
 namespace Hub;
 
+using static Hub.HubText;
+
 internal sealed partial class HubWindow
 {
     private readonly GitHubConnection github;
@@ -46,7 +48,7 @@ internal sealed partial class HubWindow
         var session = githubSession;
         if (session is null)
         {
-            var login = ButtonWithIcon("user", "GitHub 로그인", Panel, Ink, 8);
+            var login = ButtonWithIcon("user", Tr("GitHubLogin"), Panel, Ink, 8);
             login.Height = 40;
             login.Click += async (_, _) => await LoginGitHubAsync();
             login.HorizontalAlignment = HorizontalAlignment.Left;
@@ -84,17 +86,17 @@ internal sealed partial class HubWindow
         {
             string client = github.ClientId;
             var content = new StackPanel { Margin = new(20) };
-            var dialog = GitHubDialog("GitHub 로그인", content);
+            var dialog = LauncherDialog(Tr("GitHubLogin"), content);
             if (client.Length == 0)
             {
-                var input = Input("", "GitHub OAuth Client ID", 100);
-                content.Children.Add(FieldLabel("GitHub OAuth Client ID"));
+                var input = Input("", Tr("OAuthClientId"), 100);
+                content.Children.Add(FieldLabel(Tr("OAuthClientId")));
                 content.Children.Add(input);
-                var help = Label("Device Flow를 켠 OAuth App의 Client ID를 입력해 주세요.", 13, Muted);
+                var help = Label(Tr("OAuthClientHint"), 13, Muted);
                 help.TextWrapping = TextWrapping.Wrap;
                 help.Margin = new(0, 8, 0, 8);
                 content.Children.Add(help);
-                var next = Button("계속", "계속", Raised, 8);
+                var next = Button(Tr("Continue"), Tr("Continue"), Raised, 8);
                 next.MinHeight = 36;
                 next.Click += (_, _) =>
                 {
@@ -108,20 +110,20 @@ internal sealed partial class HubWindow
 
             var device = await GitHubConnection.StartAsync(client, cancel.Token);
             var login = new StackPanel { Margin = new(20) };
-            var auth = GitHubDialog("GitHub에서 인증", login);
-            login.Children.Add(Label("브라우저에서 아래 코드를 입력해 주세요.", 15));
+            var auth = LauncherDialog(Tr("AuthorizeGitHub"), login);
+            login.Children.Add(Label(Tr("EnterDeviceCode"), 15));
             var code = Label(device.UserCode, 28, Accent, FontWeights.SemiBold);
             code.Margin = new(0, 12, 0, 12);
             login.Children.Add(code);
-            var open = Button("GitHub 열기", "GitHub 열기", Green, 8);
-            var copy = Button("코드 복사", "코드 복사", Raised, 8);
+            var open = Button(Tr("OpenGitHub"), Tr("OpenGitHub"), Green, 8);
+            var copy = Button(Tr("CopyCode"), Tr("CopyCode"), Raised, 8);
             open.MinHeight = copy.MinHeight = 35;
             copy.Margin = new(8, 0, 0, 0);
             open.Click += (_, _) => RunShell(() => device.VerificationUrl);
             copy.Click += (_, _) =>
             {
                 try { Clipboard.SetText(device.UserCode); }
-                catch (System.Runtime.InteropServices.ExternalException) { copy.Content = "복사 실패"; }
+                catch (System.Runtime.InteropServices.ExternalException) { copy.Content = Tr("CopyCodeFailed"); }
             };
             login.Children.Add(Row(open, copy));
             string? token = null;
@@ -151,17 +153,17 @@ internal sealed partial class HubWindow
             var names = await GitHubConnection.ListRepositoriesAsync(token, cancel.Token);
             if (names.Count == 0)
             {
-                Notice("쓰기가 가능한 비공개 GitHub 저장소가 없습니다.");
+                Notice(Tr("NoWritableRepo"));
                 return;
             }
             var picker = new StackPanel { Margin = new(20) };
-            var choose = GitHubDialog("동기화 저장소 선택", picker);
-            picker.Children.Add(FieldLabel($"{account.Login}의 비공개 저장소"));
+            var choose = LauncherDialog(Tr("SelectSyncRepo"), picker);
+            picker.Children.Add(FieldLabel(Tr("PrivateReposFor", account.Login)));
             var list = new ListBox { ItemsSource = names, Background = Panel, Foreground = Ink, MaxHeight = 255,
                 ItemContainerStyle = VersionItemStyle(), BorderThickness = new(0) };
-            AutomationProperties.SetName(list, "동기화 저장소");
+            AutomationProperties.SetName(list, Tr("SyncRepo"));
             picker.Children.Add(Frame(list, Panel, BorderColor, 8));
-            var connect = Button("연결", "연결", Green, 8);
+            var connect = Button(Tr("Connect"), Tr("Connect"), Green, 8);
             connect.MinHeight = 36;
             connect.Margin = new(0, 10, 0, 0);
             connect.IsEnabled = false;
@@ -181,11 +183,11 @@ internal sealed partial class HubWindow
         finally { loginInProgress = false; }
     }
 
-    private Window GitHubDialog(string title, FrameworkElement panel) => new()
+    private Window LauncherDialog(string title, FrameworkElement panel) => new()
     {
         Title = title, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Width = 460,
         SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
-        Background = BackgroundColor, Foreground = Ink, FontFamily = FontFamily,
+        Background = BackgroundColor, Foreground = Ink, FontFamily = FontFamily, Language = Language,
         Content = panel
     };
 
@@ -207,7 +209,7 @@ internal sealed partial class HubWindow
         if (githubSession is not { } session || localOperation || currentBuild is not null) return;
         if (storage.State.Profiles.Any(builder.ProfileRunning) || storage.Users.Any(user => SharedSessions.UserPending(paths, user.Id)))
         {
-            if (showResult) Notice("게임이나 공유 저장이 끝난 뒤 동기화해 주세요.");
+            if (showResult) Notice(Tr("FinishBeforeSync"));
             return;
         }
         bool updated = false;
@@ -239,13 +241,13 @@ internal sealed partial class HubWindow
                     AtomicJson.Write(index, SyncArchive.Index(merged));
                     return conflicts;
                 }
-                throw new IOException("다른 기기에서 저장 데이터가 바뀌었습니다. 잠시 후 다시 동기화해 주세요.");
+                throw new IOException(Tr("RemoteChanged"));
             });
             if (updated) Navigate(currentPage);
             if (showResult || conflicts > 0)
-                Notice(conflicts == 0 ? "GitHub 데이터 동기화가 끝났습니다." : $"동기화 충돌 {conflicts}개에 이 기기의 변경을 적용했습니다.");
+                Notice(conflicts == 0 ? Tr("SyncComplete") : Tr("SyncConflicts", conflicts));
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-        catch (Exception ex) { Notice($"GitHub 동기화 실패 · {ex.Message}"); }
+        catch (Exception ex) { Notice(Tr("SyncFailed", ex.Message)); }
     }
 }

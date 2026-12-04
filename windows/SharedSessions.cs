@@ -3,6 +3,8 @@ using System.IO;
 
 namespace Hub;
 
+using static Hub.HubText;
+
 internal static class SharedSessions
 {
     private sealed record LaunchRequest(Guid ProfileId, string Tag, Guid UserId);
@@ -32,13 +34,13 @@ internal static class SharedSessions
         if (!Directory.Exists(root)) return;
         using var lease = GetLease(root);
         if (UserPending(paths, source))
-            throw new IOException("같은 사용자의 게임과 공유 저장을 마친 뒤 복사해 주세요.");
+            throw new IOException(Tr("FinishBeforeCopy"));
         string data = Path.Combine(root, "Data");
         string destination = paths.UserDirectory(copy);
         if (Directory.Exists(data))
         {
             if ((File.GetAttributes(data) & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("연결된 공유 폴더를 복사할 수 없습니다.");
+                throw new IOException(Tr("ShareFolderLink"));
             ShareData.CopyTree(data, Path.Combine(destination, "Data"));
         }
         ToolInstall.CopyUserContent(root, destination);
@@ -49,14 +51,14 @@ internal static class SharedSessions
         string root = Directory.CreateDirectory(paths.UserDirectory(user)).FullName;
         using var lease = GetLease(root);
         if (UserPending(paths, user))
-            throw new IOException("사용자의 게임과 공유 저장을 마친 뒤 적용해 주세요.");
+            throw new IOException(Tr("FinishBeforeApplying"));
         update(root);
     }
 
     internal static bool RecoverUser(HubPaths paths, Guid id)
     {
         if (!new HubStorage(paths).Users.Any(user => user.Id == id))
-            throw new IOException("복구할 사용자를 찾을 수 없습니다.");
+            throw new IOException(Tr("RecoveryUserMissing"));
         string root = paths.UserDirectory(id);
         if (!Directory.Exists(root)) return false;
         using var lease = GetLease(root);
@@ -71,14 +73,14 @@ internal static class SharedSessions
         Guid id = Guid.NewGuid();
         string request = paths.ShareRequest(id);
         AtomicJson.Write(Path.Combine(request, "request.json"), new LaunchRequest(profile.Id, profile.Tag, user.Id));
-        var start = new ProcessStartInfo(Environment.ProcessPath ?? throw new IOException("Hub 실행 경로를 찾을 수 없습니다."))
+        var start = new ProcessStartInfo(Environment.ProcessPath ?? throw new IOException(Tr("LauncherPathMissing")))
         {
             UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = paths.Root
         };
         start.ArgumentList.Add("--shared-session");
         start.ArgumentList.Add(id.ToString("N"));
         bool received = false;
-        using var worker = Process.Start(start) ?? throw new IOException("공유 실행을 준비할 수 없습니다.");
+        using var worker = Process.Start(start) ?? throw new IOException(Tr("SharedLaunchFailed"));
         try
         {
             while (true)
@@ -92,12 +94,12 @@ internal static class SharedSessions
                     var process = new SourceBuilder(paths).FindRunning(profile);
                     if (process?.Id == result.Pid) return process;
                     process?.Dispose();
-                    throw new IOException("게임이 시작 중 종료되었습니다.");
+                    throw new IOException(Tr("GameExitedEarly"));
                 }
                 if (exited)
                 {
                     received = true;
-                    throw new IOException("공유 게임 실행을 준비하는 중 종료되었습니다.");
+                    throw new IOException(Tr("SharedLaunchExitedEarly"));
                 }
                 await Task.Delay(170, token).ConfigureAwait(false);
             }
@@ -117,21 +119,21 @@ internal static class SharedSessions
         try
         {
             var request = AtomicJson.Read<LaunchRequest>(Path.Combine(requestDirectory, "request.json"))
-                ?? throw new IOException("공유 실행 요청을 읽을 수 없습니다.");
+                ?? throw new IOException(Tr("ShareRequestUnreadable"));
             var storage = new HubStorage(paths);
             var profile = storage.State.Profiles.SingleOrDefault(item => item.Id == request.ProfileId && item.Tag == request.Tag &&
-                item.UserId == request.UserId) ?? throw new IOException("프로필의 공유 설정이 변경되었습니다.");
+                item.UserId == request.UserId) ?? throw new IOException(Tr("ShareSettingsChanged"));
             var user = storage.Users.SingleOrDefault(item => item.Id == request.UserId)
-                ?? throw new IOException("연결된 사용자가 없습니다.");
+                ?? throw new IOException(Tr("NoLinkedUser"));
             var catalog = new ReleaseCatalog(paths.Catalog);
             string family = catalog.All.FirstOrDefault(item => item.Tag == profile.Tag)?.Group
                 ?? new Release(profile.Tag, null, default, false).Group;
-            if (family != user.Family) throw new IOException("같은 대분류 버전끼리 공유할 수 있습니다.");
+            if (family != user.Family) throw new IOException(Tr("SameFamilyRequired"));
             if (user.Shares == SharePart.None && !ToolInstall.HasUserContent(paths.UserDirectory(user.Id)))
-                throw new IOException("공유할 항목이나 적용한 콘텐츠가 없습니다.");
+                throw new IOException(Tr("NoSharedContent"));
 
             var builder = new SourceBuilder(paths);
-            var build = builder.FindBuild(profile) ?? throw new IOException("프로필의 게임 파일을 찾을 수 없습니다.");
+            var build = builder.FindBuild(profile) ?? throw new IOException(Tr("ProfileGameMissing"));
             userRoot = Directory.CreateDirectory(paths.UserDirectory(user.Id)).FullName;
             using var lease = GetLease(userRoot);
             RecoverAll(paths, builder, userRoot);
@@ -151,7 +153,7 @@ internal static class SharedSessions
                 TryRespond(response, new LaunchResult(process.Id, null));
                 process.WaitForExit();
                 if (process.ExitCode != 0)
-                    throw new IOException($"게임이 비정상 종료되었습니다 (종료 코드 {process.ExitCode}).");
+                    throw new IOException(Tr("GameCrashed", process.ExitCode));
                 SaveChanges(paths, builder, userRoot, active, journal);
                 ClearErrorLog(ErrorLog(paths, user.Id));
             }
@@ -179,7 +181,7 @@ internal static class SharedSessions
         try { return new FileStream(Path.Combine(directory, "session.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
         catch (IOException ex)
         {
-            throw new IOException("같은 사용자의 다른 게임이 실행 중이거나 저장을 정리 중입니다.", ex);
+            throw new IOException(Tr("OtherSharedGameRunning"), ex);
         }
     }
 
@@ -197,7 +199,7 @@ internal static class SharedSessions
         if (journal is null)
         {
             if (Directory.EnumerateFileSystemEntries(active).Any())
-                throw new IOException("이전 공유 저장 기록을 읽을 수 없습니다.");
+                throw new IOException(Tr("ShareJournalUnreadable"));
             Directory.Delete(active);
             return;
         }
@@ -207,7 +209,7 @@ internal static class SharedSessions
             return;
         }
         using var running = builder.FindRunning(journal.Profile);
-        if (running is not null) throw new IOException("이전 공유 게임을 먼저 종료해 주세요.");
+        if (running is not null) throw new IOException(Tr("ClosePreviousSharedGame"));
         if (File.Exists(Path.Combine(active, "commit.json")) || builder.StartedAfter(journal.Profile, journal.PreparedUtc))
             SaveChanges(paths, builder, userRoot, active, journal);
         else
@@ -291,7 +293,7 @@ internal static class SharedSessions
     {
         if (!Directory.Exists(next))
         {
-            if (!Directory.Exists(target)) throw new IOException("공유 저장을 완료하지 못했습니다.");
+            if (!Directory.Exists(target)) throw new IOException(Tr("SharedSaveFailed"));
             return;
         }
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);

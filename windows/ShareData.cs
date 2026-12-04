@@ -8,6 +8,8 @@ using System.Xml.Linq;
 
 namespace Hub;
 
+using static Hub.HubText;
+
 [Flags]
 public enum SharePart
 {
@@ -34,8 +36,8 @@ public enum SharePart
 
 public sealed record SharedUser(Guid Id, string Name, string Family, SharePart Shares);
 
-internal sealed record ShareOption(string Name, SharePart Part);
-internal sealed record ShareGroup(string Name, ShareOption[] Options)
+internal sealed record ShareOption(string NameKey, SharePart Part);
+internal sealed record ShareGroup(string NameKey, ShareOption[] Options)
 {
     public SharePart Parts => Options.Aggregate(SharePart.None, (parts, option) => parts | option.Part);
 }
@@ -57,16 +59,16 @@ internal static class ShareData
 {
     internal static readonly ShareGroup[] Groups =
     [
-        new("캠페인", [new("캠페인", SharePart.Campaign)]),
-        new("연구", [new("콘텐츠 해금", SharePart.ResearchUnlocks), new("연구에 투입한 자원", SharePart.ResearchResources)]),
-        new("게임 설정", [new("오디오", SharePart.Audio), new("화면과 그래픽", SharePart.Display),
-            new("키 설정과 조작", SharePart.Controls), new("기타 게임 설정", SharePart.GameOptions)]),
-        new("모드", [new("설치된 모드 파일", SharePart.ModFiles), new("모드 활성화와 설정", SharePart.ModOptions)]),
-        new("설계도", [new("설계도 파일", SharePart.Schematics), new("설계도 태그", SharePart.SchematicTags)]),
-        new("사용자 지정 게임", [new("사용자 지정 맵", SharePart.CustomMaps), new("게임 규칙과 설정", SharePart.CustomRules),
-            new("사용자 지정 게임 저장 파일", SharePart.CustomSaves)]),
-        new("기타 데이터", [new("즐겨찾는 서버", SharePart.Servers), new("스크린샷", SharePart.Screenshots),
-            new("맵 편집기 설정", SharePart.EditorOptions), new("기록과 통계", SharePart.Records)])
+        new("Campaign", [new("Campaign", SharePart.Campaign)]),
+        new("Research", [new("ResearchUnlocks", SharePart.ResearchUnlocks), new("ResearchResources", SharePart.ResearchResources)]),
+        new("GameSettings", [new("Audio", SharePart.Audio), new("Display", SharePart.Display),
+            new("Controls", SharePart.Controls), new("OtherGameSettings", SharePart.GameOptions)]),
+        new("Mods", [new("ModFiles", SharePart.ModFiles), new("ModOptions", SharePart.ModOptions)]),
+        new("Schematics", [new("SchematicFiles", SharePart.Schematics), new("SchematicTags", SharePart.SchematicTags)]),
+        new("CustomGame", [new("CustomMaps", SharePart.CustomMaps), new("CustomRules", SharePart.CustomRules),
+            new("CustomSaves", SharePart.CustomSaves)]),
+        new("OtherData", [new("FavoriteServers", SharePart.Servers), new("Screenshots", SharePart.Screenshots),
+            new("EditorSettings", SharePart.EditorOptions), new("Records", SharePart.Records)])
     ];
 
     private static readonly HashSet<string> AudioKeys = new(StringComparer.OrdinalIgnoreCase)
@@ -153,7 +155,7 @@ internal static class ShareData
         {
             var attributes = File.GetAttributes(entry);
             if ((attributes & FileAttributes.ReparsePoint) != 0)
-                throw new IOException($"연결 파일 또는 폴더가 포함된 저장에서는 공유를 준비할 수 없습니다. ({Path.GetFileName(entry)})");
+                throw new IOException(Tr("SaveHasLink", Path.GetFileName(entry)));
             string target = Path.Combine(destination, Path.GetFileName(entry));
             if ((attributes & FileAttributes.Directory) != 0) CopyTree(entry, target);
             else File.Copy(entry, target, true);
@@ -233,7 +235,7 @@ internal static class ShareData
             try { return ArcDocument.Read(file); }
             catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException) { error = ex; }
         }
-        return error is null ? new(StringComparer.Ordinal) : throw new IOException("게임 설정 파일을 읽을 수 없습니다.", error);
+        return error is null ? new(StringComparer.Ordinal) : throw new IOException(Tr("ReadGameSettingsFailed"), error);
     }
 
     private static void WriteArcSettings(GameDataPaths location, Dictionary<string, byte[]> settings)
@@ -267,7 +269,7 @@ internal static class ShareData
         if (!File.Exists(path)) return new(StringComparer.Ordinal);
         using var reader = XmlReader.Create(path, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null });
         var root = XDocument.Load(reader).Root;
-        if (root?.Name.LocalName != "properties") throw new InvalidDataException("Classic 설정 파일 형식이 올바르지 않습니다.");
+        if (root?.Name.LocalName != "properties") throw new InvalidDataException(Tr("InvalidClassicSettings"));
         return root.Elements("entry").ToDictionary(item => (string)item.Attribute("key")!, item => item.Value, StringComparer.Ordinal);
     }
 
@@ -292,7 +294,7 @@ internal static class ArcDocument
         file.Position = 0;
         using Stream input = compressed ? new ZLibStream(file, CompressionMode.Decompress) : file;
         int count = ReadInt(input);
-        if (count is < 0 or > 200000) throw new InvalidDataException("설정 항목 수가 올바르지 않습니다.");
+        if (count is < 0 or > 200000) throw new InvalidDataException(Tr("InvalidSettingsCount"));
         for (int i = 0; i < count; i++)
         {
             string key = ReadUtf(input);
@@ -304,7 +306,7 @@ internal static class ArcDocument
                 2 => ReadBytes(input, 8),
                 4 => ReadPrefixed(input, 2),
                 5 => ReadPrefixed(input, 4),
-                _ => throw new InvalidDataException("알 수 없는 설정 값 형식입니다.")
+                _ => throw new InvalidDataException(Tr("UnknownSettingType"))
             };
             byte[] raw = new byte[payload.Length + 1];
             raw[0] = (byte)type;
@@ -337,7 +339,7 @@ internal static class ArcDocument
 
     private static byte[] ReadBytes(Stream input, int length)
     {
-        if (length is < 0 or > 64 * 1024 * 1024) throw new InvalidDataException("설정 값 크기가 올바르지 않습니다.");
+        if (length is < 0 or > 64 * 1024 * 1024) throw new InvalidDataException(Tr("InvalidSettingSize"));
         byte[] bytes = new byte[length];
         input.ReadExactly(bytes);
         return bytes;
@@ -363,7 +365,7 @@ internal static class ArcDocument
                 result.Append((char)(((first & 31) << 6) | value[i++] & 63));
             else if ((first & 0xf0) == 0xe0 && i + 1 < value.Length)
                 result.Append((char)(((first & 15) << 12) | ((value[i++] & 63) << 6) | value[i++] & 63));
-            else throw new InvalidDataException("설정 항목의 문자가 올바르지 않습니다.");
+            else throw new InvalidDataException(Tr("InvalidSettingCharacter"));
         }
         return result.ToString();
     }
