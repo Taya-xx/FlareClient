@@ -1,0 +1,13 @@
+**/.gradle/
+**/.idea/
+**/bin/
+**/obj/
+**/build/
+**/Data/
+**/__pycache__/
+*.apk
+*.idsig
+*.jks
+*.p12
+*.password
+local.properties

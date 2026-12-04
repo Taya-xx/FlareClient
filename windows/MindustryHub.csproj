@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <DebugType>none</DebugType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Mindustry Launcher</AssemblyName>
+    <ApplicationIcon>Assets/icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Checker/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/logo.png;Assets/icon.png;Assets/flare.png;Assets/flare-shadow.png;Assets/darksand1.png;Assets/darksand2.png;Assets/darksand3.png;Assets/dune-wall1.png;Assets/dune-wall2.png;Assets/dune-wall-large.png;Assets/ore-coal1.png;Assets/ore-coal2.png;Assets/ore-coal3.png;Assets/basalt-boulder1.png;Assets/basalt-boulder2.png" LogicalName="Hub.Art.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets/releases.json" LogicalName="Hub.Releases" />
+    <EmbeddedResource Include="Assets/github-client-id.txt" LogicalName="Launcher.GitHubClient" Condition="Exists('Assets/github-client-id.txt')" />
+    <EmbeddedResource Include="InstallUpdate.ps1" LogicalName="Launcher.InstallUpdate" />
+    <AssemblyMetadata Include="LauncherReleaseVersion" Value="$(LauncherReleaseVersion)" Condition="'$(LauncherReleaseVersion)' != ''" />
+  </ItemGroup>
+</Project>
