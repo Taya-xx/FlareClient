@@ -4,7 +4,7 @@
 
 Mindustry를 버전별 프로필로 관리하는 Windows·Android 런처입니다. Windows에서는 데스크톱 빌드를, Android에서는 휴대폰 안에서 게임 APK 빌드를 실행합니다.
 
-## How to setup
+## 첫 실행 준비
 
 GitHub 계정 생성 후 새 Repository를 생성해서 이름을 지정한 후 Private로 설정합니다. 두 기기에서 같은 **비공개 저장소**를 선택하면 동기화 됩니다.
 
@@ -16,14 +16,14 @@ GitHub 로그인은 승인 코드를 복사해 브라우저에서 승인한 후 
 
 프로필에서 **실행**을 누르면 Launcher가 이 기기에 맞는 빌드 도구 데이터와 선택한 Mindustry 소스를 내려받아 JAR이나 APK를 빌드합니다. 게임은 Launcher의 프로필에서 열 수 있고 Android의 설치된 앱 목록에도 표시됩니다. 구버전은 호환되는 Android 빌드 구조가 있는 경우에 빌드할 수 있습니다.
 
-## Android
+## 안드로이드
 
 Android 9 이상인 64비트 ARM 또는 x86_64 기기에서 Launcher APK를 설치합니다.
 
-## Windows
+## 윈도우
 
 .NET 10 SDK와 Windows x64가 필요합니다.
 
-## Info
+## 정보
 
 게임 원본과 로고·스프라이트는 [Mindustry](https://github.com/Anuken/Mindustry)에서 가져왔습니다. 소스 코드는 [GPL-3.0](LICENSE)으로 제공됩니다.
