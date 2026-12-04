@@ -40,6 +40,7 @@ internal sealed partial class HubWindow : Window
     private readonly Grid content = new() { ClipToBounds = true };
     private readonly Dictionary<Page, Button> tabs = [];
     private readonly Border statusBox;
+    private readonly Border syncLoadingBox;
     private readonly StackPanel statusControls = new() { Orientation = Orientation.Horizontal };
     private readonly TextBlock statusText = Label("", 13);
     private readonly ProgressBar buildProgress = new() { Height = 4, Margin = new(0, 8, 0, 0),
@@ -48,7 +49,6 @@ internal sealed partial class HubWindow : Window
     private CancellationTokenSource? currentBuild;
     private Profile? launching;
     private Page currentPage;
-    private bool refreshing;
     private bool closeRequested;
     private bool localOperation;
     private Task? catalogRequest;
@@ -101,13 +101,21 @@ internal sealed partial class HubWindow : Window
         var screen = new Grid();
         screen.RowDefinitions.Add(new());
         screen.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        screen.RowDefinitions.Add(new() { Height = GridLength.Auto });
         screen.Children.Add(content);
+        syncLoadingBox = Frame(LoadingSkeleton(Tr("SyncLoading"), 1), Panel, BorderColor, 10);
+        syncLoadingBox.Padding = new(12, 8, 12, 8);
+        syncLoadingBox.Margin = new(12, 0, 12, 10);
+        syncLoadingBox.MaxWidth = 570;
+        syncLoadingBox.Visibility = Visibility.Collapsed;
+        Grid.SetRow(syncLoadingBox, 1);
+        screen.Children.Add(syncLoadingBox);
         statusBox = Frame(StatusBar(), Panel, BorderColor, 10);
         statusBox.Margin = new(12, 0, 12, 10);
         statusBox.HorizontalAlignment = HorizontalAlignment.Stretch;
         statusBox.Visibility = Visibility.Collapsed;
         statusBox.MaxWidth = 570;
-        Grid.SetRow(statusBox, 1);
+        Grid.SetRow(statusBox, 2);
         screen.Children.Add(statusBox);
         Grid.SetRow(screen, 1);
         Grid.SetColumn(screen, 1);
@@ -451,6 +459,10 @@ internal sealed partial class HubWindow : Window
         form.Children.Add(groups);
         var versionControls = new StackPanel();
         form.Children.Add(versionControls);
+        var versionLoading = LoadingSkeleton(Tr("FetchingReleases"), 3);
+        versionLoading.Visibility = profile is null ? Visibility.Visible : Visibility.Collapsed;
+        form.Children.Add(versionLoading);
+        if (profile is null) groups.Visibility = versionControls.Visibility = Visibility.Collapsed;
 
         var drop = Button("", Tr("ChooseRelease"), Panel, 8);
         drop.HorizontalContentAlignment = HorizontalAlignment.Stretch;
@@ -585,7 +597,8 @@ internal sealed partial class HubWindow : Window
             ready = false;
             save.IsEnabled = false;
             retry.Visibility = Visibility.Collapsed;
-            connectionText.Text = Tr("FetchingReleases");
+            connectionText.Visibility = Visibility.Collapsed;
+            versionLoading.Visibility = Visibility.Visible;
             try
             {
                 await RequestCatalogAsync();
@@ -593,6 +606,7 @@ internal sealed partial class HubWindow : Window
                 all = catalog.All;
                 selected = all.FirstOrDefault(item => item.Tag == selected?.Tag) ?? all.FirstOrDefault();
                 BuildTabs();
+                groups.Visibility = versionControls.Visibility = Visibility.Visible;
                 ready = true;
                 save.IsEnabled = true;
                 connectionText.Text = Tr("InternetRequired");
@@ -604,7 +618,12 @@ internal sealed partial class HubWindow : Window
                 retry.Visibility = Visibility.Visible;
             }
             catch (OperationCanceledException) { }
-            finally { loading = false; }
+            finally
+            {
+                loading = false;
+                versionLoading.Visibility = Visibility.Collapsed;
+                connectionText.Visibility = Visibility.Visible;
+            }
         }
 
         save.Click += async (_, _) =>
@@ -644,7 +663,7 @@ internal sealed partial class HubWindow : Window
                     {
                         if (currentBuild != cancelSource) return;
                         buildStep = step.Percent;
-                        Notice($"{release.Tag}  ·  {step.Message}", cancelButton, buildStep);
+                        Notice(Tr("BuildStep", release.Tag, step.Message), cancelButton, buildStep);
                     });
                     if (builder.FindBuild(next) is not null) builder.RemoveBuild(next);
                     await Task.Run(() => builder.BuildAsync(next, release, progress, cancelSource.Token), cancelSource.Token);
@@ -770,14 +789,32 @@ internal sealed partial class HubWindow : Window
                 }
                 catch (Exception ex) { Notice(ex.Message); }
             });
-        AddSetting(Tr("GitHubReleases"), Tr("ReleaseCount", catalog.All.Count), Tr("Refresh"),
-            async _ => await RefreshCatalogAsync(true));
+        var (refresh, releaseDetails) = AddSetting(Tr("GitHubReleases"), Tr("ReleaseCount", catalog.All.Count), Tr("Refresh"));
+        refresh.Click += async (_, _) =>
+        {
+            refresh.IsEnabled = false;
+            var finish = BeginSettingLoad(releaseDetails, Tr("FetchingReleases"));
+            try
+            {
+                await RequestCatalogAsync();
+                releaseDetails.Text = Tr("ReleaseCount", catalog.All.Count);
+                Notice(Tr("ReleasesLoaded", catalog.All.Count));
+            }
+            catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+            catch (Exception ex) { Notice(Tr("ReleaseRefreshFailed", ex.Message)); }
+            finally
+            {
+                finish();
+                refresh.IsEnabled = true;
+            }
+        };
         AddSetting(Tr("DataFolder"), Tr("DataFolderDetail"), Tr("Open"),
             _ => RunShell(() => Directory.CreateDirectory(paths.Data).FullName));
         var (delete, helpText) = AddSetting(Tr("ClearCache"), Tr("MeasuringCache"), Tr("Delete"));
         var cache = new BuildCache(paths);
         AutomationProperties.SetName(delete, Tr("ClearCache"));
         delete.IsEnabled = false;
+        var measured = BeginSettingLoad(helpText, Tr("MeasuringCache"));
         page.Loaded += async (_, _) =>
         {
             try
@@ -789,12 +826,14 @@ internal sealed partial class HubWindow : Window
             {
                 if (page.IsLoaded) helpText.Text = Tr("CacheMeasureFailed", ex.Message);
             }
+            finally { measured(); }
         };
         delete.Click += async (_, _) =>
         {
             if (localOperation || currentBuild is not null) return;
             delete.IsEnabled = false;
             delete.Content = Tr("ClearingCache");
+            var cleared = BeginSettingLoad(helpText, Tr("ClearingCache"));
             try
             {
                 var result = await RunLocalOperationAsync(cache.Delete);
@@ -808,7 +847,7 @@ internal sealed partial class HubWindow : Window
                 helpText.Text = Tr("CacheClearFailed", ex.Message);
                 delete.IsEnabled = true;
             }
-            finally { delete.Content = Tr("Delete"); }
+            finally { cleared(); delete.Content = Tr("Delete"); }
         };
         return page;
 
@@ -816,6 +855,19 @@ internal sealed partial class HubWindow : Window
         {
             helpText.Text = Tr("CacheReclaimable", BuildCache.FormatSize(bytes));
             delete.IsEnabled = bytes > 0;
+        }
+
+        Action BeginSettingLoad(TextBlock detail, string message)
+        {
+            var labels = (StackPanel)detail.Parent;
+            var skeleton = LoadingSkeleton(message, 1);
+            detail.Visibility = Visibility.Collapsed;
+            labels.Children.Add(skeleton);
+            return () =>
+            {
+                labels.Children.Remove(skeleton);
+                detail.Visibility = Visibility.Visible;
+            };
         }
 
         (Button Button, TextBlock Help) AddSetting(string name, string description, string operation, Action<Button>? action = null)
@@ -892,24 +944,6 @@ internal sealed partial class HubWindow : Window
         return dialog.ShowDialog() == true;
     }
 
-    private async Task RefreshCatalogAsync(bool userInitiated)
-    {
-        if (refreshing) return;
-        refreshing = true;
-        try
-        {
-            await RequestCatalogAsync();
-            if (currentPage == Page.Settings) Navigate(Page.Settings);
-            if (userInitiated) Notice(Tr("ReleasesLoaded", catalog.All.Count));
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException || !lifetime.IsCancellationRequested)
-        {
-            if (userInitiated) Notice(Tr("ReleaseRefreshFailed", ex.Message));
-        }
-        catch (OperationCanceledException) { }
-        finally { refreshing = false; }
-    }
-
     private Task RequestCatalogAsync() => catalogRequest is { IsCompleted: false }
         ? catalogRequest : catalogRequest = catalog.RefreshAsync(lifetime.Token);
 
@@ -948,7 +982,7 @@ internal sealed partial class HubWindow : Window
                 Notice(Tr("WindowsBuildPreparing", tag), stop, 1);
                 var progress = new Progress<BuildProgress>(step =>
                 {
-                    if (currentBuild == cancel) Notice($"{tag} · {step.Message}", stop, step.Percent);
+                    if (currentBuild == cancel) Notice(Tr("BuildStep", tag, step.Message), stop, step.Percent);
                 });
                 result = await builder.BuildAsync(profile, release, progress, cancel.Token);
             }
@@ -1021,6 +1055,30 @@ internal sealed partial class HubWindow : Window
         Grid.SetColumnSpan(buildProgress, 2);
         root.Children.Add(buildProgress);
         return root;
+    }
+
+    private static FrameworkElement LoadingSkeleton(string message, int rows)
+    {
+        var panel = new StackPanel();
+        var label = Label(message, 12, Muted);
+        label.TextWrapping = TextWrapping.Wrap;
+        AutomationProperties.SetLiveSetting(label, AutomationLiveSetting.Polite);
+        panel.Children.Add(label);
+        var bars = new StackPanel { Margin = new(0, 2, 0, 0) };
+        for (int i = 0; i < rows; i++)
+        {
+            var track = new Grid { Margin = new(0, 5, 0, 0), IsHitTestVisible = false };
+            track.ColumnDefinitions.Add(new() { Width = new(i % 2 == 0 ? 8 : 5, GridUnitType.Star) });
+            track.ColumnDefinitions.Add(new() { Width = new(i % 2 == 0 ? 2 : 5, GridUnitType.Star) });
+            track.Children.Add(new Border { Height = 8, CornerRadius = new(4), Background = Art.Brush("#454E60") });
+            bars.Children.Add(track);
+        }
+        panel.Children.Add(bars);
+        bars.IsVisibleChanged += (_, _) =>
+            bars.BeginAnimation(OpacityProperty, bars.IsVisible && SystemParameters.ClientAreaAnimation
+                ? new DoubleAnimation(.55, 1, TimeSpan.FromMilliseconds(740)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever }
+                : null);
+        return panel;
     }
 
     private void Notice(string message, Button? action = null, int? progress = null)

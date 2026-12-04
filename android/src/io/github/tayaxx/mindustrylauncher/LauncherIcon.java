@@ -45,6 +45,15 @@ final class LauncherIcon extends Drawable {
             case "plus":
                 c.drawLine(5, 12, 19, 12, paint); c.drawLine(12, 5, 12, 19, paint);
                 break;
+            case "chevron":
+                lines(c, 6, 9, 12, 15, 18, 9);
+                break;
+            case "chevron-up":
+                lines(c, 6, 15, 12, 9, 18, 15);
+                break;
+            case "close":
+                c.drawLine(6, 6, 18, 18, paint); c.drawLine(18, 6, 6, 18, paint);
+                break;
             default:
                 c.drawRoundRect(7, 7, 19, 20, 2, 2, paint); lines(c, 4, 16, 4, 4, 15, 4);
                 break;

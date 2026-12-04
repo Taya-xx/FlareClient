@@ -55,14 +55,15 @@ final class RuntimeTools {
     }
 
     private static File prepare(Context context, File base) throws Exception {
-        long revision = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).getLongVersionCode();
-        File tools = new File(base, "toolchain-" + revision);
-        if (new File(tools, "bin/python3.14").canExecute()) return tools;
-        File nativeDir = new File(context.getApplicationInfo().nativeLibraryDir);
         JSONObject catalog;
         try (InputStream list = context.getAssets().open("toolchain/catalog.json")) {
             catalog = new JSONObject(Cloud.text(Cloud.read(list, 16384)));
         }
+        long revision = catalog.optLong("revision",
+            context.getPackageManager().getPackageInfo(context.getPackageName(), 0).getLongVersionCode());
+        File tools = new File(base, "toolchain-" + revision);
+        if (new File(tools, "bin/python3.14").canExecute()) return tools;
+        File nativeDir = new File(context.getApplicationInfo().nativeLibraryDir);
         String selected = "";
         for (String abi : Build.SUPPORTED_ABIS) {
             if (catalog.has(abi)) { selected = abi; break; }

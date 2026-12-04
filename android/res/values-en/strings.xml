@@ -141,4 +141,34 @@
         <item>Editor settings</item>
         <item>Records and statistics</item>
     </string-array>
+    <string name="releases_failed">Could not load the release list. Check your internet connection.</string>
+    <string name="retry">Retry</string>
+    <string name="version_title">Version</string>
+    <string name="version_family">Version family</string>
+    <string name="user_optional">User (optional)</string>
+    <string name="create">Create</string>
+    <string name="releases_loading">Fetching the release list from GitHub…</string>
+    <string name="sync_title">GitHub sync</string>
+    <string name="sync_loading">Syncing data with GitHub…</string>
+    <string name="build_running">Building %1$s</string>
+    <string name="build_stage">%1$d / %2$d · %3$s</string>
+    <string name="build_failed_short">Android build failed</string>
+    <string name="stage_tools">Preparing build tools</string>
+    <string name="stage_sdk">Preparing the Android SDK</string>
+    <string name="stage_source">Fetching Mindustry source code</string>
+    <string name="stage_compile">Building Mindustry from source</string>
+    <string name="stage_sign">Signing and verifying the APK</string>
+    <string name="expand_group">Expand %1$s</string>
+    <string name="collapse_group">Collapse %1$s</string>
+    <string name="partly_enabled">Partly on</string>
+    <string name="image_invalid">This image could not be read.</string>
+    <string-array name="share_groups">
+        <item>Campaign</item>
+        <item>Research</item>
+        <item>Game settings</item>
+        <item>Mods</item>
+        <item>Schematics</item>
+        <item>Custom game</item>
+        <item>Other data</item>
+    </string-array>
 </resources>

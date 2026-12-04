@@ -321,6 +321,8 @@ internal static class HubText
         ["NumberedCopy"] = (" 복사본 {0}", " copy {0}", "的副本 {0}"),
         ["GitHubRequestFailed"] = ("GitHub 요청 실패 ({0})", "GitHub request failed ({0})", "GitHub 请求失败（{0}）"),
         ["LanguageDetail"] = ("런처 화면에 표시할 언어를 선택합니다.", "Choose the language for the launcher interface.", "选择启动器的界面语言。"),
+        ["SyncLoading"] = ("GitHub 데이터를 동기화하는 중…", "Syncing data with GitHub…", "正在与 GitHub 同步数据…"),
+        ["BuildStep"] = ("{0} 소스 빌드 · {1}", "Building {0} from source · {1}", "正在从源代码构建 {0} · {1}"),
         ["LanguageSaveFailed"] = ("언어 설정을 저장할 수 없습니다. {0}", "Could not save the language setting. {0}", "无法保存语言设置。{0}"),
         ["Selected"] = ("선택됨", "Selected", "已选择"),
         ["Expand"] = ("{0} 펼치기", "Expand {0}", "展开{0}"),

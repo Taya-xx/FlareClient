@@ -5,6 +5,7 @@ param(
     [string]$KeyAlias = 'mindustry-launcher',
     [ValidateRange(0, 2100000000)][int]$ReleaseVersion = 0,
     [ValidateRange(1, 2100000000)][int]$VersionCode = 2,
+    [ValidateRange(1, 2100000000)][int]$ToolchainRevision = 2,
     [Parameter(Mandatory = $true)][string]$Runtime,
     [string]$MenuAssets = (Join-Path $PSScriptRoot '../windows/Assets'),
     [switch]$Debuggable,
@@ -29,11 +30,11 @@ $assets = (New-Item -ItemType Directory -Path (Join-Path $stage 'assets')).FullN
 if (Test-Path -LiteralPath "$PSScriptRoot/assets") { Copy-Item -Path "$PSScriptRoot/assets/*" -Destination $assets -Recurse }
 $toolAssets = (New-Item -ItemType Directory -Path (Join-Path $assets 'toolchain')).FullName
 $tag = 'v' + [Math]::Max(1, $ReleaseVersion)
-$catalog = @{}
+$catalog = @{ revision = $ToolchainRevision }
 Get-ChildItem -LiteralPath "$runtimeRoot/assets/toolchain" -Filter '*.zip' -File | ForEach-Object {
     $abi = $_.BaseName
     $catalog[$abi] = @{
-        name = "Mindustry-Launcher-$tag-Tools-$abi-r$VersionCode.zip"
+        name = "Mindustry-Launcher-$tag-Tools-$abi-r$ToolchainRevision.zip"
         tag = $tag
         size = $_.Length
         sha256 = (Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant()

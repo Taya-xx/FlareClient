@@ -213,6 +213,8 @@ internal sealed partial class HubWindow
             return;
         }
         bool updated = false;
+        syncLoadingBox.Child = LoadingSkeleton(Tr("SyncLoading"), 1);
+        syncLoadingBox.Visibility = Visibility.Visible;
         try
         {
             var conflicts = await RunLocalTaskAsync(async () =>
@@ -249,5 +251,6 @@ internal sealed partial class HubWindow
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception ex) { Notice(Tr("SyncFailed", ex.Message)); }
+        finally { syncLoadingBox.Visibility = Visibility.Collapsed; }
     }
 }

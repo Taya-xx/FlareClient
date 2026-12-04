@@ -11,9 +11,23 @@ import java.nio.file.Files;
 
 public final class AndroidBuild extends Service {
     private static final String CHANNEL = "game-build";
+    private static final String STAGE_MARKER = "[launcher-stage] ";
     private static String active = "";
     private static boolean clearingCache;
     private volatile Process process;
+
+    enum Stage {
+        TOOLS(R.string.stage_tools), SDK(R.string.stage_sdk), SOURCE(R.string.stage_source),
+        COMPILE(R.string.stage_compile), SIGN(R.string.stage_sign);
+
+        final int title;
+        Stage(int title) { this.title = title; }
+
+        static Stage from(String value) {
+            for (Stage stage : values()) if (stage.name().equals(value)) return stage;
+            return TOOLS;
+        }
+    }
 
     static synchronized boolean listening(String id) { return !id.isEmpty() && active.equals(id); }
     static synchronized boolean running() { return !active.isEmpty(); }
@@ -61,17 +75,30 @@ public final class AndroidBuild extends Service {
             File log = new File(RuntimeTools.cache(this), "build.log");
             ProcessBuilder command = RuntimeTools.command(this, intent.getStringExtra("tag"), name, intent.getStringExtra("cert"), apk);
             process = command.start();
-            String recent = "";
-            try (InputStream input = process.getInputStream(); OutputStream output = Files.newOutputStream(log.toPath())) {
-                byte[] block = new byte[16384];
-                for (int count; (count = input.read(block)) >= 0;) {
-                    output.write(block, 0, count);
-                    recent += new String(block, 0, count, StandardCharsets.UTF_8);
-                    if (recent.length() > 2800) recent = recent.substring(recent.length() - 2800);
+            StringBuilder recent = new StringBuilder();
+            Stage current = Stage.TOOLS;
+            try (BufferedReader input = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
+                 BufferedWriter output = Files.newBufferedWriter(log.toPath(), StandardCharsets.UTF_8)) {
+                for (String line; (line = input.readLine()) != null;) {
+                    output.write(line);
+                    output.newLine();
+                    if (line.startsWith(STAGE_MARKER)) {
+                        Stage next = Stage.from(line.substring(STAGE_MARKER.length()));
+                        if (next.ordinal() > current.ordinal() && id.equals(prefs.getString("build-job", ""))) {
+                            current = next;
+                            prefs.edit().putString("build-phase", current.name()).apply();
+                        }
+                    } else {
+                        recent.append(line).append('\n');
+                        if (recent.length() > 2800) recent.delete(0, recent.length() - 2800);
+                    }
                 }
             }
             int exit = process.waitFor();
-            if (exit != 0 || !apk.isFile()) throw (recent.trim().isEmpty() ? new LauncherMessage(R.string.build_failed, exit) : new IOException(recent.trim()));
+            if (exit != 0 || !apk.isFile()) {
+                String details = recent.toString().trim();
+                throw (details.isEmpty() ? new LauncherMessage(R.string.build_failed, exit) : new IOException(details));
+            }
         } catch (Exception failure) {
             error = LauncherMessage.display(LauncherLanguage.context(this), failure);
         } finally {

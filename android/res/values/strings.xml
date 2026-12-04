@@ -141,4 +141,34 @@
         <item>편집기 설정</item>
         <item>기록·통계</item>
     </string-array>
+    <string name="releases_failed">버전 목록을 가져오지 못했습니다. 인터넷 연결을 확인해 주세요.</string>
+    <string name="retry">다시 조회</string>
+    <string name="version_title">버전</string>
+    <string name="version_family">대분류 버전</string>
+    <string name="user_optional">사용자 (선택)</string>
+    <string name="create">생성</string>
+    <string name="releases_loading">GitHub에서 버전 목록을 가져오는 중…</string>
+    <string name="sync_title">GitHub 동기화</string>
+    <string name="sync_loading">GitHub 데이터를 동기화하는 중…</string>
+    <string name="build_running">%1$s 빌드 중</string>
+    <string name="build_stage">%1$d / %2$d · %3$s</string>
+    <string name="build_failed_short">Android 빌드 실패</string>
+    <string name="stage_tools">빌드 도구 준비 중</string>
+    <string name="stage_sdk">Android SDK 준비 중</string>
+    <string name="stage_source">Mindustry 소스 가져오는 중</string>
+    <string name="stage_compile">Mindustry 소스 빌드 중</string>
+    <string name="stage_sign">APK 서명 및 확인 중</string>
+    <string name="expand_group">%1$s 펼치기</string>
+    <string name="collapse_group">%1$s 접기</string>
+    <string name="partly_enabled">일부 켜짐</string>
+    <string name="image_invalid">이 이미지 파일을 읽을 수 없습니다.</string>
+    <string-array name="share_groups">
+        <item>캠페인</item>
+        <item>연구</item>
+        <item>게임 설정</item>
+        <item>모드</item>
+        <item>설계도</item>
+        <item>사용자 지정 게임</item>
+        <item>기타 데이터</item>
+    </string-array>
 </resources>

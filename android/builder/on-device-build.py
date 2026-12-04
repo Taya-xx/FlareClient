@@ -309,15 +309,18 @@ def main(tag, package, cert, output):
     if not output.is_absolute() or not re.fullmatch(r"[0-9a-f]{32}\.apk", output.name):
         raise ValueError("Invalid APK output path")
     ROOT.mkdir(parents=True, exist_ok=True)
+    print("[launcher-stage] SDK", flush=True)
     tools, aapt2 = sdk_tools()
     with tempfile.TemporaryDirectory(prefix="build-", dir=ROOT) as stage:
         scratch = Path(stage)
+        print("[launcher-stage] SOURCE", flush=True)
         source = build_sources(tag, package, cert, scratch)
         env = dict(os.environ, ANDROID_HOME=str(SDK), ANDROID_SDK_ROOT=str(SDK),
             GRADLE_USER_HOME=str(ROOT / "gradle"),
             LD_PRELOAD=os.environ["MINDUSTRY_JAVA_SHIM"],
             TERM="dumb")
         env.pop("CI", None)
+        print("[launcher-stage] COMPILE", flush=True)
         compile_gradle([executable("java"), "-Dorg.gradle.appname=gradlew", "-cp",
             source / "gradle" / "wrapper" / "gradle-wrapper.jar", "org.gradle.wrapper.GradleWrapperMain",
             "--no-daemon", "--console=plain", "--max-workers=2",
@@ -333,6 +336,7 @@ def main(tag, package, cert, output):
             if not ({"assets/sprites/sprites.aatls", "assets/sprites/fallback/sprites.aatls"} <= names):
                 raise RuntimeError("The built APK is missing generated Mindustry sprite atlases.")
         signed = scratch / "signed.apk"
+        print("[launcher-stage] SIGN", flush=True)
         sign(candidates[0], signed, tools, env)
         signed.replace(output)
         print("APK built on this device.", flush=True)

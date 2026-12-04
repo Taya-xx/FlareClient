@@ -141,4 +141,34 @@
         <item>地图编辑器设置</item>
         <item>记录与统计</item>
     </string-array>
+    <string name="releases_failed">无法获取版本列表，请检查网络连接。</string>
+    <string name="retry">重试</string>
+    <string name="version_title">版本</string>
+    <string name="version_family">版本系列</string>
+    <string name="user_optional">用户（可选）</string>
+    <string name="create">创建</string>
+    <string name="releases_loading">正在从 GitHub 获取版本列表…</string>
+    <string name="sync_title">GitHub 同步</string>
+    <string name="sync_loading">正在与 GitHub 同步数据…</string>
+    <string name="build_running">正在构建 %1$s</string>
+    <string name="build_stage">%1$d / %2$d · %3$s</string>
+    <string name="build_failed_short">Android 构建失败</string>
+    <string name="stage_tools">正在准备构建工具</string>
+    <string name="stage_sdk">正在准备 Android SDK</string>
+    <string name="stage_source">正在获取 Mindustry 源代码</string>
+    <string name="stage_compile">正在从源代码构建 Mindustry</string>
+    <string name="stage_sign">正在签名并验证 APK</string>
+    <string name="expand_group">展开%1$s</string>
+    <string name="collapse_group">收起%1$s</string>
+    <string name="partly_enabled">部分开启</string>
+    <string name="image_invalid">无法读取此图片。</string>
+    <string-array name="share_groups">
+        <item>战役</item>
+        <item>研究</item>
+        <item>游戏设置</item>
+        <item>模组</item>
+        <item>蓝图</item>
+        <item>自定义游戏</item>
+        <item>其他数据</item>
+    </string-array>
 </resources>
