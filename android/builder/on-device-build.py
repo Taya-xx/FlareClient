@@ -150,6 +150,9 @@ afterEvaluate {
 tasks.matching { it.name == "mergeReleaseJniLibFolders" }.configureEach {
     dependsOn tasks.named("copyAndroidNatives")
 }
+tasks.matching { it.name == "mergeReleaseAssets" }.configureEach {
+    if (!project.ext.hasSprites()) dependsOn ":tools:pack"
+}
 """
     build_file.write_text(changed, encoding="utf-8")
     wrapper = source / "gradle" / "wrapper" / "gradle-wrapper.properties"
@@ -248,6 +251,10 @@ def patch_activity(android, launcher_cert):
         "LauncherSaveProvider.gameDir(this).getAbsolutePath()", content, count=1)
     if count != 1:
         raise RuntimeError("This tag uses an unsupported Android save-directory layout.")
+    # This isolated package receives its data from the Launcher. The upstream migration copies
+    # Android's entire files directory and would copy the new save directory into itself.
+    content = re.sub(r'(?ms)^            if\(!Core\.files\.local\("files_moved"\)\.exists\(\)\)\{.*?^            \}\s*$',
+        "", content, count=1)
     if re.search(r"void\s+on(Start|Stop)\s*\(", content):
         raise RuntimeError("This tag uses a different Android lifecycle.")
     final_brace = content.rfind("}")
@@ -326,6 +333,10 @@ def main(tag, package, cert, port, job):
         candidates = list((source / "android" / "build" / "outputs" / "apk" / "release").glob("*-unsigned.apk"))
         if len(candidates) != 1:
             raise RuntimeError("Could not find the unsigned Android game APK.")
+        with zipfile.ZipFile(candidates[0]) as apk:
+            names = set(apk.namelist())
+            if not ({"assets/sprites/sprites.aatls", "assets/sprites/fallback/sprites.aatls"} <= names):
+                raise RuntimeError("The built APK is missing generated Mindustry sprite atlases.")
         signed = scratch / "signed.apk"
         sign(candidates[0], signed, tools)
         send_apk(signed, int(port), job)
