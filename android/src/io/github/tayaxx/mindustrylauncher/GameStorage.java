@@ -105,12 +105,20 @@ final class GameStorage {
         Uri address = Uri.parse("content://" + game + ".launcherdata");
         ContentResolver resolver = context.getContentResolver();
         if (input == null) {
-            Bundle result = resolver.call(address, operation, null, null);
-            if (result == null) throw new IOException("게임 저장소에서 응답하지 않았습니다.");
-            if (result.containsKey("error")) throw new IOException(result.getString("error"));
-            ParcelFileDescriptor file = result.getParcelable("data");
-            try (InputStream stream = new ParcelFileDescriptor.AutoCloseInputStream(file)) {
-                return unpackGame(Cloud.read(stream, Cloud.LIMIT));
+            for (int attempt = 0; ; attempt++) {
+                Bundle result = resolver.call(address, operation, null, null);
+                if (result == null) throw new IOException("게임 저장소에서 응답하지 않았습니다.");
+                if (!result.containsKey("error")) {
+                    ParcelFileDescriptor file = result.getParcelable("data");
+                    try (InputStream stream = new ParcelFileDescriptor.AutoCloseInputStream(file)) {
+                        return unpackGame(Cloud.read(stream, Cloud.LIMIT));
+                    }
+                }
+                // The Launcher can resume before the game releases its save lock in onStop.
+                String message = result.getString("error");
+                if (attempt == 5 || !"게임이 실행 중입니다. 게임을 닫은 뒤 저장을 동기화해 주세요.".equals(message))
+                    throw new IOException(message);
+                Thread.sleep(300);
             }
         }
         File archive = File.createTempFile("game-", ".zip", context.getCacheDir());

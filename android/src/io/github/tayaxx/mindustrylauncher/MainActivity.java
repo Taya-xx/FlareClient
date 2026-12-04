@@ -41,7 +41,10 @@ public final class MainActivity extends Activity {
     private List<String> tags = new ArrayList<>();
     private final Map<String, String> families = new HashMap<>();
     private final SharedPreferences.OnSharedPreferenceChangeListener buildChanged = (prefs, key) -> {
-        if ("build-ended".equals(key) && screen.equals("프로필") && !editing) render();
+        if ("build-ended".equals(key)) {
+            if (screen.equals("프로필") && !editing) render();
+            offerLauncherUpdate();
+        }
     };
 
     @Override public void onCreate(Bundle saved) {
@@ -88,7 +91,8 @@ public final class MainActivity extends Activity {
     }
 
     private void offerLauncherUpdate() {
-        if (!updatePending || !resumed || isFinishing() || isDestroyed()) return;
+        if (!updatePending || !resumed || isFinishing() || isDestroyed() || busy || editing) return;
+        if (BuildTransfer.listening(cloud.prefs.getString("build-job", ""))) return;
         if (!getPackageManager().canRequestPackageInstalls()) {
             if (updateNeedsPermission) return;
             updateNeedsPermission = true;
@@ -394,7 +398,7 @@ public final class MainActivity extends Activity {
         } catch (Exception ex) { toast(ex.getMessage()); }
     }
 
-    private void finishEdit() { editing = false; render(); synchronize(false); }
+    private void finishEdit() { editing = false; render(); synchronize(false); offerLauncherUpdate(); }
 
     private void login() {
         String client = cloud.clientId();
@@ -466,6 +470,7 @@ public final class MainActivity extends Activity {
                 health = result;
                 if (!editing) render();
                 if (manual) toast(result);
+                offerLauncherUpdate();
             });
         });
     }

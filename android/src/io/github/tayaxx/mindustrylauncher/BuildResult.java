@@ -18,7 +18,7 @@ public final class BuildResult extends BroadcastReceiver {
         if (error.length() > 7000) error = error.substring(error.length() - 7000);
         SharedPreferences.Editor update = prefs.edit().putBoolean("build-ended", true).putString("build-error", error);
         if (error.isEmpty()) update.putString("built:" + prefs.getString("build-package", ""), job);
-        update.apply();
         BuildTransfer.stop(context, job);
+        update.apply();
     }
 }
