@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">Home</string>
+    <string name="nav_profiles">Profiles</string>
+    <string name="nav_users">Users</string>
+    <string name="nav_settings">Settings</string>
+    <string name="language_title">Language</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="later">Later</string>
+    <string name="cont">Continue</string>
+    <string name="continue_game">Continue</string>
+    <string name="login">Sign in with GitHub</string>
+    <string name="account">GitHub account</string>
+    <string name="logout">Sign out</string>
+    <string name="sync_now">Sync now</string>
+    <string name="profile_create">New profile</string>
+    <string name="profile_settings">Profile settings</string>
+    <string name="run">Play</string>
+    <string name="user_create">New user</string>
+    <string name="share_settings">Sharing settings</string>
+    <string name="classic">Classic</string>
+    <string name="name">Name</string>
+    <string name="description">Description</string>
+    <string name="pick_image">Choose image</string>
+    <string name="no_user">None</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="delete_profile">Delete profile</string>
+    <string name="delete_user">Delete user</string>
+    <string name="delete_sync">This also removes the item from the synced list.</string>
+    <string name="profile_required">Enter a name and select a version.</string>
+    <string name="user_required">Enter a user name.</string>
+    <string name="background_title">Home background animation</string>
+    <string name="background_detail">Flare units fly over dark sand.</string>
+    <string name="enabled">On</string>
+    <string name="disabled">Off</string>
+    <string name="releases_title">GitHub releases</string>
+    <string name="releases_detail">Mindustry versions</string>
+    <string name="releases_count">Releases (%1$d)</string>
+    <string name="releases_loaded">Loaded Mindustry releases (%1$d).</string>
+    <string name="refresh">Refresh</string>
+    <string name="data_title">Launcher data</string>
+    <string name="export_detail">Export profiles, users and game saves as a ZIP file.</string>
+    <string name="export">Export</string>
+    <string name="export_done">Launcher data exported.</string>
+    <string name="image_done">Image selected.</string>
+    <string name="clear_cache">Clear cache</string>
+    <string name="cache_check">Checking cache size…</string>
+    <string name="cache_space">%1$s can be freed.</string>
+    <string name="cache_removed">Freed %1$s of cache data.</string>
+    <string name="cache_failed">Could not clear the build cache. %1$s</string>
+    <string name="cache_busy">Wait for the cache to clear before building.</string>
+    <string name="android_build">Android builds</string>
+    <string name="build_detail">The Launcher builds Mindustry from source on this device.</string>
+    <string name="build_progress">Building Mindustry from source on this device.</string>
+    <string name="build_channel">Mindustry game builds</string>
+    <string name="build_notification">Building Mindustry from source</string>
+    <string name="build_error_view">View build error</string>
+    <string name="build_error_title">Android build error</string>
+    <string name="build_reset">Clear build status</string>
+    <string name="build_interrupted">Restart the interrupted build.</string>
+    <string name="build_busy">Another build is in progress.</string>
+    <string name="build_failed">Android build failed (%1$d).</string>
+    <string name="update_title">Mindustry Launcher update</string>
+    <string name="update_permission">Allow this app to install packages to apply the update.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="update_installer_failed">Could not open the Launcher update installer.</string>
+    <string name="update_mismatch">The update APK has a different package name, version or signature.</string>
+    <string name="github_download_failed">GitHub download failed (%1$d)</string>
+    <string name="download_size">The download size does not match.</string>
+    <string name="download_hash">The download checksum does not match.</string>
+    <string name="oauth_client_title">GitHub OAuth client ID</string>
+    <string name="oauth_client_hint">Client ID</string>
+    <string name="client_required">Enter the client ID of a GitHub OAuth app with device flow enabled.</string>
+    <string name="client_invalid">Check the OAuth client ID.</string>
+    <string name="authorize_github">Authorize on GitHub</string>
+    <string name="authorize_steps">Paste the code on GitHub, authorize the app, then return here.</string>
+    <string name="copy_and_open">Copy code and open</string>
+    <string name="browser_required">A browser is needed to open the GitHub authorization page.</string>
+    <string name="choose_repository">Choose a sync repository</string>
+    <string name="no_repository">No private repositories with write access were found. Create one on GitHub, then check again.</string>
+    <string name="disconnect">Cancel connection</string>
+    <string name="github_reauth">GitHub authorization expired. Sign in again.</string>
+    <string name="github_request">GitHub request failed (%1$d)</string>
+    <string name="device_id_invalid">Check that device flow is enabled for this GitHub OAuth client ID.</string>
+    <string name="oauth_denied">The GitHub authorization request was declined.</string>
+    <string name="oauth_failed">GitHub authorization could not be completed (%1$s).</string>
+    <string name="oauth_expired">GitHub authorization timed out.</string>
+    <string name="sync_done">Sync complete</string>
+    <string name="sync_conflicts">Applied this device’s changes to sync conflicts (%1$d).</string>
+    <string name="sync_pending">Sync pending · %1$s</string>
+    <string name="sync_busy">Wait until syncing finishes before playing.</string>
+    <string name="invalid_sync_size">Check the size of the synced data.</string>
+    <string name="sync_remote_changed">The synced data changed on another device. Try again shortly.</string>
+    <string name="sync_distinct">Choose a separate repository for sync data.</string>
+    <string name="sync_private">Choose a private repository for sync data.</string>
+    <string name="save_limit">The save file exceeds 48 MiB.</string>
+    <string name="sync_invalid_path">Invalid synced file path.</string>
+    <string name="data_limit">Save data exceeds 48 MiB.</string>
+    <string name="compressed_limit">Compressed save data exceeds 48 MiB.</string>
+    <string name="save_folder">Could not create the save folder.</string>
+    <string name="sync_size_limit">The sync file exceeds the size limit.</string>
+    <string name="invalid_profile_version">Check the profile’s Mindustry version.</string>
+    <string name="unknown_user">The linked user could not be found.</string>
+    <string name="version_group_diff">The user and profile belong to different version groups.</string>
+    <string name="save_no_response">The game save service did not respond.</string>
+    <string name="save_game_lock">Close the game before syncing its saves.</string>
+    <string name="game_settings_invalid">The game settings file format is invalid.</string>
+    <string name="game_settings_unknown">Unrecognized game settings format.</string>
+    <string name="game_settings_large">The game settings file is too large.</string>
+    <string name="game_save_limit">Game saves exceed 48 MiB.</string>
+    <string name="game_save_invalid">Invalid game save file.</string>
+    <string name="save_operation_invalid">Unsupported save operation.</string>
+    <string name="save_path_invalid">Invalid game save file path.</string>
+    <string name="save_path_outside">The path is outside the game save folder.</string>
+    <string name="game_save_folder">Could not open the game save folder.</string>
+    <string name="cpu_unsupported">Build tools are unavailable for this device’s CPU.</string>
+    <string name="tools_catalog_invalid">Could not read the build tools file list.</string>
+    <string name="native_missing">A native tool is missing. %1$s</string>
+    <string name="jdk_readonly">Could not make the JDK libraries read-only.</string>
+    <string name="tools_url_invalid">Invalid build tools download information.</string>
+    <string name="unknown_error">An unknown error occurred.</string>
+    <string-array name="share_options">
+        <item>Campaign</item>
+        <item>Content unlocks</item>
+        <item>Research resources</item>
+        <item>Audio</item>
+        <item>Display and graphics</item>
+        <item>Key bindings</item>
+        <item>Other settings</item>
+        <item>Installed mods</item>
+        <item>Mod settings</item>
+        <item>Schematics</item>
+        <item>Schematic tags</item>
+        <item>Custom maps</item>
+        <item>Custom rules</item>
+        <item>Custom game saves</item>
+        <item>Favorite servers</item>
+        <item>Screenshots</item>
+        <item>Editor settings</item>
+        <item>Records and statistics</item>
+    </string-array>
+</resources>

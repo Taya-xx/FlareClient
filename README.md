@@ -8,19 +8,15 @@ GitHub 로그인 후 두 기기에서 같은 **비공개 저장소**를 선택�
 
 ## Android
 
-Android 9 이상에서 Launcher APK를 설치합니다. 휴대폰에서 게임 소스를 빌드하려면 [Termux](https://github.com/termux/termux-app/releases)를 설치하고 Termux에서 다음 준비를 한 번 실행합니다.
+Android 9 이상인 64비트 ARM 또는 x86_64 기기에서 Launcher APK를 설치합니다. 기존 v1 사용자는 갱신된 APK를 받아 기존 앱 위에 설치합니다.
 
-```sh
-pkg update && pkg upgrade
-pkg install python openjdk-17 aapt aapt2 git curl unzip
-mkdir -p "$HOME/.mindustry-launcher" "$HOME/.termux"
-base=https://raw.githubusercontent.com/Taya-xx/MindustryLauncher/v1/android/builder
-curl --fail --location "$base/on-device-build.py" -o "$HOME/.mindustry-launcher/on-device-build.py"
-curl --fail --location "$base/LauncherSaveProvider.java" -o "$HOME/.mindustry-launcher/LauncherSaveProvider.java"
-printf '\nallow-external-apps = true\n' >> "$HOME/.termux/termux.properties"
-```
+프로필에서 **실행**을 누르면 Launcher가 이 기기에 맞는 빌드 도구 데이터와 선택한 Mindustry 소스를 내려받아 APK를 만듭니다. 준비한 도구는 다음 빌드에 재사용하며 설정의 **캐시 삭제**로 지울 수 있습니다. Android 설치 화면에서 새 게임 APK 설치를 승인합니다. 게임은 Launcher의 프로필에서 열 수 있고 Android의 설치된 앱 목록에도 표시됩니다. 구버전은 호환되는 Android 빌드 구조가 있는 경우에 빌드할 수 있습니다.
 
-Launcher에서 프로필을 열고 **실행 → 빌드**를 선택합니다. Termux 명령 실행 권한과 APK 설치 화면은 Android에서 승인합니다. 설치된 게임은 해당 프로필에서 실행하며 Android의 설치된 앱 목록에도 표시됩니다. v160.8은 Android 에뮬레이터에서 빌드를 검증했습니다. 구버전은 호환되는 Android 빌드 구조가 있는 경우에 빌드할 수 있습니다.
+GitHub 로그인은 승인 코드를 복사해 브라우저에서 승인한 후 Launcher로 돌아와 동기화 저장소를 선택합니다.
+
+첫 실행에는 시스템 언어를 사용합니다. 한국어, 영어, 간체 중국어를 지원하며 설정에서 언제든지 바꿀 수 있습니다. 지원하지 않는 시스템 언어에서는 영어로 시작합니다.
+
+Android Launcher를 소스로 빌드할 때 `android/builder/bundle-runtime.py`에 `--out`, `--cache`, `--llvm`를 지정해 도구를 준비하고 출력 폴더를 `android/build.ps1`의 `-Runtime`에 전달합니다. 빌드에는 Android SDK 35, JDK와 ARM64·x86_64 타깃을 지원하는 LLVM이 필요합니다. 도구 아카이브의 `notices`에 사용한 패키지 버전, 해시와 소스 링크가 들어 있습니다.
 
 ## Windows
 

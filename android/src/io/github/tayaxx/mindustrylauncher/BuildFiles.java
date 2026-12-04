@@ -26,7 +26,7 @@ public final class BuildFiles extends ContentProvider {
 
     static File updateApk(Context context) { return new File(context.getCacheDir(), "Mindustry-Launcher-update.apk"); }
 
-    private static boolean isUpdate(Uri uri) { return uri.getPathSegments().equals(List.of("update")); }
+    private static boolean isUpdate(Uri uri) { return "/update".equals(uri.getPath()); }
 
     @Override public boolean onCreate() { return true; }
 

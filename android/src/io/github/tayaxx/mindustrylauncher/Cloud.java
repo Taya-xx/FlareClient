@@ -41,8 +41,8 @@ final class Cloud {
         JSONObject json() throws Exception { return new JSONObject(text(bytes)); }
         void check() throws IOException {
             if (status >= 200 && status < 300) return;
-            if (status == 401) throw new IOException("GitHub 인증이 만료되었습니다. 다시 로그인해 주세요.");
-            throw new IOException("GitHub 요청 실패 (" + status + ")");
+            if (status == 401) throw new LauncherMessage(R.string.github_reauth);
+            throw new LauncherMessage(R.string.github_request, status);
         }
     }
 
@@ -58,24 +58,30 @@ final class Cloud {
         Reply response = request("https://github.com/login/device/code", "POST", null, "application/json",
             "application/x-www-form-urlencoded", utf("client_id=" + encode(client) + "&scope=read%3Auser%20repo"));
         JSONObject data = response.json();
-        if (!data.has("device_code")) throw new IOException("Device Flow가 켜진 GitHub OAuth Client ID를 확인해 주세요.");
+        if (!data.has("device_code")) throw new LauncherMessage(R.string.device_id_invalid);
         return data;
     }
 
     String waitToken(String client, JSONObject device) throws Exception {
         int interval = Math.max(5, device.optInt("interval", 5));
-        long until = System.currentTimeMillis() + 1000L * device.getInt("expires_in");
+        long until = device.getLong("expires_at");
         while (System.currentTimeMillis() < until) {
             Thread.sleep(1000L * interval);
-            JSONObject data = request("https://github.com/login/oauth/access_token", "POST", null, "application/json",
-                "application/x-www-form-urlencoded", utf("client_id=" + encode(client) + "&device_code=" +
-                    encode(device.getString("device_code")) + "&grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Adevice_code")).json();
+            if (System.currentTimeMillis() >= until) break;
+            JSONObject data;
+            try {
+                data = request("https://github.com/login/oauth/access_token", "POST", null, "application/json",
+                    "application/x-www-form-urlencoded", utf("client_id=" + encode(client) + "&device_code=" +
+                        encode(device.getString("device_code")) + "&grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Adevice_code")).json();
+            } catch (IOException temporary) { continue; }
             if (data.has("access_token")) return data.getString("access_token");
             String error = data.optString("error");
             if (error.equals("slow_down")) interval += 5;
-            else if (!error.equals("authorization_pending")) throw new IOException("GitHub 인증을 완료하지 못했습니다.");
+            else if (error.equals("access_denied")) throw new LauncherMessage(R.string.oauth_denied);
+            else if (error.equals("expired_token")) break;
+            else if (!error.equals("authorization_pending")) throw new LauncherMessage(R.string.oauth_failed, error);
         }
-        throw new IOException("GitHub 인증 시간이 초과되었습니다.");
+        throw new LauncherMessage(R.string.oauth_expired);
     }
 
     JSONObject user(String token) throws Exception {
@@ -103,18 +109,24 @@ final class Cloud {
 
     void connect(String token, JSONObject user, String repo) throws Exception {
         verifyRepository(repo, token);
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, tokenKey());
-        prefs.edit().putString("token", b64(cipher.doFinal(utf(token)))).putString("token-iv", b64(cipher.getIV()))
-            .putString("user", user.getString("login")).putString("avatar", user.getString("avatar_url"))
+        SharedPreferences.Editor editor = prefs.edit();
+        putSecret(editor, "token", token).putString("user", user.getString("login")).putString("avatar", user.getString("avatar_url"))
             .putString("repo", repo).apply();
     }
 
-    String token() throws Exception {
-        String sealed = prefs.getString("token", "");
+    SharedPreferences.Editor putSecret(SharedPreferences.Editor editor, String name, String value) throws Exception {
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, tokenKey());
+        return editor.putString(name, b64(cipher.doFinal(utf(value)))).putString(name + "-iv", b64(cipher.getIV()));
+    }
+
+    String token() throws Exception { return secret("token"); }
+
+    String secret(String name) throws Exception {
+        String sealed = prefs.getString(name, "");
         if (sealed.isEmpty()) return "";
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.DECRYPT_MODE, tokenKey(), new GCMParameterSpec(128, unb64(prefs.getString("token-iv", ""))));
+        cipher.init(Cipher.DECRYPT_MODE, tokenKey(), new GCMParameterSpec(128, unb64(prefs.getString(name + "-iv", ""))));
         return text(cipher.doFinal(unb64(sealed)));
     }
 
@@ -122,7 +134,7 @@ final class Cloud {
         prefs.edit().remove("token").remove("token-iv").remove("user").remove("avatar").remove("repo").apply();
     }
 
-    private static SecretKey tokenKey() throws Exception {
+    private static synchronized SecretKey tokenKey() throws Exception {
         KeyStore vault = KeyStore.getInstance("AndroidKeyStore");
         vault.load(null);
         String alias = "github-token";
@@ -150,7 +162,7 @@ final class Cloud {
                 metadata.check();
                 JSONObject json = metadata.json();
                 sha = json.getString("sha");
-                if (json.getLong("size") > LIMIT || !sha.matches("[0-9a-f]{40}")) throw new IOException("동기화 저장 크기를 확인해 주세요.");
+                if (json.getLong("size") > LIMIT || !sha.matches("[0-9a-f]{40}")) throw new LauncherMessage(R.string.invalid_sync_size);
                 if ("base64".equals(json.optString("encoding"))) remote = unpack(unb64(json.getString("content")));
                 else {
                     Reply raw = api("repos/" + repo + "/git/blobs/" + sha, token, "application/vnd.github.raw+json", null);
@@ -188,15 +200,15 @@ final class Cloud {
             write(index, utf(baseline.toString()));
             return conflicts;
         }
-        throw new IOException("다른 기기에서 동기화 저장이 변경되었습니다. 잠시 후 다시 시도해 주세요.");
+        throw new LauncherMessage(R.string.sync_remote_changed);
     }
 
     private void verifyRepository(String repo, String token) throws Exception {
         if (repo.equalsIgnoreCase(RELEASE) || !repo.matches("[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+") || repo.endsWith("/..") || repo.endsWith("/."))
-            throw new IOException("배포용과 별도의 동기화 저장소를 선택해 주세요.");
+            throw new LauncherMessage(R.string.sync_distinct);
         Reply result = api("repos/" + repo, token, null, null);
         result.check();
-        if (!result.json().optBoolean("private")) throw new IOException("비공개 동기화 저장소를 선택해 주세요.");
+        if (!result.json().optBoolean("private")) throw new LauncherMessage(R.string.sync_private);
     }
 
     static Reply api(String path, String token, String accept, JSONObject body) throws Exception {
@@ -236,7 +248,7 @@ final class Cloud {
             String key = prefix + file.getName();
             if (file.isDirectory()) scan(file, key + "/", result);
             else if (valid(key)) {
-                if (file.length() > LIMIT) throw new IOException("저장 파일이 48MiB를 넘습니다.");
+                if (file.length() > LIMIT) throw new LauncherMessage(R.string.save_limit);
                 result.put(key, Files.readAllBytes(file.toPath()));
             }
         }
@@ -250,7 +262,7 @@ final class Cloud {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
                 String name = entry.getName();
-                if (!valid(name) || !names.add(name) || result.size() >= 10000) throw new IOException("잘못된 동기화 파일 경로입니다.");
+                if (!valid(name) || !names.add(name) || result.size() >= 10000) throw new LauncherMessage(R.string.sync_invalid_path);
                 byte[] data = read(zip, remaining);
                 remaining -= data.length;
                 result.put(name, data);
@@ -265,13 +277,13 @@ final class Cloud {
         try (ZipOutputStream zip = new ZipOutputStream(output)) {
             for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
                 remaining -= entry.getValue().length;
-                if (remaining < 0 || !valid(entry.getKey()) || entries.size() > 10000) throw new IOException("저장 데이터가 48MiB를 넘습니다.");
+                if (remaining < 0 || !valid(entry.getKey()) || entries.size() > 10000) throw new LauncherMessage(R.string.data_limit);
                 zip.putNextEntry(new ZipEntry(entry.getKey()));
                 zip.write(entry.getValue());
                 zip.closeEntry();
             }
         }
-        if (output.size() > LIMIT) throw new IOException("압축된 저장 데이터가 48MiB를 넘습니다.");
+        if (output.size() > LIMIT) throw new LauncherMessage(R.string.compressed_limit);
         return output.toByteArray();
     }
 
@@ -310,7 +322,7 @@ final class Cloud {
     }
     static void write(File file, byte[] bytes) throws Exception {
         File parent = file.getParentFile();
-        if (!parent.exists() && !parent.mkdirs()) throw new IOException("저장 폴더를 만들 수 없습니다.");
+        if (!parent.exists() && !parent.mkdirs()) throw new LauncherMessage(R.string.save_folder);
         File staged = File.createTempFile("sync-", ".tmp", parent);
         try {
             Files.write(staged.toPath(), bytes);
@@ -322,7 +334,7 @@ final class Cloud {
         byte[] buffer = new byte[32768];
         int n;
         while ((n = input.read(buffer)) != -1) {
-            if (output.size() + n > limit) throw new IOException("동기화 파일의 크기 한도를 넘었습니다.");
+            if (output.size() + n > limit) throw new LauncherMessage(R.string.sync_size_limit);
             output.write(buffer, 0, n);
         }
         return output.toByteArray();

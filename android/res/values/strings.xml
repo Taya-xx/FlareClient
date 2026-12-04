@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">메인</string>
+    <string name="nav_profiles">프로필</string>
+    <string name="nav_users">사용자</string>
+    <string name="nav_settings">설정</string>
+    <string name="language_title">언어</string>
+    <string name="cancel">취소</string>
+    <string name="close">닫기</string>
+    <string name="later">나중에</string>
+    <string name="cont">계속</string>
+    <string name="continue_game">계속하기</string>
+    <string name="login">GitHub 로그인</string>
+    <string name="account">GitHub 계정</string>
+    <string name="logout">로그아웃</string>
+    <string name="sync_now">지금 동기화</string>
+    <string name="profile_create">프로필 생성</string>
+    <string name="profile_settings">프로필 설정</string>
+    <string name="run">실행</string>
+    <string name="user_create">사용자 생성</string>
+    <string name="share_settings">공유 설정</string>
+    <string name="classic">클래식</string>
+    <string name="name">이름</string>
+    <string name="description">설명</string>
+    <string name="pick_image">이미지 선택</string>
+    <string name="no_user">&lt;선택 없음&gt;</string>
+    <string name="save">저장</string>
+    <string name="delete">삭제</string>
+    <string name="delete_profile">프로필 삭제</string>
+    <string name="delete_user">사용자 삭제</string>
+    <string name="delete_sync">동기화된 목록에서도 삭제합니다.</string>
+    <string name="profile_required">이름과 버전을 선택해 주세요.</string>
+    <string name="user_required">사용자 이름을 입력해 주세요.</string>
+    <string name="background_title">메인 배경 애니메이션</string>
+    <string name="background_detail">검은 모래 지형 위에서 플레어가 움직입니다.</string>
+    <string name="enabled">켜짐</string>
+    <string name="disabled">꺼짐</string>
+    <string name="releases_title">GitHub 릴리스</string>
+    <string name="releases_detail">Mindustry 버전 목록</string>
+    <string name="releases_count">릴리스 %1$d개</string>
+    <string name="releases_loaded">Mindustry 릴리스 %1$d개를 불러왔습니다.</string>
+    <string name="refresh">새로 고침</string>
+    <string name="data_title">데이터 폴더</string>
+    <string name="export_detail">프로필, 사용자, 게임 저장을 ZIP으로 내보냅니다.</string>
+    <string name="export">내보내기</string>
+    <string name="export_done">저장 데이터를 내보냈습니다.</string>
+    <string name="image_done">이미지를 선택했습니다.</string>
+    <string name="clear_cache">캐시 삭제</string>
+    <string name="cache_check">캐시 용량 확인 중…</string>
+    <string name="cache_space">%1$s를 비울 수 있습니다.</string>
+    <string name="cache_removed">캐시 %1$s를 비웠습니다.</string>
+    <string name="cache_failed">빌드 캐시를 삭제할 수 없습니다. %1$s</string>
+    <string name="cache_busy">캐시 삭제가 끝난 뒤 실행해 주세요.</string>
+    <string name="android_build">Android 빌드</string>
+    <string name="build_detail">내장 빌드 도구로 이 기기에서 Mindustry 소스를 빌드합니다.</string>
+    <string name="build_progress">이 기기에서 Mindustry 소스를 빌드하고 있습니다.</string>
+    <string name="build_channel">Mindustry 게임 빌드</string>
+    <string name="build_notification">Mindustry 소스 빌드 중</string>
+    <string name="build_error_view">빌드 오류 보기</string>
+    <string name="build_error_title">Android 빌드 오류</string>
+    <string name="build_reset">빌드 기록 초기화</string>
+    <string name="build_interrupted">중단된 빌드를 다시 시작해 주세요.</string>
+    <string name="build_busy">다른 빌드가 진행 중입니다.</string>
+    <string name="build_failed">Android 빌드가 실패했습니다 (%1$d).</string>
+    <string name="update_title">Mindustry Launcher 업데이트</string>
+    <string name="update_permission">새 버전을 설치하려면 이 앱의 설치 권한을 허용해 주세요.</string>
+    <string name="open_settings">설정 열기</string>
+    <string name="update_installer_failed">Launcher 업데이트 설치 화면을 열 수 없습니다.</string>
+    <string name="update_mismatch">업데이트 APK의 패키지, 버전 또는 서명이 일치하지 않습니다.</string>
+    <string name="github_download_failed">GitHub 다운로드 실패 (%1$d)</string>
+    <string name="download_size">다운로드 파일 크기가 일치하지 않습니다.</string>
+    <string name="download_hash">다운로드 파일 해시가 일치하지 않습니다.</string>
+    <string name="oauth_client_title">GitHub OAuth Client ID</string>
+    <string name="oauth_client_hint">Client ID</string>
+    <string name="client_required">Device Flow를 켠 OAuth App의 Client ID를 입력해 주세요.</string>
+    <string name="client_invalid">OAuth Client ID를 확인해 주세요.</string>
+    <string name="authorize_github">GitHub에서 인증</string>
+    <string name="authorize_steps">GitHub에서 코드를 붙여넣고 승인한 뒤 이 앱으로 돌아오세요.</string>
+    <string name="copy_and_open">코드 복사 및 열기</string>
+    <string name="browser_required">GitHub 인증 페이지를 열 브라우저가 필요합니다.</string>
+    <string name="choose_repository">동기화 저장소 선택</string>
+    <string name="no_repository">쓰기 권한이 있는 비공개 저장소를 찾을 수 없습니다. GitHub에서 만든 후 다시 확인해 주세요.</string>
+    <string name="disconnect">연결 취소</string>
+    <string name="github_reauth">GitHub 인증이 만료되었습니다. 다시 로그인해 주세요.</string>
+    <string name="github_request">GitHub 요청 실패 (%1$d)</string>
+    <string name="device_id_invalid">Device Flow가 켜진 GitHub OAuth Client ID를 확인해 주세요.</string>
+    <string name="oauth_denied">GitHub에서 인증 요청을 거절했습니다.</string>
+    <string name="oauth_failed">GitHub 인증을 완료하지 못했습니다. (%1$s)</string>
+    <string name="oauth_expired">GitHub 인증 시간이 초과되었습니다.</string>
+    <string name="sync_done">동기화 완료</string>
+    <string name="sync_conflicts">동기화 충돌 %1$d개에 이 기기의 변경을 적용했습니다.</string>
+    <string name="sync_pending">동기화 대기 · %1$s</string>
+    <string name="sync_busy">동기화가 끝난 뒤 실행해 주세요.</string>
+    <string name="invalid_sync_size">동기화 저장 크기를 확인해 주세요.</string>
+    <string name="sync_remote_changed">다른 기기에서 동기화 저장이 변경되었습니다. 잠시 후 다시 시도해 주세요.</string>
+    <string name="sync_distinct">배포용과 별도의 동기화 저장소를 선택해 주세요.</string>
+    <string name="sync_private">비공개 동기화 저장소를 선택해 주세요.</string>
+    <string name="save_limit">저장 파일이 48MiB를 넘습니다.</string>
+    <string name="sync_invalid_path">잘못된 동기화 파일 경로입니다.</string>
+    <string name="data_limit">저장 데이터가 48MiB를 넘습니다.</string>
+    <string name="compressed_limit">압축된 저장 데이터가 48MiB를 넘습니다.</string>
+    <string name="save_folder">저장 폴더를 만들 수 없습니다.</string>
+    <string name="sync_size_limit">동기화 파일의 크기 한도를 넘었습니다.</string>
+    <string name="invalid_profile_version">프로필 버전을 확인해 주세요.</string>
+    <string name="unknown_user">연결된 사용자를 찾을 수 없습니다.</string>
+    <string name="version_group_diff">사용자와 프로필의 대분류 버전이 다릅니다.</string>
+    <string name="save_no_response">게임 저장소에서 응답하지 않았습니다.</string>
+    <string name="save_game_lock">게임이 실행 중입니다. 게임을 닫은 뒤 저장을 동기화해 주세요.</string>
+    <string name="game_settings_invalid">게임 설정 파일 형식이 올바르지 않습니다.</string>
+    <string name="game_settings_unknown">알 수 없는 게임 설정 형식입니다.</string>
+    <string name="game_settings_large">게임 설정이 너무 큽니다.</string>
+    <string name="game_save_limit">게임 저장이 48MiB를 넘습니다.</string>
+    <string name="game_save_invalid">잘못된 게임 저장 파일입니다.</string>
+    <string name="save_operation_invalid">지원하지 않는 저장 동작입니다.</string>
+    <string name="save_path_invalid">게임 저장 파일 경로가 올바르지 않습니다.</string>
+    <string name="save_path_outside">게임 저장 폴더를 벗어난 경로입니다.</string>
+    <string name="game_save_folder">게임 저장 폴더를 열 수 없습니다.</string>
+    <string name="cpu_unsupported">이 휴대폰의 CPU용 빌드 도구가 없습니다.</string>
+    <string name="tools_catalog_invalid">빌드 도구 파일 목록을 읽을 수 없습니다.</string>
+    <string name="native_missing">CPU용 실행 파일이 누락되었습니다. %1$s</string>
+    <string name="jdk_readonly">JDK 라이브러리를 읽기 전용으로 설정할 수 없습니다.</string>
+    <string name="tools_url_invalid">잘못된 빌드 도구 다운로드 정보입니다.</string>
+    <string name="unknown_error">알 수 없는 오류가 발생했습니다.</string>
+    <string-array name="share_options">
+        <item>캠페인</item>
+        <item>콘텐츠 해금</item>
+        <item>연구 자원</item>
+        <item>오디오</item>
+        <item>화면·그래픽</item>
+        <item>키 설정</item>
+        <item>기타 설정</item>
+        <item>설치된 모드</item>
+        <item>모드 설정</item>
+        <item>설계도</item>
+        <item>설계도 태그</item>
+        <item>사용자 지정 맵</item>
+        <item>사용자 지정 규칙</item>
+        <item>사용자 지정 저장</item>
+        <item>즐겨찾는 서버</item>
+        <item>스크린샷</item>
+        <item>편집기 설정</item>
+        <item>기록·통계</item>
+    </string-array>
+</resources>

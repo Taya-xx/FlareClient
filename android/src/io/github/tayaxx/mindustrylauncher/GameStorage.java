@@ -13,6 +13,7 @@ import java.util.zip.*;
 import org.json.JSONObject;
 
 final class GameStorage {
+    private static final String EXISTING_GAME_LOCK = "게임이 실행 중입니다. 게임을 닫은 뒤 저장을 동기화해 주세요.";
     static final String PLAY = "io.github.tayaxx.mindustrylauncher.PLAY";
     final Context context;
     final Cloud cloud;
@@ -29,7 +30,7 @@ final class GameStorage {
     }
 
     static String packageName(String id, String tag) throws Exception {
-        if (!id.matches("[0-9a-f]{32}") || !Cloud.validTag(tag)) throw new IOException("프로필 버전을 확인해 주세요.");
+        if (!id.matches("[0-9a-f]{32}") || !Cloud.validTag(tag)) throw new LauncherMessage(R.string.invalid_profile_version);
         return "io.github.tayaxx.mindustrylauncher.game.p" + id + ".b" + Cloud.hash(Cloud.utf(tag)).substring(0, 12);
     }
 
@@ -55,9 +56,9 @@ final class GameStorage {
         int flags = 0;
         if (!user.isEmpty()) {
             File record = new File(cloud.workspace, "users/" + user + "/user.json");
-            if (!record.isFile()) throw new IOException("연결된 사용자를 찾을 수 없습니다.");
+            if (!record.isFile()) throw new LauncherMessage(R.string.unknown_user);
             JSONObject item = new JSONObject(Cloud.text(Files.readAllBytes(record.toPath())));
-            if (!item.getString("Family").equals(family(tag, ""))) throw new IOException("사용자와 프로필의 대분류 버전이 다릅니다.");
+            if (!item.getString("Family").equals(family(tag, ""))) throw new LauncherMessage(R.string.version_group_diff);
             flags = item.getInt("Shares");
         }
         Map<String, byte[]> game = readLocal(profilePath(id, tag));
@@ -107,7 +108,7 @@ final class GameStorage {
         if (input == null) {
             for (int attempt = 0; ; attempt++) {
                 Bundle result = resolver.call(address, operation, null, null);
-                if (result == null) throw new IOException("게임 저장소에서 응답하지 않았습니다.");
+                if (result == null) throw new LauncherMessage(R.string.save_no_response);
                 if (!result.containsKey("error")) {
                     ParcelFileDescriptor file = result.getParcelable("data");
                     try (InputStream stream = new ParcelFileDescriptor.AutoCloseInputStream(file)) {
@@ -116,8 +117,8 @@ final class GameStorage {
                 }
                 // The Launcher can resume before the game releases its save lock in onStop.
                 String message = result.getString("error");
-                if (attempt == 5 || !"게임이 실행 중입니다. 게임을 닫은 뒤 저장을 동기화해 주세요.".equals(message))
-                    throw new IOException(message);
+                if (attempt == 5 || !EXISTING_GAME_LOCK.equals(message))
+                    throw saveFailure(message);
                 Thread.sleep(300);
             }
         }
@@ -128,11 +129,24 @@ final class GameStorage {
                 Bundle arguments = new Bundle();
                 arguments.putParcelable("data", file);
                 Bundle result = resolver.call(address, operation, null, arguments);
-                if (result == null) throw new IOException("게임 저장소에서 응답하지 않았습니다.");
-                if (result.containsKey("error")) throw new IOException(result.getString("error"));
+                if (result == null) throw new LauncherMessage(R.string.save_no_response);
+                if (result.containsKey("error")) throw saveFailure(result.getString("error"));
             }
         } finally { Files.deleteIfExists(archive.toPath()); }
         return Collections.emptyMap();
+    }
+
+    private static IOException saveFailure(String message) {
+        if (message == null) return new LauncherMessage(R.string.save_no_response);
+        switch (message) {
+            case EXISTING_GAME_LOCK: return new LauncherMessage(R.string.save_game_lock);
+            case "게임 저장이 48MiB를 넘습니다.": return new LauncherMessage(R.string.game_save_limit);
+            case "지원하지 않는 저장 동작입니다.": return new LauncherMessage(R.string.save_operation_invalid);
+            case "게임 저장 파일 경로가 올바르지 않습니다.": return new LauncherMessage(R.string.save_path_invalid);
+            case "게임 저장 폴더를 벗어난 경로입니다.": return new LauncherMessage(R.string.save_path_outside);
+            case "게임 저장 폴더를 열 수 없습니다.": return new LauncherMessage(R.string.game_save_folder);
+            default: return new IOException(message);
+        }
     }
 
     private static void filterInto(Map<String, byte[]> source, Map<String, byte[]> target, int flags) throws Exception {
@@ -199,7 +213,7 @@ final class GameStorage {
             source = new InflaterInputStream(source);
         try (DataInputStream input = new DataInputStream(source)) {
             int count = input.readInt(), remaining = Cloud.LIMIT;
-            if (count < 0 || count > 200000) throw new IOException("게임 설정 파일 형식이 올바르지 않습니다.");
+            if (count < 0 || count > 200000) throw new LauncherMessage(R.string.game_settings_invalid);
             for (int i = 0; i < count; i++) {
                 String key = input.readUTF();
                 int type = input.readUnsignedByte();
@@ -213,9 +227,9 @@ final class GameStorage {
                     case 2: size = 8; break;
                     case 4: size = input.readUnsignedShort(); output.writeShort(size); break;
                     case 5: size = input.readInt(); output.writeInt(size); break;
-                    default: throw new IOException("알 수 없는 게임 설정 형식입니다.");
+                    default: throw new LauncherMessage(R.string.game_settings_unknown);
                 }
-                if (size < 0 || remaining < size) throw new IOException("게임 설정이 너무 큽니다.");
+                if (size < 0 || remaining < size) throw new LauncherMessage(R.string.game_settings_large);
                 remaining -= size;
                 byte[] value = new byte[size];
                 input.readFully(value);
@@ -270,7 +284,7 @@ final class GameStorage {
         try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
             for (Map.Entry<String, byte[]> file : values.entrySet()) {
                 remaining -= file.getValue().length;
-                if (remaining < 0) throw new IOException("게임 저장이 48MiB를 넘습니다.");
+                if (remaining < 0) throw new LauncherMessage(R.string.game_save_limit);
                 zip.putNextEntry(new ZipEntry(file.getKey()));
                 zip.write(file.getValue());
                 zip.closeEntry();
@@ -285,7 +299,7 @@ final class GameStorage {
         try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(archive))) {
             for (ZipEntry entry; (entry = zip.getNextEntry()) != null;) {
                 String name = entry.getName();
-                if (!Cloud.safe(name) || !Cloud.portable(name) || values.containsKey(name)) throw new IOException("잘못된 게임 저장 파일입니다.");
+                if (!Cloud.safe(name) || !Cloud.portable(name) || values.containsKey(name)) throw new LauncherMessage(R.string.game_save_invalid);
                 byte[] data = Cloud.read(zip, remaining);
                 remaining -= data.length;
                 values.put(name, data);

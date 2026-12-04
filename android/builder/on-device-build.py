@@ -1,4 +1,4 @@
-"""Build one isolated Mindustry Android package inside Termux."""
+"""Build one isolated Mindustry Android package with the Launcher toolchain."""
 
 import os
 from pathlib import Path
@@ -6,9 +6,7 @@ import platform
 import re
 import secrets
 import shutil
-import socket
 import stat
-import struct
 import subprocess
 import sys
 import tempfile
@@ -45,7 +43,7 @@ def compile_gradle(args, cwd, env):
 def executable(name):
     found = shutil.which(name)
     if not found:
-        raise RuntimeError(f"Termux tool not found: {name}. Run the setup commands in README.")
+        raise RuntimeError(f"Launcher build tool not found: {name}.")
     return Path(found)
 
 
@@ -278,54 +276,51 @@ def patch_activity(android, launcher_cert):
     (destination / "LauncherSaveProvider.java").write_text(provider.replace("__LAUNCHER_CERTIFICATE__", launcher_cert), encoding="utf-8")
 
 
-def sign(unsigned, signed, tools):
-    key = ROOT / "game-signing.p12"
-    password_file = ROOT / "game-signing.password"
+def sign(unsigned, signed, tools, build_env):
+    signing = Path(os.environ["MINDUSTRY_SIGNING_DIR"])
+    key = signing / "game-signing.p12"
+    password_file = signing / "game-signing.password"
     if not password_file.exists():
         writer = os.open(password_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(writer, "w", encoding="utf-8") as file:
             file.write(secrets.token_hex(24))
-    env = dict(os.environ, LAUNCHER_game_key=password_file.read_text(encoding="utf-8"))
+    env = dict(build_env, LAUNCHER_game_key=password_file.read_text(encoding="utf-8"))
     if not key.exists():
-        run([executable("keytool"), "-genkeypair", "-storetype", "PKCS12", "-keystore", key,
+        run([executable("java"), "-m", "java.base/sun.security.tools.keytool.Main",
+            "-genkeypair", "-storetype", "PKCS12", "-keystore", key,
             "-storepass:env", "LAUNCHER_game_key", "-keypass:env", "LAUNCHER_game_key", "-alias", "game",
             "-keyalg", "RSA", "-keysize", "3072", "-validity", "10000", "-dname", "CN=Mindustry Launcher Games"], env=env)
     aligned = signed.with_name("aligned.apk")
-    run([executable("zipalign"), "-p", "-f", "4", unsigned, aligned])
+    run([executable("zipalign"), "-P", "16", "-f", "4", unsigned, aligned])
     signer = [executable("java"), "-jar", tools / "lib" / "apksigner.jar"]
     run(signer + ["sign", "--ks", key, "--ks-key-alias", "game", "--ks-pass", "env:LAUNCHER_game_key",
         "--key-pass", "env:LAUNCHER_game_key", "--out", signed, aligned], env=env)
-    run(signer + ["verify", signed])
+    run(signer + ["verify", signed], env=build_env)
 
 
-def send_apk(apk, port, job):
-    with socket.create_connection(("127.0.0.1", port), timeout=30) as destination, apk.open("rb") as source:
-        destination.sendall(job.encode("ascii") + struct.pack(">Q", apk.stat().st_size))
-        for chunk in iter(lambda: source.read(65536), b""):
-            destination.sendall(chunk)
-        if destination.recv(1) != b"\x01":
-            raise RuntimeError("Mindustry Launcher did not accept the APK.")
-
-
-def main(tag, package, cert, port, job):
+def main(tag, package, cert, output):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,89}", tag) or tag.endswith("."):
         raise ValueError("Invalid Mindustry release tag")
     if not re.fullmatch(re.escape(LAUNCHER) + r"\.game\.p[0-9a-f]{32}\.b[0-9a-f]{12}", package):
         raise ValueError("Invalid game package")
     if not re.fullmatch(r"[0-9a-f]{64}", cert):
         raise ValueError("Invalid Launcher signing certificate")
-    if not re.fullmatch(r"[0-9a-f]{32}", job) or not 1024 <= int(port) <= 65535:
-        raise ValueError("Invalid APK return address")
+    output = Path(output)
+    if not output.is_absolute() or not re.fullmatch(r"[0-9a-f]{32}\.apk", output.name):
+        raise ValueError("Invalid APK output path")
     ROOT.mkdir(parents=True, exist_ok=True)
     tools, aapt2 = sdk_tools()
     with tempfile.TemporaryDirectory(prefix="build-", dir=ROOT) as stage:
         scratch = Path(stage)
         source = build_sources(tag, package, cert, scratch)
         env = dict(os.environ, ANDROID_HOME=str(SDK), ANDROID_SDK_ROOT=str(SDK),
-            GRADLE_USER_HOME=str(ROOT / "gradle"), JAVA_HOME=str(executable("javac").resolve().parent.parent),
+            GRADLE_USER_HOME=str(ROOT / "gradle"),
+            LD_PRELOAD=os.environ["MINDUSTRY_JAVA_SHIM"],
             TERM="dumb")
         env.pop("CI", None)
-        compile_gradle([executable("bash"), source / "gradlew", "--no-daemon", "--console=plain", "--max-workers=2",
+        compile_gradle([executable("java"), "-Dorg.gradle.appname=gradlew", "-cp",
+            source / "gradle" / "wrapper" / "gradle-wrapper.jar", "org.gradle.wrapper.GradleWrapperMain",
+            "--no-daemon", "--console=plain", "--max-workers=2",
             "-Dorg.gradle.native=false", "-Dorg.gradle.vfs.watch=false", "-Djava.awt.headless=true",
             "-Dfile.encoding=UTF-8", "-Pkotlin.compiler.execution.strategy=in-process",
             "-Pandroid.aapt2FromMavenOverride=" + str(aapt2), "-PnoLocalArc",
@@ -338,15 +333,16 @@ def main(tag, package, cert, port, job):
             if not ({"assets/sprites/sprites.aatls", "assets/sprites/fallback/sprites.aatls"} <= names):
                 raise RuntimeError("The built APK is missing generated Mindustry sprite atlases.")
         signed = scratch / "signed.apk"
-        sign(candidates[0], signed, tools)
-        send_apk(signed, int(port), job)
-        print("APK built on this device and sent to Mindustry Launcher.", flush=True)
+        sign(candidates[0], signed, tools, env)
+        signed.replace(output)
+        print("APK built on this device.", flush=True)
 
 
 if __name__ == "__main__":
     try:
         main(*sys.argv[1:])
     except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        ROOT.mkdir(parents=True, exist_ok=True)
         with (ROOT / "last-build.log").open("a", encoding="utf-8") as log:
             print(error, file=log)
         print(error, file=sys.stderr, flush=True)

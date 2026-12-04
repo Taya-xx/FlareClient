@@ -1,12 +1,14 @@
 package io.github.tayaxx.mindustrylauncher;
 
-import android.Manifest;
+import android.animation.ValueAnimator;
 import android.app.*;
 import android.content.*;
 import android.content.pm.*;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
@@ -20,20 +22,16 @@ import java.util.concurrent.*;
 import org.json.*;
 
 public final class MainActivity extends Activity {
-    private static final int BG = 0xff101319, PANEL = 0xff1c222c, LINE = 0xff354052,
-        TEXT = 0xffeef2f9, MUTED = 0xffa6b1c2, GOLD = 0xfff1c676, GREEN = 0xffcbee9c;
-    private static final String TERMUX = "com.termux", PREFIX = "/data/data/com.termux/files/usr", HOME = "/data/data/com.termux/files/home";
-    private static final String TERMUX_PERMISSION = "com.termux.permission.RUN_COMMAND", GAME_ACTIVITY = "mindustry.android.AndroidLauncher";
-    private static final int IMAGE_REQUEST = 9, TERMUX_REQUEST = 10;
-    private static final String[] SHARES = {"캠페인", "콘텐츠 해금", "연구 자원", "오디오", "화면·그래픽", "키 설정", "기타 설정",
-        "설치된 모드", "모드 설정", "설계도", "설계도 태그", "사용자 지정 맵", "사용자 지정 규칙",
-        "사용자 지정 저장", "즐겨찾는 서버", "스크린샷", "편집기 설정", "기록·통계"};
+    private static final int BG = 0xff11141a, RAIL = 0xff161a21, PANEL = 0xff1c212a, RAISED = 0xff262c37, LINE = 0xff343c49,
+        TEXT = 0xfff2f4f7, MUTED = 0xffa9b3c1, GOLD = 0xfff1c676, GREEN = 0xffcbee9c, GREEN_INK = 0xff222d18;
+    private static final String GAME_ACTIVITY = "mindustry.android.AndroidLauncher";
+    private static final int IMAGE_REQUEST = 9, INSTALL_GAME = 10, GAME_INSTALL_PERMISSION = 11, EXPORT_DATA = 12;
     private final ExecutorService jobs = Executors.newSingleThreadExecutor();
     private Cloud cloud;
+    private GitHubLogin github;
     private GameStorage games;
     private LinearLayout body;
     private String screen = "메인";
-    private JSONObject pendingBuild;
     private byte[] pickedImage;
     private String health = "";
     private boolean busy, editing;
@@ -42,18 +40,25 @@ public final class MainActivity extends Activity {
     private final Map<String, String> families = new HashMap<>();
     private final SharedPreferences.OnSharedPreferenceChangeListener buildChanged = (prefs, key) -> {
         if ("build-ended".equals(key)) {
-            if (screen.equals("프로필") && !editing) render();
+            if ((screen.equals("프로필") || screen.equals("설정")) && !editing) render();
+            resumeBuiltGame();
             offerLauncherUpdate();
         }
     };
 
+    @Override protected void attachBaseContext(Context base) {
+        super.attachBaseContext(LauncherLanguage.context(base));
+    }
+
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         cloud = new Cloud(this);
+        if (saved != null) screen = saved.getString("screen", "메인");
         games = new GameStorage(this, cloud);
+        github = new GitHubLogin(this, cloud, () -> { render(); synchronize(true); }, this::toast);
         String activeBuild = cloud.prefs.getString("build-job", "");
-        if (!activeBuild.isEmpty() && !cloud.prefs.getBoolean("build-ended", false) && !BuildTransfer.listening(activeBuild))
-            cloud.prefs.edit().putBoolean("build-ended", true).putString("build-error", "중단된 빌드를 다시 시작해 주세요.").apply();
+        if (!activeBuild.isEmpty() && !cloud.prefs.getBoolean("build-ended", false) && !AndroidBuild.listening(activeBuild))
+            cloud.prefs.edit().putBoolean("build-ended", true).putString("build-error", getString(R.string.build_interrupted)).apply();
         cloud.prefs.registerOnSharedPreferenceChangeListener(buildChanged);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
@@ -67,11 +72,14 @@ public final class MainActivity extends Activity {
         resumed = true;
         if (!editing) render();
         synchronize(false);
+        github.resume();
+        resumeBuiltGame();
         offerLauncherUpdate();
     }
 
     @Override protected void onPause() {
         resumed = false;
+        if (github != null) github.pause();
         super.onPause();
     }
 
@@ -92,14 +100,14 @@ public final class MainActivity extends Activity {
 
     private void offerLauncherUpdate() {
         if (!updatePending || !resumed || isFinishing() || isDestroyed() || busy || editing) return;
-        if (BuildTransfer.listening(cloud.prefs.getString("build-job", ""))) return;
+        if (AndroidBuild.running()) return;
         if (!getPackageManager().canRequestPackageInstalls()) {
             if (updateNeedsPermission) return;
             updateNeedsPermission = true;
-            new AlertDialog.Builder(this).setTitle("Mindustry Launcher 업데이트")
-                .setMessage("새 버전을 설치하려면 이 앱의 설치 권한을 허용해 주세요.")
-                .setNegativeButton("나중에", (d, w) -> updatePending = false)
-                .setPositiveButton("설정 열기", (d, w) -> startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            new AlertDialog.Builder(this).setTitle(getString(R.string.update_title))
+                .setMessage(getString(R.string.update_permission))
+                .setNegativeButton(getString(R.string.later), (d, w) -> updatePending = false)
+                .setPositiveButton(getString(R.string.open_settings), (d, w) -> startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + getPackageName())))).show();
             return;
         }
@@ -108,13 +116,19 @@ public final class MainActivity extends Activity {
             .setDataAndType(BuildFiles.updateUri(), "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try { startActivity(update); }
-        catch (ActivityNotFoundException error) { toast("Launcher 업데이트 설치 화면을 열 수 없습니다."); }
+        catch (ActivityNotFoundException error) { toast(getString(R.string.update_installer_failed)); }
     }
 
     @Override public void onDestroy() {
+        github.close();
         cloud.prefs.unregisterOnSharedPreferenceChangeListener(buildChanged);
         jobs.shutdownNow();
         super.onDestroy();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putString("screen", screen);
+        super.onSaveInstanceState(state);
     }
 
     private void render() {
@@ -122,25 +136,51 @@ public final class MainActivity extends Activity {
         LinearLayout shell = column();
         shell.setBackgroundColor(BG);
         configureInsets(shell);
-        ScrollView scroller = new ScrollView(this);
-        shell.addView(scroller, new LinearLayout.LayoutParams(-1, 0, 1));
-        body = column();
-        body.setPadding(dp(18), dp(14), dp(18), dp(16));
-        scroller.addView(body);
+        LinearLayout.LayoutParams area = new LinearLayout.LayoutParams(-1, 0, 1);
+        if (screen.equals("메인")) {
+            FrameLayout frame = new FrameLayout(this);
+            shell.addView(frame, area);
+            home(frame);
+        } else {
+            ScrollView scroller = new ScrollView(this);
+            scroller.setFillViewport(true);
+            shell.addView(scroller, area);
+            body = column();
+            body.setPadding(dp(18), dp(17), dp(18), dp(18));
+            scroller.addView(body);
+            switch (screen) {
+                case "설정": settings(); break;
+                case "사용자": users(); break;
+                default: profiles(); break;
+            }
+        }
         LinearLayout nav = row();
-        nav.setPadding(dp(8), dp(6), dp(8), dp(8));
-        for (String tab : new String[]{"메인", "프로필", "사용자", "설정"}) {
-            Button action = makeButton(tab, screen.equals(tab), () -> { editing = false; screen = tab; render(); });
-            nav.addView(action, new LinearLayout.LayoutParams(0, dp(44), 1));
+        nav.setBackgroundColor(RAIL);
+        nav.setPadding(dp(8), dp(6), dp(8), dp(7));
+        String[] labels = {getString(R.string.nav_home), getString(R.string.nav_profiles),
+            getString(R.string.nav_users), getString(R.string.nav_settings)};
+        String[] pages = {"메인", "프로필", "사용자", "설정"};
+        String[] icons = {"home", "profiles", "user", "settings"};
+        for (int i = 0; i < labels.length; i++) {
+            String tab = pages[i];
+            boolean selected = screen.equals(tab);
+            Button action = makeButton(labels[i], false, () -> nav.postDelayed(() -> {
+                if (!nav.isAttachedToWindow()) return;
+                editing = false; screen = tab; render();
+            }, 85));
+            action.setSelected(selected);
+            action.setTextSize(11);
+            action.setGravity(Gravity.CENTER);
+            action.setPadding(dp(2), dp(6), dp(2), dp(5));
+            action.setCompoundDrawablePadding(dp(2));
+            action.setCompoundDrawables(null, new LauncherIcon(icons[i], TEXT, dp(20)), null, null);
+            styleButton(action, selected ? RAISED : RAIL, TEXT, selected ? GOLD : Color.TRANSPARENT, 9);
+            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(0, dp(55), 1);
+            place.setMargins(dp(3), 0, dp(3), 0);
+            nav.addView(action, place);
         }
         shell.addView(nav);
         setContentView(shell);
-        switch (screen) {
-            case "프로필": profiles(); break;
-            case "사용자": users(); break;
-            case "설정": settings(); break;
-            default: home();
-        }
     }
 
     private void configureInsets(View view) {
@@ -154,9 +194,15 @@ public final class MainActivity extends Activity {
         view.setFitsSystemWindows(true);
     }
 
-    private void home() {
+    private void home(FrameLayout frame) {
+        frame.addView(new HomeScene(this, cloud.prefs.getBoolean("animated-menu", true) && ValueAnimator.areAnimatorsEnabled()),
+            new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout account = column();
+        FrameLayout.LayoutParams accountHeight = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        accountHeight.setMargins(dp(17), dp(13), dp(17), 0);
+        frame.addView(account, accountHeight);
         String user = cloud.prefs.getString("user", "");
-        if (user.isEmpty()) addButton(body, "GitHub 로그인", false, this::login);
+        if (user.isEmpty()) addButton(account, getString(R.string.login), false, this::login);
         else {
             LinearLayout who = row();
             who.setGravity(Gravity.CENTER_VERTICAL);
@@ -173,86 +219,240 @@ public final class MainActivity extends Activity {
             repo.setEllipsize(android.text.TextUtils.TruncateAt.END);
             repo.setSingleLine();
             who.addView(repo, new LinearLayout.LayoutParams(0, -2, 1));
-            body.addView(who);
+            who.setPadding(dp(9), dp(5), dp(9), dp(5));
+            who.setBackground(background(PANEL, dp(9), LINE));
+            account.addView(who, new LinearLayout.LayoutParams(-2, -2));
             avatar(avatar, cloud.prefs.getString("avatar", ""));
         }
+        LinearLayout center = column();
+        FrameLayout.LayoutParams centerPlace = new FrameLayout.LayoutParams(
+            Math.min(dp(448), getResources().getDisplayMetrics().widthPixels - dp(42)), -2, Gravity.CENTER);
+        frame.addView(center, centerPlace);
         ImageView logo = new ImageView(this);
         logo.setImageResource(io.github.tayaxx.mindustrylauncher.R.drawable.launcher_logo);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        LinearLayout.LayoutParams logoSize = new LinearLayout.LayoutParams(-1, dp(96));
-        logoSize.topMargin = dp(36);
-        body.addView(logo, logoSize);
+        logo.setContentDescription("Mindustry");
+        center.addView(logo, new LinearLayout.LayoutParams(-1, dp(87)));
         String id = cloud.prefs.getString("last-played", "");
         JSONObject last = find("profiles", id, "profile.json");
-        Button play = addButton(body, last == null ? "계속하기" : "계속하기  ·  " + last.optString("Name"), true,
-            () -> { if (last != null) play(last); });
+        Button play = makeButton(last == null ? getString(R.string.continue_game) : getString(R.string.continue_game) + "\n" + last.optString("Name") + "  ·  " + last.optString("Tag"),
+            false, () -> { if (last != null) play(last); });
+        styleButton(play, 0x80000000, TEXT, 0x66e8e4d8, 13);
+        play.setContentDescription(getString(R.string.continue_game));
+        play.setTextSize(16);
+        LinearLayout.LayoutParams playPlace = new LinearLayout.LayoutParams(-1, dp(last == null ? 54 : 68));
+        playPlace.topMargin = dp(6);
+        center.addView(play, playPlace);
         play.setEnabled(last != null);
-        if (!health.isEmpty()) addText(body, health, 13, MUTED);
+        if (!health.isEmpty()) addText(account, health, 12, TEXT);
     }
 
     private void profiles() {
-        heading("프로필");
-        addButton(body, "프로필 생성", true, () -> versions(true, () -> editProfile(null)));
+        heading(getString(R.string.nav_profiles));
         String buildId = cloud.prefs.getString("build-job", "");
         if (!buildId.isEmpty()) {
-            String message = cloud.prefs.getBoolean("build-ended", false)
-                ? cloud.prefs.getString("build-error", "") : "Termux에서 빌드 중입니다.";
-            if (!message.isEmpty()) addText(body, message, 13, MUTED);
+            boolean ended = cloud.prefs.getBoolean("build-ended", false);
+            String error = cloud.prefs.getString("build-error", "");
+            if (!ended) addText(body, getString(R.string.build_progress), 13, MUTED);
+            else if (!error.isEmpty()) addButton(body, getString(R.string.build_error_view), false, () -> showBuildError(error));
         }
-        for (JSONObject profile : entries("profiles", "profile.json")) {
-            LinearLayout card = card();
-            String id = profile.optString("Id").replace("-", "");
-            File image = new File(cloud.workspace, "profiles/" + id + "/image");
-            if (image.isFile()) {
-                ImageView picture = new ImageView(this);
-                picture.setImageBitmap(android.graphics.BitmapFactory.decodeFile(image.getAbsolutePath()));
-                picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                card.addView(picture, new LinearLayout.LayoutParams(-1, dp(95)));
+        List<JSONObject> profiles = entries("profiles", "profile.json");
+        int columns = Math.max(2, Math.min(5, (getResources().getConfiguration().screenWidthDp - 36) / 175));
+        for (int first = 0; first <= profiles.size(); first += columns) {
+            LinearLayout row = row();
+            body.addView(row);
+            for (int slot = 0; slot < columns; slot++) {
+                int index = first + slot;
+                View tile;
+                if (index < profiles.size()) tile = profileTile(profiles.get(index));
+                else if (index == profiles.size()) tile = newProfileTile();
+                else tile = new View(this);
+                LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(0, -2, 1);
+                place.setMargins(dp(4), dp(5), dp(4), dp(8));
+                row.addView(tile, place);
             }
-            addText(card, profile.optString("Name"), 19, TEXT);
-            addText(card, profile.optString("Tag"), 13, MUTED);
-            if (!profile.optString("Description").isEmpty()) addText(card, profile.optString("Description"), 13, MUTED);
-            addButton(card, "실행", true, () -> play(profile));
-            addButton(card, "프로필 설정", false, () -> versions(false, () -> editProfile(profile)));
         }
     }
 
+    private FrameLayout squareTile() {
+        return new FrameLayout(this) {
+            @Override protected void onMeasure(int width, int height) {
+                super.onMeasure(width, MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(width), MeasureSpec.EXACTLY));
+            }
+        };
+    }
+
+    private View newProfileTile() {
+        FrameLayout square = squareTile();
+        Button create = makeButton(getString(R.string.profile_create), false, () -> versions(true, () -> editProfile(null)));
+        create.setCompoundDrawables(null, new LauncherIcon("plus", TEXT, dp(28)), null, null);
+        create.setCompoundDrawablePadding(dp(8));
+        styleButton(create, PANEL, TEXT, LINE, 12);
+        square.addView(create, new FrameLayout.LayoutParams(-1, -1));
+        return square;
+    }
+
+    private View profileTile(JSONObject profile) {
+        LinearLayout tile = column();
+        tile.setBackground(background(PANEL, dp(12), LINE));
+        tile.setClipToOutline(true);
+        FrameLayout square = squareTile();
+        square.setBackgroundColor(RAISED);
+        tile.addView(square, new LinearLayout.LayoutParams(-1, -2));
+        String id = profile.optString("Id").replace("-", "");
+        File image = new File(cloud.workspace, "profiles/" + id + "/image");
+        ImageView picture = new ImageView(this);
+        if (image.isFile()) picture.setImageBitmap(android.graphics.BitmapFactory.decodeFile(image.getAbsolutePath()));
+        boolean standard = picture.getDrawable() == null;
+        if (standard) picture.setImageResource(R.drawable.launcher_icon);
+        picture.setScaleType(standard ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
+        FrameLayout.LayoutParams photo = new FrameLayout.LayoutParams(-1, -1);
+        if (standard) photo.setMargins(dp(26), dp(12), dp(26), dp(39));
+        square.addView(picture, photo);
+        LinearLayout caption = column();
+        caption.setBackgroundColor(0x88000000);
+        caption.setPadding(dp(8), dp(4), dp(8), dp(5));
+        TextView name = label(profile.optString("Name"), 14, TEXT, true);
+        name.setSingleLine(); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        caption.addView(name);
+        caption.addView(label(profile.optString("Tag"), 11, MUTED, false));
+        square.addView(caption, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        LinearLayout actions = row();
+        tile.addView(actions);
+        Button play = makeButton(getString(R.string.run), true, () -> play(profile));
+        play.setCompoundDrawables(new LauncherIcon("play", GREEN_INK, dp(17)), null, null, null);
+        play.setGravity(Gravity.CENTER);
+        Button settings = makeButton("", false, () -> versions(false, () -> editProfile(profile)));
+        settings.setContentDescription(getString(R.string.profile_settings));
+        settings.setCompoundDrawables(null, new LauncherIcon("settings", TEXT, dp(19)), null, null);
+        settings.setPadding(0, dp(11), 0, 0);
+        styleButton(play, GREEN, GREEN_INK, Color.TRANSPARENT, 0);
+        styleButton(settings, RAISED, TEXT, Color.TRANSPARENT, 0);
+        actions.addView(play, new LinearLayout.LayoutParams(0, dp(42), 3));
+        actions.addView(settings, new LinearLayout.LayoutParams(0, dp(42), 1));
+        return tile;
+    }
+
     private void users() {
-        heading("사용자");
-        addButton(body, "사용자 생성", true, () -> editUser(null));
+        heading(getString(R.string.nav_users));
+        Button create = addButton(body, getString(R.string.user_create), false, () -> editUser(null));
+        create.setCompoundDrawables(new LauncherIcon("plus", TEXT, dp(16)), null, null, null);
         for (JSONObject user : entries("users", "user.json")) {
             LinearLayout card = card();
             addText(card, user.optString("Name"), 19, TEXT);
-            addText(card, user.optString("Family"), 13, MUTED);
-            addButton(card, "공유 설정", false, () -> editUser(user));
+            addText(card, familyLabel(user.optString("Family")), 13, MUTED);
+            addButton(card, getString(R.string.share_settings), false, () -> editUser(user));
         }
     }
 
     private void settings() {
-        heading("설정");
+        heading(getString(R.string.nav_settings));
         LinearLayout account = card();
-        addText(account, "GitHub 계정", 18, TEXT);
-        if (cloud.prefs.getString("user", "").isEmpty()) addButton(account, "GitHub 로그인", true, this::login);
+        addText(account, getString(R.string.account), 18, TEXT);
+        if (cloud.prefs.getString("user", "").isEmpty()) addButton(account, getString(R.string.login), false, this::login);
         else {
             addText(account, cloud.prefs.getString("user", "") + "  ·  " + cloud.prefs.getString("repo", ""), 13, MUTED);
-            addButton(account, "로그아웃", false, () -> { cloud.logout(); health = ""; render(); });
-            addButton(account, "지금 동기화", true, () -> synchronize(true));
+            addButton(account, getString(R.string.logout), false, () -> { cloud.logout(); health = ""; render(); });
+            addButton(account, getString(R.string.sync_now), true, () -> synchronize(true));
         }
         if (!health.isEmpty()) addText(body, health, 13, MUTED);
+        LinearLayout language = card();
+        addText(language, getString(R.string.language_title), 17, TEXT);
+        addButton(language, LauncherLanguage.LABELS[LauncherLanguage.selection(this)], false, this::chooseLanguage);
+        boolean animated = cloud.prefs.getBoolean("animated-menu", true);
+        settingsCard(getString(R.string.background_title), getString(R.string.background_detail), animated ? getString(R.string.enabled) : getString(R.string.disabled), () -> {
+            cloud.prefs.edit().putBoolean("animated-menu", !animated).apply();
+            render();
+        });
+        int known = tags.isEmpty() ? cloud.prefs.getInt("release-count", 0) : tags.size();
+        settingsCard(getString(R.string.releases_title), known == 0 ? getString(R.string.releases_detail) : getString(R.string.releases_count, known), getString(R.string.refresh),
+            () -> versions(true, () -> { render(); toast(getString(R.string.releases_loaded, tags.size())); }));
+        settingsCard(getString(R.string.data_title), getString(R.string.export_detail), getString(R.string.export), () -> {
+            Intent destination = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip")
+                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "Mindustry-Launcher-Data.zip");
+            startActivityForResult(destination, EXPORT_DATA);
+        });
+        LinearLayout cache = card();
+        addText(cache, getString(R.string.clear_cache), 17, TEXT);
+        TextView capacity = label(getString(R.string.cache_check), 13, MUTED, false);
+        cache.addView(capacity);
+        Button remove = addButton(cache, getString(R.string.delete), false, () -> clearBuildCache());
+        remove.setEnabled(false);
+        work(() -> {
+            long size = RuntimeTools.measure(RuntimeTools.cache(this));
+            runOnUiThread(() -> {
+                capacity.setText(getString(R.string.cache_space, cacheSize(size)));
+                remove.setEnabled(size > 0 && !AndroidBuild.cacheInUse());
+            });
+        });
         LinearLayout build = card();
-        addText(build, "Android 빌드", 18, TEXT);
-        addText(build, "휴대폰의 Termux에서 Mindustry 소스를 빌드합니다.", 13, MUTED);
-        addButton(build, "빌드 환경 준비 방법", false,
-            () -> browser("https://github.com/Taya-xx/MindustryLauncher#android"));
+        addText(build, getString(R.string.android_build), 18, TEXT);
+        addText(build, getString(R.string.build_detail), 13, MUTED);
+        String error = cloud.prefs.getString("build-error", "");
+        if (!error.isEmpty()) addButton(build, getString(R.string.build_error_view), false, () -> showBuildError(error));
         if (cloud.prefs.getBoolean("build-ended", false))
-            addButton(build, "빌드 기록 초기화", false, () -> {
+            addButton(build, getString(R.string.build_reset), false, () -> {
                 cloud.prefs.edit().remove("build-job").remove("build-package").remove("build-ended").remove("build-error").apply();
                 render();
             });
     }
 
+    private void chooseLanguage() {
+        int current = LauncherLanguage.selection(this);
+        new AlertDialog.Builder(this).setTitle(R.string.language_title)
+            .setSingleChoiceItems(LauncherLanguage.LABELS, current, (dialog, selected) -> {
+                dialog.dismiss();
+                if (selected != current) { LauncherLanguage.set(this, selected); recreate(); }
+            }).setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private String familyLabel(String id) {
+        return id.equals("Classic") ? getString(R.string.classic) : id;
+    }
+
+    private List<String> familyLabels(List<String> ids) {
+        List<String> labels = new ArrayList<>(ids.size());
+        for (String id : ids) labels.add(familyLabel(id));
+        return labels;
+    }
+
+    private void settingsCard(String title, String detail, String action, Runnable click) {
+        LinearLayout box = card();
+        addText(box, title, 17, TEXT);
+        addText(box, detail, 13, MUTED);
+        addButton(box, action, false, click);
+    }
+
+    private void clearBuildCache() {
+        if (!AndroidBuild.reserveCache()) return;
+        new Thread(() -> {
+            String result;
+            try {
+                File cache = RuntimeTools.cache(this);
+                long bytes = RuntimeTools.measure(cache);
+                RuntimeTools.clear(cache.toPath());
+                result = getString(R.string.cache_removed, cacheSize(bytes));
+            } catch (Exception error) { result = getString(R.string.cache_failed, LauncherMessage.display(this, error)); }
+            finally { AndroidBuild.releaseCache(); }
+            String message = result;
+            runOnUiThread(() -> { if (!isDestroyed() && screen.equals("설정")) render(); toast(message); });
+        }, "launcher-cache-cleanup").start();
+    }
+
+    private String cacheSize(long size) {
+        Locale locale = getResources().getConfiguration().getLocales().get(0);
+        if (size >= 1073741824L) return String.format(locale, "%.1f GB", size / 1073741824.0);
+        if (size >= 1048576L) return String.format(locale, "%.1f MB", size / 1048576.0);
+        return String.format(locale, "%.1f KB", size / 1024.0);
+    }
+
+    private void showBuildError(String error) {
+        new AlertDialog.Builder(this).setTitle(getString(R.string.build_error_title)).setMessage(error).setPositiveButton(getString(R.string.close), null).show();
+    }
+
     private void versions(boolean refresh, Runnable show) {
         if (!refresh && !tags.isEmpty()) { show.run(); return; }
+        String requestScreen = screen;
         work(() -> {
             Map<String, String> recent = new LinkedHashMap<>();
             for (int page = 1; ; page++) {
@@ -270,7 +470,8 @@ public final class MainActivity extends Activity {
                 tags = new ArrayList<>(recent.keySet());
                 families.clear();
                 families.putAll(recent);
-                if (screen.equals("프로필") && !editing) show.run();
+                cloud.prefs.edit().putInt("release-count", tags.size()).apply();
+                if (screen.equals(requestScreen) && !editing) show.run();
             });
         });
     }
@@ -279,10 +480,10 @@ public final class MainActivity extends Activity {
         editing = true;
         pickedImage = null;
         body.removeAllViews();
-        heading(prior == null ? "프로필 생성" : "프로필 설정");
-        EditText name = field("이름", prior == null ? "" : prior.optString("Name"));
-        EditText note = field("설명", prior == null ? "" : prior.optString("Description"));
-        addButton(body, "이미지 선택", false, () -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+        heading(prior == null ? getString(R.string.profile_create) : getString(R.string.profile_settings));
+        EditText name = field(getString(R.string.name), prior == null ? "" : prior.optString("Name"));
+        EditText note = field(getString(R.string.description), prior == null ? "" : prior.optString("Description"));
+        addButton(body, getString(R.string.pick_image), false, () -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
             .setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), IMAGE_REQUEST));
         List<String> list = new ArrayList<>(tags);
         if (prior != null && !list.contains(prior.optString("Tag"))) list.add(0, prior.optString("Tag"));
@@ -290,7 +491,7 @@ public final class MainActivity extends Activity {
         for (String tag : list) grouped.computeIfAbsent(families.getOrDefault(tag, GameStorage.family(tag, "")),
             key -> new ArrayList<>()).add(tag);
         List<String> groupNames = new ArrayList<>(grouped.keySet());
-        Spinner group = spinner(groupNames);
+        Spinner group = spinner(familyLabels(groupNames));
         Spinner release = spinner(Collections.emptyList());
         String priorTag = prior == null ? "" : prior.optString("Tag");
         group.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -313,7 +514,7 @@ public final class MainActivity extends Activity {
                 List<String> names = new ArrayList<>();
                 choices.clear();
                 choices.add(null);
-                names.add("<선택 없음>");
+                names.add(getString(R.string.no_user));
                 int selected = 0;
                 for (JSONObject user : entries("users", "user.json")) {
                     if (!family.equals(user.optString("Family"))) continue;
@@ -325,9 +526,9 @@ public final class MainActivity extends Activity {
                 owner.setSelection(selected);
             }
         });
-        addButton(body, "저장", true, () -> {
+        addButton(body, getString(R.string.save), true, () -> {
             String title = name.getText().toString().trim();
-            if (title.isEmpty() || release.getSelectedItem() == null) { toast("이름과 버전을 선택해 주세요."); return; }
+            if (title.isEmpty() || release.getSelectedItem() == null) { toast(getString(R.string.profile_required)); return; }
             try {
                 String id = prior == null ? UUID.randomUUID().toString() : prior.getString("Id");
                 JSONObject user = owner.getSelectedItemPosition() < 0 || choices.isEmpty() ? null : choices.get(owner.getSelectedItemPosition());
@@ -338,51 +539,53 @@ public final class MainActivity extends Activity {
                 if (pickedImage != null) Cloud.write(new File(folder, "image"), pickedImage);
                 Cloud.write(new File(folder, "profile.json"), Cloud.utf(item.toString()));
                 finishEdit();
-            } catch (Exception ex) { toast(ex.getMessage()); }
+            } catch (Exception ex) { toast(LauncherMessage.display(this, ex)); }
         });
-        if (prior != null) addButton(body, "삭제", false, () -> confirmDelete("프로필", () -> remove("profiles", prior, "profile.json")));
-        addButton(body, "취소", false, () -> { editing = false; render(); });
+        if (prior != null) addButton(body, getString(R.string.delete), false, () -> confirmDelete(R.string.delete_profile, () -> remove("profiles", prior, "profile.json")));
+        addButton(body, getString(R.string.cancel), false, () -> { editing = false; render(); });
     }
 
     private void editUser(JSONObject prior) {
         editing = true;
         body.removeAllViews();
-        heading(prior == null ? "사용자 생성" : "공유 설정");
-        EditText name = field("이름", prior == null ? "" : prior.optString("Name"));
+        heading(prior == null ? getString(R.string.user_create) : getString(R.string.share_settings));
+        EditText name = field(getString(R.string.name), prior == null ? "" : prior.optString("Name"));
         List<String> versions = Arrays.asList("Classic", "v4–v5", "v6", "v7", "v8", "v9");
         if (prior != null && !versions.contains(prior.optString("Family"))) versions = Collections.singletonList(prior.optString("Family"));
-        Spinner family = spinner(versions);
+        Spinner family = spinner(familyLabels(versions));
+        List<String> familyIds = versions;
         if (prior != null) { family.setSelection(versions.indexOf(prior.optString("Family"))); family.setEnabled(false); }
         else family.setSelection(4);
         List<CheckBox> options = new ArrayList<>();
-        for (int i = 0; i < SHARES.length; i++) {
+        String[] shareLabels = getResources().getStringArray(R.array.share_options);
+        for (int i = 0; i < shareLabels.length; i++) {
             CheckBox option = new CheckBox(this);
-            option.setText(SHARES[i]);
+            option.setText(shareLabels[i]);
             option.setTextColor(TEXT);
             option.setChecked(prior != null && (prior.optInt("Shares") & (1 << i)) != 0);
             options.add(option);
             body.addView(option);
         }
-        addButton(body, "저장", true, () -> {
+        addButton(body, getString(R.string.save), true, () -> {
             String title = name.getText().toString().trim();
-            if (title.isEmpty()) { toast("사용자 이름을 입력해 주세요."); return; }
+            if (title.isEmpty()) { toast(getString(R.string.user_required)); return; }
             try {
                 int mask = 0;
                 for (int i = 0; i < options.size(); i++) if (options.get(i).isChecked()) mask |= 1 << i;
                 String id = prior == null ? UUID.randomUUID().toString() : prior.getString("Id");
                 JSONObject user = new JSONObject().put("Id", id).put("Name", title)
-                    .put("Family", family.getSelectedItem().toString()).put("Shares", mask);
+                    .put("Family", familyIds.get(family.getSelectedItemPosition())).put("Shares", mask);
                 Cloud.write(new File(cloud.workspace, "users/" + id.replace("-", "") + "/user.json"), Cloud.utf(user.toString()));
                 finishEdit();
-            } catch (Exception ex) { toast(ex.getMessage()); }
+            } catch (Exception ex) { toast(LauncherMessage.display(this, ex)); }
         });
-        if (prior != null) addButton(body, "삭제", false, () -> confirmDelete("사용자", () -> remove("users", prior, "user.json")));
-        addButton(body, "취소", false, () -> { editing = false; render(); });
+        if (prior != null) addButton(body, getString(R.string.delete), false, () -> confirmDelete(R.string.delete_user, () -> remove("users", prior, "user.json")));
+        addButton(body, getString(R.string.cancel), false, () -> { editing = false; render(); });
     }
 
-    private void confirmDelete(String kind, Runnable action) {
-        new AlertDialog.Builder(this).setTitle(kind + " 삭제").setMessage("동기화된 목록에서도 삭제합니다.")
-            .setNegativeButton("취소", null).setPositiveButton("삭제", (d, w) -> action.run()).show();
+    private void confirmDelete(int title, Runnable action) {
+        new AlertDialog.Builder(this).setTitle(title).setMessage(getString(R.string.delete_sync))
+            .setNegativeButton(getString(R.string.cancel), null).setPositiveButton(getString(R.string.delete), (d, w) -> action.run()).show();
     }
 
     private void remove(String group, JSONObject item, String record) {
@@ -395,62 +598,25 @@ public final class MainActivity extends Activity {
                 Cloud.write(new File(cloud.workspace, "profiles/" + GameStorage.id(profile) + "/profile.json"), Cloud.utf(profile.toString()));
             }
             finishEdit();
-        } catch (Exception ex) { toast(ex.getMessage()); }
+        } catch (Exception ex) { toast(LauncherMessage.display(this, ex)); }
     }
 
     private void finishEdit() { editing = false; render(); synchronize(false); offerLauncherUpdate(); }
 
     private void login() {
         String client = cloud.clientId();
-        if (!client.isEmpty()) { pair(client); return; }
+        if (!client.isEmpty()) { github.begin(client); return; }
         EditText input = new EditText(this);
         input.setSingleLine();
-        input.setHint("Client ID");
-        new AlertDialog.Builder(this).setTitle("GitHub OAuth Client ID")
-            .setMessage("Device Flow를 켠 OAuth App의 Client ID를 입력해 주세요.").setView(input)
-            .setNegativeButton("취소", null).setPositiveButton("계속", (d, w) -> {
+        input.setHint(R.string.oauth_client_hint);
+        new AlertDialog.Builder(this).setTitle(R.string.oauth_client_title)
+            .setMessage(getString(R.string.client_required)).setView(input)
+            .setNegativeButton(getString(R.string.cancel), null).setPositiveButton(getString(R.string.cont), (d, w) -> {
                 String value = input.getText().toString().trim();
-                if (!value.matches("[A-Za-z0-9]{8,100}")) { toast("OAuth Client ID를 확인해 주세요."); return; }
+                if (!value.matches("[A-Za-z0-9]{8,100}")) { toast(getString(R.string.client_invalid)); return; }
                 cloud.prefs.edit().putString("github-client", value).apply();
-                pair(value);
+                github.begin(value);
             }).show();
-    }
-
-    private void pair(String client) {
-        work(() -> {
-            JSONObject request = cloud.device(client);
-            runOnUiThread(() -> {
-                String code = request.optString("user_code");
-                final Future<?>[] polling = new Future<?>[1];
-                AlertDialog wait = new AlertDialog.Builder(this).setTitle("GitHub에서 인증").setMessage(code)
-                    .setNegativeButton("취소", (dialog, which) -> { if (polling[0] != null) polling[0].cancel(true); })
-                    .setPositiveButton("GitHub 열기", null).create();
-                wait.setOnCancelListener(dialog -> { if (polling[0] != null) polling[0].cancel(true); });
-                wait.show();
-                wait.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                    ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("GitHub Device Code", code));
-                    browser("https://github.com/login/device");
-                });
-                polling[0] = jobs.submit(() -> {
-                    try {
-                        String token = cloud.waitToken(client, request);
-                        JSONObject user = cloud.user(token);
-                        List<String> repositories = cloud.repositories(token);
-                        runOnUiThread(() -> { wait.dismiss(); chooseRepo(token, user, repositories); });
-                    } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
-                    catch (Exception ex) { runOnUiThread(() -> { wait.dismiss(); toast(ex.getMessage()); }); }
-                });
-            });
-        });
-    }
-
-    private void chooseRepo(String token, JSONObject user, List<String> names) {
-        if (names.isEmpty()) { toast("쓰기 가능한 비공개 저장소가 없습니다."); return; }
-        new AlertDialog.Builder(this).setTitle("동기화 저장소 선택")
-            .setItems(names.toArray(new String[0]), (d, index) -> work(() -> {
-                cloud.connect(token, user, names.get(index));
-                runOnUiThread(() -> { render(); synchronize(true); });
-            })).setNegativeButton("취소", null).show();
     }
 
     private void synchronize(boolean manual) {
@@ -462,21 +628,23 @@ public final class MainActivity extends Activity {
             try {
                 games.collect();
                 int conflicts = cloud.sync();
-                status = conflicts == 0 ? "동기화 완료" : "동기화 충돌 " + conflicts + "개에 이 기기의 변경을 적용했습니다.";
-            } catch (Exception ex) { status = "동기화 대기 · " + ex.getMessage(); }
+                if (cloud.prefs.getString("repo", "").isEmpty()) status = "";
+                else status = conflicts == 0 ? getString(R.string.sync_done) : getString(R.string.sync_conflicts, conflicts);
+            } catch (Exception ex) { status = getString(R.string.sync_pending, LauncherMessage.display(this, ex)); }
             String result = status;
             runOnUiThread(() -> {
                 busy = false;
                 health = result;
                 if (!editing) render();
                 if (manual) toast(result);
+                resumeBuiltGame();
                 offerLauncherUpdate();
             });
         });
     }
 
     private void play(JSONObject profile) {
-        if (busy) { toast("동기화가 끝난 뒤 실행해 주세요."); return; }
+        if (busy) { toast(getString(R.string.sync_busy)); return; }
         try {
             String id = GameStorage.id(profile), tag = profile.getString("Tag");
             String app = GameStorage.packageName(id, tag);
@@ -489,87 +657,94 @@ public final class MainActivity extends Activity {
                     try {
                         startActivity(new Intent(GameStorage.PLAY).setComponent(activity));
                         cloud.prefs.edit().putString("last-played", id).apply();
-                    } catch (Exception ex) { games.cancelSession(); toast(ex.getMessage()); }
+                    } catch (Exception ex) { games.cancelSession(); toast(LauncherMessage.display(this, ex)); }
                 });
             });
-        } catch (Exception ex) { toast(ex.getMessage()); }
+        } catch (Exception ex) { toast(LauncherMessage.display(this, ex)); }
     }
 
     private void buildOrInstall(JSONObject profile, String app) {
         String job = cloud.prefs.getString("built:" + app, "");
+        if (AndroidBuild.running()) { toast(getString(R.string.build_busy)); return; }
+        String id = profile.optString("Id").replace("-", "");
+        cloud.prefs.edit().putString("auto-play-profile", id).apply();
         if (!job.isEmpty() && BuildFiles.apk(this, job).isFile()) {
             PackageInfo candidate = getPackageManager().getPackageArchiveInfo(BuildFiles.apk(this, job).getAbsolutePath(), PackageManager.GET_ACTIVITIES);
-            if (candidate == null || !app.equals(candidate.packageName)) { toast("빌드된 APK를 확인할 수 없습니다."); return; }
-            if (!getPackageManager().canRequestPackageInstalls()) {
-                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            if (candidate == null || !app.equals(candidate.packageName)) {
+                cloud.prefs.edit().remove("built:" + app).apply();
+                startBuild(profile);
                 return;
             }
-            Intent install = new Intent(Intent.ACTION_VIEW)
-                .setDataAndType(BuildFiles.uri("apk", job), "application/vnd.android.package-archive")
+            if (!getPackageManager().canRequestPackageInstalls()) {
+                startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())), GAME_INSTALL_PERMISSION);
+                return;
+            }
+            Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE, BuildFiles.uri("apk", job))
+                .putExtra(Intent.EXTRA_RETURN_RESULT, true)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(install);
+            startActivityForResult(install, INSTALL_GAME);
             return;
         }
-        if (!cloud.prefs.getString("build-job", "").isEmpty() && !cloud.prefs.getBoolean("build-ended", false)) {
-            toast("다른 빌드가 진행 중입니다."); return;
-        }
-        new AlertDialog.Builder(this).setTitle("휴대폰에서 Mindustry 빌드")
-            .setMessage(profile.optString("Tag") + " 소스를 Termux에서 빌드합니다.")
-            .setNegativeButton("취소", null).setPositiveButton("빌드", (d, w) -> startBuild(profile)).show();
+        startBuild(profile);
     }
 
     private void startBuild(JSONObject profile) {
         String nonce = UUID.randomUUID().toString().replace("-", "");
         try {
-            getPackageManager().getPackageInfo(TERMUX, 0);
-            if (checkSelfPermission(TERMUX_PERMISSION) != PackageManager.PERMISSION_GRANTED) {
-                pendingBuild = profile;
-                requestPermissions(new String[]{TERMUX_PERMISSION}, TERMUX_REQUEST);
-                return;
-            }
             String id = GameStorage.id(profile), tag = profile.getString("Tag");
             String app = GameStorage.packageName(id, tag);
             Signature cert = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES)
                 .signingInfo.getApkContentsSigners()[0];
             cloud.prefs.edit().putString("build-job", nonce).putString("build-package", app)
                 .putBoolean("build-ended", false).remove("build-error").commit();
-            int port = BuildTransfer.start(this, nonce);
-            Intent callback = new Intent(this, BuildResult.class).setData(Uri.parse("mindustry-build://done/" + nonce));
-            int pendingFlags = PendingIntent.FLAG_ONE_SHOT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-            Intent termux = new Intent("com.termux.RUN_COMMAND").setClassName(TERMUX, "com.termux.app.RunCommandService")
-                .putExtra("com.termux.RUN_COMMAND_PATH", PREFIX + "/bin/python")
-                .putExtra("com.termux.RUN_COMMAND_ARGUMENTS", new String[]{HOME + "/.mindustry-launcher/on-device-build.py",
-                    tag, app, Cloud.hash(cert.toByteArray()), String.valueOf(port), nonce})
-                .putExtra("com.termux.RUN_COMMAND_WORKDIR", HOME)
-                .putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
-                .putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", PendingIntent.getBroadcast(this, 1, callback, pendingFlags));
-            if (startService(termux) == null) throw new IOException("Termux 빌드 환경을 시작할 수 없습니다.");
+            AndroidBuild.start(this, nonce, tag, app, Cloud.hash(cert.toByteArray()));
             screen = "프로필";
             render();
-        } catch (PackageManager.NameNotFoundException ex) { toast("Termux를 설치하고 빌드 환경을 먼저 준비해 주세요."); }
-        catch (Exception ex) {
-            BuildTransfer.stop(this, nonce);
-            cloud.prefs.edit().putBoolean("build-ended", true).putString("build-error", ex.getMessage()).apply();
-            toast(ex.getMessage());
+        } catch (Exception ex) {
+            cloud.prefs.edit().putBoolean("build-ended", true).putString("build-error", LauncherMessage.display(this, ex)).apply();
+            toast(LauncherMessage.display(this, ex));
         }
     }
 
-    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] result) {
-        super.onRequestPermissionsResult(request, permissions, result);
-        if (request == TERMUX_REQUEST && pendingBuild != null) {
-            JSONObject profile = pendingBuild;
-            pendingBuild = null;
-            if (result.length > 0 && result[0] == PackageManager.PERMISSION_GRANTED) startBuild(profile);
+    private void resumeBuiltGame() {
+        if (!resumed || editing || busy || AndroidBuild.running() || !cloud.prefs.getBoolean("build-ended", false)) return;
+        JSONObject profile = find("profiles", cloud.prefs.getString("auto-play-profile", ""), "profile.json");
+        if (profile == null) return;
+        if (!cloud.prefs.getString("build-error", "").isEmpty()) {
+            cloud.prefs.edit().remove("auto-play-profile").apply();
+            return;
         }
+        cloud.prefs.edit().remove("auto-play-profile").apply();
+        play(profile);
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == EXPORT_DATA && result == RESULT_OK && data != null) {
+            Uri target = data.getData();
+            work(() -> {
+                games.collect();
+                var saved = new TreeMap<String, byte[]>();
+                Cloud.scan(cloud.workspace, "", saved);
+                byte[] archive = Cloud.pack(saved);
+                try (OutputStream output = getContentResolver().openOutputStream(target)) { output.write(archive); }
+                runOnUiThread(() -> toast(getString(R.string.export_done)));
+            });
+            return;
+        }
+        if (request == INSTALL_GAME || request == GAME_INSTALL_PERMISSION) {
+            String id = cloud.prefs.getString("auto-play-profile", "");
+            cloud.prefs.edit().remove("auto-play-profile").apply();
+            JSONObject profile = find("profiles", id, "profile.json");
+            if (profile != null && (request == INSTALL_GAME && result == RESULT_OK ||
+                request == GAME_INSTALL_PERMISSION && getPackageManager().canRequestPackageInstalls())) play(profile);
+            return;
+        }
         if (request != IMAGE_REQUEST || result != RESULT_OK || data == null) return;
         try (InputStream stream = getContentResolver().openInputStream(data.getData())) {
             pickedImage = Cloud.read(stream, 5 * 1024 * 1024);
-            toast("이미지를 선택했습니다.");
-        } catch (Exception ex) { toast(ex.getMessage()); }
+            toast(getString(R.string.image_done));
+        } catch (Exception ex) { toast(LauncherMessage.display(this, ex)); }
     }
 
     private void avatar(ImageView view, String address) {
@@ -606,7 +781,7 @@ public final class MainActivity extends Activity {
     private void work(Task action) {
         jobs.execute(() -> {
             try { action.run(); }
-            catch (Exception ex) { runOnUiThread(() -> toast(ex.getMessage())); }
+            catch (Exception ex) { runOnUiThread(() -> toast(LauncherMessage.display(this, ex))); }
         });
     }
     private void browser(String url) { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
@@ -615,7 +790,12 @@ public final class MainActivity extends Activity {
     private LinearLayout column() { LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL); return panel; }
     private LinearLayout row() { return new LinearLayout(this); }
     private GradientDrawable background(int color, float radius) {
-        GradientDrawable draw = new GradientDrawable(); draw.setColor(color); draw.setCornerRadius(radius); return draw;
+        return background(color, radius, Color.TRANSPARENT);
+    }
+    private GradientDrawable background(int color, float radius, int outline) {
+        GradientDrawable draw = new GradientDrawable(); draw.setColor(color); draw.setCornerRadius(radius);
+        if (outline != Color.TRANSPARENT) draw.setStroke(dp(1), outline);
+        return draw;
     }
     private TextView label(String value, int size, int color, boolean bold) {
         TextView label = new TextView(this); label.setText(value); label.setTextSize(size); label.setTextColor(color);
@@ -633,15 +813,34 @@ public final class MainActivity extends Activity {
         body.addView(title);
     }
     private LinearLayout card() {
-        LinearLayout card = column(); card.setBackground(background(PANEL, dp(12)));
+        LinearLayout card = column(); card.setBackground(background(PANEL, dp(12), LINE));
         card.setPadding(dp(13), dp(9), dp(13), dp(9));
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2); place.topMargin = dp(10);
         body.addView(card, place); return card;
     }
     private Button makeButton(String value, boolean accent, Runnable click) {
-        Button button = new Button(this); button.setText(value); button.setAllCaps(false);
-        button.setTextColor(accent ? BG : TEXT); button.setBackground(background(accent ? GREEN : LINE, dp(8)));
-        button.setPadding(dp(9), dp(5), dp(9), dp(5)); button.setOnClickListener(v -> click.run()); return button;
+        Button button = new Button(this) {
+            @Override public void setPressed(boolean pressed) {
+                boolean changed = pressed != isPressed();
+                super.setPressed(pressed);
+                if (changed && isEnabled() && ValueAnimator.areAnimatorsEnabled()) {
+                    float scale = pressed ? .93f : 1f;
+                    animate().scaleX(scale).scaleY(scale).setDuration(pressed ? 75 : 110).start();
+                }
+            }
+        };
+        button.setText(value); button.setAllCaps(false); button.setTextSize(14);
+        button.setMinHeight(0); button.setMinimumHeight(0); button.setMinWidth(0); button.setMinimumWidth(0);
+        button.setStateListAnimator(null);
+        styleButton(button, accent ? GREEN : RAISED, accent ? GREEN_INK : TEXT, accent ? Color.TRANSPARENT : LINE, 8);
+        button.setPadding(dp(13), dp(5), dp(13), dp(5)); button.setOnClickListener(v -> click.run()); return button;
+    }
+    private void styleButton(Button button, int fill, int text, int border, int radius) {
+        int disabled = (text & 0x00ffffff) | 0x88000000;
+        button.setTextColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_enabled}, new int[0]}, new int[]{text, disabled}));
+        button.setBackgroundTintList(null);
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x36f1c676), background(fill, dp(radius), border),
+            background(Color.WHITE, dp(radius))));
     }
     private Button addButton(LinearLayout panel, String value, boolean accent, Runnable click) {
         Button button = makeButton(value, accent, click);
@@ -650,7 +849,10 @@ public final class MainActivity extends Activity {
     }
     private EditText field(String hint, String value) {
         EditText input = new EditText(this); input.setHint(hint); input.setText(value); input.setTextColor(TEXT); input.setHintTextColor(MUTED);
-        body.addView(input); return input;
+        input.setPadding(dp(10), dp(9), dp(10), dp(9));
+        input.setBackground(background(PANEL, dp(8), LINE));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2); place.bottomMargin = dp(7);
+        body.addView(input, place); return input;
     }
     private ArrayAdapter<String> adapter(List<String> values) {
         ArrayAdapter<String> rows = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, values);

@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">首页</string>
+    <string name="nav_profiles">启动配置</string>
+    <string name="nav_users">用户</string>
+    <string name="nav_settings">设置</string>
+    <string name="language_title">语言</string>
+    <string name="cancel">取消</string>
+    <string name="close">关闭</string>
+    <string name="later">稍后</string>
+    <string name="cont">继续</string>
+    <string name="continue_game">继续游戏</string>
+    <string name="login">登录 GitHub</string>
+    <string name="account">GitHub 账户</string>
+    <string name="logout">退出登录</string>
+    <string name="sync_now">立即同步</string>
+    <string name="profile_create">新建启动配置</string>
+    <string name="profile_settings">启动配置设置</string>
+    <string name="run">启动</string>
+    <string name="user_create">新建用户</string>
+    <string name="share_settings">共享设置</string>
+    <string name="classic">经典版</string>
+    <string name="name">名称</string>
+    <string name="description">说明</string>
+    <string name="pick_image">选择图片</string>
+    <string name="no_user">不选择</string>
+    <string name="save">保存</string>
+    <string name="delete">删除</string>
+    <string name="delete_profile">删除启动配置</string>
+    <string name="delete_user">删除用户</string>
+    <string name="delete_sync">同步列表中的这一项也会被删除。</string>
+    <string name="profile_required">请输入名称并选择版本。</string>
+    <string name="user_required">请输入用户名。</string>
+    <string name="background_title">首页背景动画</string>
+    <string name="background_detail">星辉单位在黑沙地形上空飞行。</string>
+    <string name="enabled">开启</string>
+    <string name="disabled">关闭</string>
+    <string name="releases_title">GitHub 发布版本</string>
+    <string name="releases_detail">Mindustry 版本列表</string>
+    <string name="releases_count">已获取 %1$d 个发布版本</string>
+    <string name="releases_loaded">已加载 %1$d 个 Mindustry 发布版本。</string>
+    <string name="refresh">刷新</string>
+    <string name="data_title">启动器数据</string>
+    <string name="export_detail">将启动配置、用户和游戏存档导出为 ZIP 文件。</string>
+    <string name="export">导出</string>
+    <string name="export_done">已导出数据。</string>
+    <string name="image_done">已选择图片。</string>
+    <string name="clear_cache">清除缓存</string>
+    <string name="cache_check">正在计算缓存大小…</string>
+    <string name="cache_space">可释放 %1$s 空间。</string>
+    <string name="cache_removed">已清除 %1$s 缓存。</string>
+    <string name="cache_failed">无法清除构建缓存。%1$s</string>
+    <string name="cache_busy">请等缓存清理完成后再构建。</string>
+    <string name="android_build">Android 构建</string>
+    <string name="build_detail">启动器会在此设备上从源代码构建 Mindustry。</string>
+    <string name="build_progress">正在此设备上构建 Mindustry。</string>
+    <string name="build_channel">Mindustry 游戏构建</string>
+    <string name="build_notification">正在从源代码构建 Mindustry</string>
+    <string name="build_error_view">查看构建错误</string>
+    <string name="build_error_title">Android 构建错误</string>
+    <string name="build_reset">清除构建状态</string>
+    <string name="build_interrupted">请重新开始已中断的构建。</string>
+    <string name="build_busy">正在进行其他构建。</string>
+    <string name="build_failed">Android 构建失败（%1$d）。</string>
+    <string name="update_title">更新 Mindustry Launcher</string>
+    <string name="update_permission">请允许此应用安装应用，以完成更新。</string>
+    <string name="open_settings">打开设置</string>
+    <string name="update_installer_failed">无法打开启动器的更新安装界面。</string>
+    <string name="update_mismatch">更新 APK 的软件包名称、版本或签名不匹配。</string>
+    <string name="github_download_failed">GitHub 下载失败（%1$d）</string>
+    <string name="download_size">下载文件的大小不匹配。</string>
+    <string name="download_hash">下载文件的校验值不匹配。</string>
+    <string name="oauth_client_title">GitHub OAuth 客户端 ID</string>
+    <string name="oauth_client_hint">客户端 ID</string>
+    <string name="client_required">请输入已启用设备流的 GitHub OAuth 应用的客户端 ID。</string>
+    <string name="client_invalid">请检查 OAuth 客户端 ID。</string>
+    <string name="authorize_github">在 GitHub 上授权</string>
+    <string name="authorize_steps">在 GitHub 上粘贴验证码并完成授权，然后返回启动器。</string>
+    <string name="copy_and_open">复制验证码并打开</string>
+    <string name="browser_required">请安装浏览器以打开 GitHub 授权页面。</string>
+    <string name="choose_repository">选择同步仓库</string>
+    <string name="no_repository">找不到有写入权限的私有仓库。请在 GitHub 上创建一个私有仓库，然后重试。</string>
+    <string name="disconnect">取消连接</string>
+    <string name="github_reauth">GitHub 授权已过期，请重新登录。</string>
+    <string name="github_request">GitHub 请求失败（%1$d）</string>
+    <string name="device_id_invalid">请检查此 GitHub OAuth 客户端 ID 对应的应用是否已启用设备流。</string>
+    <string name="oauth_denied">GitHub 授权请求已被拒绝。</string>
+    <string name="oauth_failed">未能完成 GitHub 授权（%1$s）。</string>
+    <string name="oauth_expired">GitHub 授权已超时。</string>
+    <string name="sync_done">同步完成</string>
+    <string name="sync_conflicts">已使用此设备的更改解决 %1$d 个同步冲突。</string>
+    <string name="sync_pending">等待同步 · %1$s</string>
+    <string name="sync_busy">请等同步完成后再启动。</string>
+    <string name="invalid_sync_size">请检查同步数据的大小。</string>
+    <string name="sync_remote_changed">同步数据已在其他设备上更改，请稍后重试。</string>
+    <string name="sync_distinct">请选择单独的仓库来存放同步数据。</string>
+    <string name="sync_private">请选择一个私有仓库来同步数据。</string>
+    <string name="save_limit">存档文件超过 48 MiB。</string>
+    <string name="sync_invalid_path">同步文件路径无效。</string>
+    <string name="data_limit">存档数据超过 48 MiB。</string>
+    <string name="compressed_limit">压缩后的存档超过 48 MiB。</string>
+    <string name="save_folder">无法创建存档文件夹。</string>
+    <string name="sync_size_limit">同步文件超过大小限制。</string>
+    <string name="invalid_profile_version">请检查启动配置中的 Mindustry 版本。</string>
+    <string name="unknown_user">找不到关联用户。</string>
+    <string name="version_group_diff">用户与启动配置所属的版本系列不同。</string>
+    <string name="save_no_response">游戏存档服务未响应。</string>
+    <string name="save_game_lock">请退出游戏后再同步存档。</string>
+    <string name="game_settings_invalid">游戏设置文件格式无效。</string>
+    <string name="game_settings_unknown">无法识别游戏设置的格式。</string>
+    <string name="game_settings_large">游戏设置文件过大。</string>
+    <string name="game_save_limit">游戏存档超过 48 MiB。</string>
+    <string name="game_save_invalid">游戏存档文件无效。</string>
+    <string name="save_operation_invalid">不支持此存档操作。</string>
+    <string name="save_path_invalid">游戏存档文件路径无效。</string>
+    <string name="save_path_outside">路径超出游戏存档文件夹。</string>
+    <string name="game_save_folder">无法打开游戏存档文件夹。</string>
+    <string name="cpu_unsupported">此设备的处理器架构没有可用的构建工具。</string>
+    <string name="tools_catalog_invalid">无法读取构建工具文件列表。</string>
+    <string name="native_missing">缺少原生构建工具。%1$s</string>
+    <string name="jdk_readonly">无法将 JDK 库设为只读。</string>
+    <string name="tools_url_invalid">构建工具下载信息无效。</string>
+    <string name="unknown_error">发生未知错误。</string>
+    <string-array name="share_options">
+        <item>战役</item>
+        <item>内容解锁</item>
+        <item>研究资源</item>
+        <item>音频</item>
+        <item>显示与画质</item>
+        <item>按键绑定</item>
+        <item>其他设置</item>
+        <item>已安装的模组</item>
+        <item>模组设置</item>
+        <item>蓝图</item>
+        <item>蓝图标签</item>
+        <item>自定义地图</item>
+        <item>自定义规则</item>
+        <item>自定义游戏存档</item>
+        <item>收藏的服务器</item>
+        <item>截图</item>
+        <item>地图编辑器设置</item>
+        <item>记录与统计</item>
+    </string-array>
+</resources>
