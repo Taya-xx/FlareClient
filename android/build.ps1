@@ -4,13 +4,13 @@ param(
     [Parameter(Mandatory = $true)][string]$KeyStore,
     [string]$KeyAlias = 'mindustry-launcher',
     [ValidateRange(0, 2100000000)][int]$ReleaseVersion = 0,
-    [ValidateRange(1, 2100000000)][int]$VersionCode = 2,
+    [ValidateRange(0, 2100000000)][int]$VersionCode = 0,
     [ValidateRange(1, 2100000000)][int]$ToolchainRevision = 2,
     [Parameter(Mandatory = $true)][string]$Runtime,
     [string]$MenuAssets = (Join-Path $PSScriptRoot '../windows/Assets'),
     [switch]$Debuggable,
     [switch]$EmbedRuntime,
-    [string]$Output = (Join-Path $PSScriptRoot 'build/Mindustry-Launcher-v1.apk')
+    [string]$Output
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,6 +30,10 @@ $assets = (New-Item -ItemType Directory -Path (Join-Path $stage 'assets')).FullN
 if (Test-Path -LiteralPath "$PSScriptRoot/assets") { Copy-Item -Path "$PSScriptRoot/assets/*" -Destination $assets -Recurse }
 $toolAssets = (New-Item -ItemType Directory -Path (Join-Path $assets 'toolchain')).FullName
 $tag = 'v' + [Math]::Max(1, $ReleaseVersion)
+if (!$Output) {
+    $artifactVersion = if ($ReleaseVersion -gt 0) { $tag } else { 'dev' }
+    $Output = Join-Path $PSScriptRoot "build/Mindustry-Launcher-$artifactVersion.apk"
+}
 $catalog = @{ revision = $ToolchainRevision }
 Get-ChildItem -LiteralPath "$runtimeRoot/assets/toolchain" -Filter '*.zip' -File | ForEach-Object {
     $abi = $_.BaseName
@@ -59,7 +63,9 @@ Run "$tools/aapt2.exe" @('compile', '--dir', "$PSScriptRoot/res", '-o', "$res/as
 $manifestPath = "$PSScriptRoot/AndroidManifest.xml"
 [xml]$manifest = Get-Content -Raw -LiteralPath $manifestPath
 $namespace = 'http://schemas.android.com/apk/res/android'
-$manifest.manifest.SetAttribute('versionCode', $namespace, [string]$VersionCode) | Out-Null
+if ($VersionCode -gt 0) {
+    $manifest.manifest.SetAttribute('versionCode', $namespace, [string]$VersionCode) | Out-Null
+}
 if ($Debuggable) { $manifest.manifest.application.SetAttribute('debuggable', $namespace, 'true') | Out-Null }
 if ($ReleaseVersion -gt 0) {
     $manifest.manifest.SetAttribute('versionName', $namespace, "v$ReleaseVersion") | Out-Null

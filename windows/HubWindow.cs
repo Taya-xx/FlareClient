@@ -67,7 +67,7 @@ internal sealed partial class HubWindow : Window
         catalog = new(paths.Catalog);
         builder = new(paths);
         github = new(paths);
-        Title = "Mindustry Launcher";
+        Title = LauncherUpdate.Version > 0 ? $"Mindustry Launcher v{LauncherUpdate.Version}" : "Mindustry Launcher";
         Icon = DefaultImage;
         Width = 1110;
         Height = 740;
@@ -172,7 +172,7 @@ internal sealed partial class HubWindow : Window
         DockPanel.SetDock(controls, Dock.Right);
         bar.Children.Add(controls);
         var brand = Row(new Image { Source = DefaultImage, Width = 19, Height = 19, Margin = new(17, 0, 9, 0) },
-            Label("Mindustry Launcher", 13, Ink, FontWeights.SemiBold));
+            Label(Title, 13, Ink, FontWeights.SemiBold));
         brand.VerticalAlignment = VerticalAlignment.Center;
         bar.Children.Add(brand);
         return Frame(bar, Rail, BorderColor, 0, new Thickness(0, 0, 0, 1));
@@ -841,6 +841,12 @@ internal sealed partial class HubWindow : Window
         else
         {
             GuardOperation(AddSetting(Tr("GitHubAccount"), Tr("ConnectSyncRepo"), Tr("GitHubLogin"), async _ => await LoginGitHubAsync()).Button);
+        }
+        if (LauncherUpdate.Version > 0)
+        {
+            var (check, _) = AddSetting(Tr("LauncherVersion"), $"Mindustry Launcher v{LauncherUpdate.Version}", Tr("CheckLauncherUpdate"));
+            GuardOperation(check);
+            check.Click += async (_, _) => await CheckReleaseAsync(manual: true);
         }
         var languages = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         foreach (var language in Languages)

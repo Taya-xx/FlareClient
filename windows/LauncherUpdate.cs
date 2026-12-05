@@ -14,21 +14,34 @@ using static Hub.HubText;
 
 internal sealed partial class HubWindow
 {
+    private bool checkingLauncherUpdate;
+
     internal void CheckReleaseOnStartup()
     {
         if (LauncherUpdate.Version > 0) Loaded += async (_, _) => await CheckReleaseAsync();
     }
 
-    private async Task CheckReleaseAsync()
+    private async Task CheckReleaseAsync(bool manual = false)
     {
+        if (checkingLauncherUpdate)
+        {
+            if (manual) Notice(Tr("CheckingLauncherUpdate"));
+            return;
+        }
+        checkingLauncherUpdate = true;
         string? stage = null;
         try
         {
+            if (manual) Notice(Tr("CheckingLauncherUpdate"));
             var token = lifetime.Token;
             stage = await LauncherUpdate.PrepareAsync(paths.Root, version =>
-                Notice(Tr("DownloadingUpdate", version)), token);
-            if (stage is null) return;
-            while (currentPage != Page.Home || localOperation || currentBuild is not null || loginInProgress ||
+                Notice(Tr("DownloadingUpdate", version)), token, reportLookupFailure: manual);
+            if (stage is null)
+            {
+                if (manual) Notice(Tr("LauncherUpToDate", LauncherUpdate.Version));
+                return;
+            }
+            while (currentPage is not (Page.Home or Page.Settings) || localOperation || currentBuild is not null || loginInProgress ||
                 storage.State.Profiles.Any(builder.ProfileRunning) ||
                 storage.Users.Any(user => SharedSessions.UserPending(paths, user.Id)))
                 await Task.Delay(600, token);
@@ -42,7 +55,11 @@ internal sealed partial class HubWindow
         {
             Notice(Tr("UpdateFailed", ex.Message));
         }
-        finally { if (stage is not null) LauncherUpdate.RemoveStage(stage); }
+        finally
+        {
+            checkingLauncherUpdate = false;
+            if (stage is not null) LauncherUpdate.RemoveStage(stage);
+        }
     }
 }
 
@@ -58,9 +75,10 @@ internal static class LauncherUpdate
 
     private sealed record Update(int Version, string Url, long Size, byte[] Digest);
 
-    internal static async Task<string?> PrepareAsync(string root, Action<int> downloading, CancellationToken token)
+    internal static async Task<string?> PrepareAsync(string root, Action<int> downloading, CancellationToken token,
+        bool reportLookupFailure = false)
     {
-        Update? update = await FindAsync(token);
+        Update? update = await FindAsync(token, reportLookupFailure);
         if (update is null) return null;
         downloading(update.Version);
         string stage = Path.Combine(root, $".launcher-update-{Guid.NewGuid():N}");
@@ -84,19 +102,20 @@ internal static class LauncherUpdate
         }
     }
 
-    private static async Task<Update?> FindAsync(CancellationToken token)
+    private static async Task<Update?> FindAsync(CancellationToken token, bool reportLookupFailure)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(8));
         try
         {
             using var response = await ReleaseCatalog.Web.GetAsync(Latest, timeout.Token);
-            if (!response.IsSuccessStatusCode) return null;
+            response.EnsureSuccessStatusCode();
             using var data = JsonDocument.Parse(await response.Content.ReadAsStreamAsync(timeout.Token));
             var release = data.RootElement;
             string? tag = release.GetProperty("tag_name").GetString();
             if (tag is null || !Regex.IsMatch(tag, @"\Av[1-9][0-9]*\z") ||
-                !int.TryParse(tag.AsSpan(1), out int version) || version <= Version) return null;
+                !int.TryParse(tag.AsSpan(1), out int version)) throw new IOException(Tr("UpdateReleaseUnreadable"));
+            if (version <= Version) return null;
             string name = $"Mindustry-Launcher-{tag}-Windows-x64.zip";
             string url = Releases + tag + "/" + name;
             foreach (var asset in release.GetProperty("assets").EnumerateArray())
@@ -108,12 +127,14 @@ internal static class LauncherUpdate
                 if (size > 0 && size <= Limit && digest is not null && Regex.IsMatch(digest, @"\Asha256:[0-9a-fA-F]{64}\z"))
                     return new(version, url, size, Convert.FromHexString(digest[7..]));
             }
-            return null;
+            throw new IOException(Tr("UpdateReleaseUnreadable"));
         }
         catch (Exception ex) when (!token.IsCancellationRequested &&
-            ex is HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+            ex is IOException or HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
-            return null;
+            if (!reportLookupFailure) return null;
+            if (ex is IOException or HttpRequestException) throw;
+            throw new IOException(Tr("UpdateReleaseUnreadable"), ex);
         }
     }
 
