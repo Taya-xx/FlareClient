@@ -19,6 +19,9 @@
     <EmbeddedResource Include="Assets/releases.json" LogicalName="Hub.Releases" />
     <EmbeddedResource Include="Assets/github-client-id.txt" LogicalName="Launcher.GitHubClient" Condition="Exists('Assets/github-client-id.txt')" />
     <EmbeddedResource Include="InstallUpdate.ps1" LogicalName="Launcher.InstallUpdate" />
+    <EmbeddedResource Include="../patches/performance.json" LogicalName="Launcher.PerformancePatch" />
+    <EmbeddedResource Include="../patches/LauncherMenu.java" LogicalName="Launcher.PerformanceSource.LauncherMenu.java" />
+    <EmbeddedResource Include="../patches/LauncherMods.java" LogicalName="Launcher.PerformanceSource.LauncherMods.java" />
     <AssemblyMetadata Include="LauncherReleaseVersion" Value="$(LauncherReleaseVersion)" Condition="'$(LauncherReleaseVersion)' != ''" />
   </ItemGroup>
 </Project>

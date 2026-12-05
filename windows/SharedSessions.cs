@@ -7,7 +7,7 @@ using static Hub.HubText;
 
 internal static class SharedSessions
 {
-    private sealed record LaunchRequest(Guid ProfileId, string Tag, Guid UserId);
+    private sealed record LaunchRequest(Guid ProfileId, string Tag, Guid UserId, bool Optimized = false);
     private sealed record LaunchResult(int Pid, string? Error);
     private sealed record Journal(Profile Profile, SharedUser User, long PreparedUtc);
     private sealed record Initialized(SharePart Parts);
@@ -55,6 +55,48 @@ internal static class SharedSessions
         update(root);
     }
 
+    internal static void DetachShares(HubPaths paths, SharedUser user, SharePart removed,
+        IReadOnlyList<Profile> profiles, Action commit)
+    {
+        string root = Directory.CreateDirectory(paths.UserDirectory(user.Id)).FullName;
+        using var lease = GetLease(root);
+        var builder = new SourceBuilder(paths);
+        if (RecoverAll(paths, builder, root)) ClearErrorLog(ErrorLog(paths, user.Id));
+
+        var linked = profiles.Where(profile => profile.UserId == user.Id).ToArray();
+        if (linked.Any(builder.ProfileRunning)) throw new IOException(Tr("StopBeforeChangingShares"));
+        string shared = Path.Combine(root, "Data");
+        SharePart parts = removed != SharePart.None && linked.Length > 0 ? removed & ReadInitialized(shared) : SharePart.None;
+        if (parts != SharePart.None)
+        {
+            var groups = new ReleaseCatalog(paths.Catalog).All.ToDictionary(release => release.Tag, release => release.Group);
+            var source = new GameDataPaths(Game(shared), Home(shared));
+            foreach (var profile in linked)
+            {
+                foreach (string tag in paths.SavedTags(profile.Id).Append(profile.Tag).Distinct(StringComparer.Ordinal))
+                {
+                    if (!ReleaseCatalog.ValidTag(tag) || GroupFor(tag, groups) != user.Family) continue;
+                    var version = profile with { Tag = tag };
+                    var target = GameDataPaths.ForProfile(version, builder.GameDirectory(version),
+                        Path.Combine(builder.GameRuntime(version), "home"));
+                    ShareData.Transfer(source, target, parts);
+                }
+            }
+        }
+        commit();
+    }
+
+    private static string GroupFor(string tag, IReadOnlyDictionary<string, string> groups) =>
+        groups.GetValueOrDefault(tag) ?? new Release(tag, null, default, false).Group;
+
+    private static SharePart ReadInitialized(string shared)
+    {
+        string path = Path.Combine(shared, "initialized.json");
+        return File.Exists(path)
+            ? (AtomicJson.Read<Initialized>(path) ?? throw new IOException(Tr("ShareJournalUnreadable"))).Parts
+            : SharePart.None;
+    }
+
     internal static bool RecoverUser(HubPaths paths, Guid id)
     {
         if (!new HubStorage(paths).Users.Any(user => user.Id == id))
@@ -67,12 +109,43 @@ internal static class SharedSessions
         return pending;
     }
 
+    internal sealed class RecoveryException(Guid userId, Exception error) : IOException(error.Message, error)
+    {
+        internal Guid UserId { get; } = userId;
+    }
+
+    internal static bool PrepareForSync(HubPaths paths, SourceBuilder builder, IReadOnlyList<Profile> profiles,
+        IReadOnlyList<SharedUser> users, CancellationToken token)
+    {
+        if (profiles.Any(builder.GameRunning)) return false;
+        foreach (var user in users)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!UserPending(paths, user.Id)) continue;
+            string root = paths.UserDirectory(user.Id);
+            try
+            {
+                using var lease = TryOpenLease(root);
+                if (lease is null) return false;
+                if (RecoverAll(paths, builder, root)) ClearErrorLog(ErrorLog(paths, user.Id));
+            }
+            catch (Exception ex)
+            {
+                WriteErrorLog(ErrorLog(paths, user.Id), ex);
+                throw new RecoveryException(user.Id, ex);
+            }
+        }
+        if (profiles.Any(profile => ProfilePending(paths, profile.Id)))
+            throw new IOException(Tr("ShareJournalUnreadable"));
+        return true;
+    }
+
     internal static async Task<Process> LaunchAsync(HubPaths paths, Profile profile, SharedUser user, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         Guid id = Guid.NewGuid();
         string request = paths.ShareRequest(id);
-        AtomicJson.Write(Path.Combine(request, "request.json"), new LaunchRequest(profile.Id, profile.Tag, user.Id));
+        AtomicJson.Write(Path.Combine(request, "request.json"), new LaunchRequest(profile.Id, profile.Tag, user.Id, profile.Optimized));
         var start = new ProcessStartInfo(Environment.ProcessPath ?? throw new IOException(Tr("LauncherPathMissing")))
         {
             UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = paths.Root
@@ -120,9 +193,12 @@ internal static class SharedSessions
         {
             var request = AtomicJson.Read<LaunchRequest>(Path.Combine(requestDirectory, "request.json"))
                 ?? throw new IOException(Tr("ShareRequestUnreadable"));
+            // Hold the same lease as edits while reading the launch settings and writing saves.
+            userRoot = Directory.CreateDirectory(paths.UserDirectory(request.UserId)).FullName;
+            using var lease = GetLease(userRoot);
             var storage = new HubStorage(paths);
             var profile = storage.State.Profiles.SingleOrDefault(item => item.Id == request.ProfileId && item.Tag == request.Tag &&
-                item.UserId == request.UserId) ?? throw new IOException(Tr("ShareSettingsChanged"));
+                item.UserId == request.UserId && item.Optimized == request.Optimized) ?? throw new IOException(Tr("ShareSettingsChanged"));
             var user = storage.Users.SingleOrDefault(item => item.Id == request.UserId)
                 ?? throw new IOException(Tr("NoLinkedUser"));
             var catalog = new ReleaseCatalog(paths.Catalog);
@@ -134,8 +210,6 @@ internal static class SharedSessions
 
             var builder = new SourceBuilder(paths);
             var build = builder.FindBuild(profile) ?? throw new IOException(Tr("ProfileGameMissing"));
-            userRoot = Directory.CreateDirectory(paths.UserDirectory(user.Id)).FullName;
-            using var lease = GetLease(userRoot);
             RecoverAll(paths, builder, userRoot);
             string session = "Run-" + requestId.ToString("N");
             string active = Path.Combine(userRoot, session);
@@ -167,22 +241,26 @@ internal static class SharedSessions
         catch (Exception ex)
         {
             if (!started) TryRespond(response, new LaunchResult(0, ex.Message));
-            else if (userRoot is not null)
-            {
-                try { File.WriteAllText(Path.Combine(userRoot, "last-error.txt"), ex.ToString()); }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-            }
+            else if (userRoot is not null) WriteErrorLog(Path.Combine(userRoot, "last-error.txt"), ex);
         }
     }
 
     private static FileStream GetLease(string directory)
     {
-        try { return new FileStream(Path.Combine(directory, "session.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+        try { return OpenLease(directory); }
         catch (IOException ex)
         {
             throw new IOException(Tr("OtherSharedGameRunning"), ex);
         }
+    }
+
+    private static FileStream OpenLease(string directory) =>
+        new(Path.Combine(directory, "session.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+
+    private static FileStream? TryOpenLease(string directory)
+    {
+        try { return OpenLease(directory); }
+        catch (IOException ex) when ((ex.HResult & 0xffff) is 32 or 33) { return null; }
     }
 
     private static void TryRespond(string response, LaunchResult result)
@@ -249,7 +327,7 @@ internal static class SharedSessions
         ShareData.CopyTree(originalGame, Game(active));
         ShareData.CopyTree(originalHome, Home(active));
         string shared = Path.Combine(userRoot, "Data");
-        SharePart initialized = AtomicJson.Read<Initialized>(Path.Combine(shared, "initialized.json"))?.Parts ?? SharePart.None;
+        SharePart initialized = ReadInitialized(shared);
         SharePart overlay = initialized & journal.User.Shares;
         var working = GameDataPaths.ForProfile(journal.Profile, Game(active), Home(active));
         ShareData.Transfer(new(Game(shared), Home(shared)), working, overlay);
@@ -279,7 +357,7 @@ internal static class SharedSessions
             ShareData.Transfer(origin, next, parts);
             if (ShareData.IncludesSettings(parts) && origin.SettingsFile == "settings.bin")
                 ShareData.PreserveSettingsBackups(origin.Files, next.Files);
-            SharePart initialized = AtomicJson.Read<Initialized>(Path.Combine(shared, "initialized.json"))?.Parts ?? SharePart.None;
+            SharePart initialized = ReadInitialized(shared);
             AtomicJson.Write(Path.Combine(nextShared, "initialized.json"), new Initialized(initialized | parts));
             AtomicJson.Write(commit, true);
         }
@@ -350,6 +428,13 @@ internal static class SharedSessions
     private static void ClearErrorLog(string path)
     {
         try { File.Delete(path); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private static void WriteErrorLog(string path, Exception error)
+    {
+        try { File.WriteAllText(path, error.ToString()); }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
     }

@@ -36,6 +36,14 @@ public final class MainActivity extends Activity {
     private LinearLayout body;
     private LinearLayout buildStatus;
     private View syncStatus;
+    private TextView noticeLabel;
+    private String noticeMessage = "";
+    private final Runnable hideNotice = () -> {
+        noticeMessage = "";
+        if (noticeLabel != null) noticeLabel.setVisibility(View.GONE);
+    };
+    private Button profileSave;
+    private boolean profileVersionReady;
     private TextView buildTitle, buildDetail;
     private ProgressBar buildProgress;
     private Button buildIssue, dismissBuild;
@@ -44,7 +52,7 @@ public final class MainActivity extends Activity {
     private String screen = "메인";
     private byte[] pickedImage;
     private String health = "";
-    private boolean busy, editing;
+    private boolean busy, editing, needsGithubLogin;
     private boolean resumed, updatePending, updateNeedsPermission;
     private List<String> tags = new ArrayList<>();
     private final Map<String, String> families = new HashMap<>();
@@ -52,6 +60,7 @@ public final class MainActivity extends Activity {
     private final SharedPreferences.OnSharedPreferenceChangeListener buildChanged = (prefs, key) -> {
         if ("build-phase".equals(key) || "build-ended".equals(key) || "build-error".equals(key)) {
             refreshBuildStatus();
+            refreshProfileSave();
         }
         if ("build-ended".equals(key)) {
             if (screen.equals("설정") && !editing && buildStatus != null) render();
@@ -69,7 +78,7 @@ public final class MainActivity extends Activity {
         cloud = new Cloud(this);
         if (saved != null) screen = saved.getString("screen", "메인");
         games = new GameStorage(this, cloud);
-        github = new GitHubLogin(this, cloud, () -> { render(); synchronize(true); }, this::toast);
+        github = new GitHubLogin(this, cloud, () -> { needsGithubLogin = false; render(); synchronize(true); }, this::toast);
         String activeBuild = cloud.prefs.getString("build-job", "");
         if (!activeBuild.isEmpty() && !cloud.prefs.getBoolean("build-ended", false) && !AndroidBuild.listening(activeBuild))
             cloud.prefs.edit().putBoolean("build-ended", true).putString("build-error", getString(R.string.build_interrupted)).apply();
@@ -147,18 +156,20 @@ public final class MainActivity extends Activity {
 
     private void render() {
         if (isDestroyed()) return;
+        profileSave = null;
         LinearLayout shell = column();
         shell.setBackgroundColor(BG);
         configureInsets(shell);
+        FrameLayout frame = new FrameLayout(this);
         LinearLayout.LayoutParams area = new LinearLayout.LayoutParams(-1, 0, 1);
+        shell.addView(frame, area);
+        ScrollView scroller = null;
         if (screen.equals("메인")) {
-            FrameLayout frame = new FrameLayout(this);
-            shell.addView(frame, area);
             home(frame);
         } else {
-            ScrollView scroller = new ScrollView(this);
+            scroller = new ScrollView(this);
             scroller.setFillViewport(true);
-            shell.addView(scroller, area);
+            frame.addView(scroller, new FrameLayout.LayoutParams(-1, -1));
             body = column();
             body.setPadding(dp(18), dp(17), dp(18), dp(18));
             scroller.addView(body);
@@ -168,7 +179,7 @@ public final class MainActivity extends Activity {
                 default: profiles(); break;
             }
         }
-        addStatusPanels(shell);
+        addStatusPanels(frame, scroller);
         LinearLayout nav = row();
         nav.setBackgroundColor(RAIL);
         nav.setPadding(dp(8), dp(6), dp(8), dp(7));
@@ -209,11 +220,35 @@ public final class MainActivity extends Activity {
         view.setFitsSystemWindows(true);
     }
 
-    private void addStatusPanels(LinearLayout shell) {
+    private void addStatusPanels(FrameLayout frame, ScrollView scroller) {
+        LinearLayout stack = column();
+        int width = Math.min(360, getResources().getConfiguration().screenWidthDp - 24);
+        var stackPlace = new FrameLayout.LayoutParams(dp(width), -2, Gravity.BOTTOM | Gravity.RIGHT);
+        stackPlace.setMargins(dp(12), 0, dp(12), dp(8));
+        frame.addView(stack, stackPlace);
+        if (scroller != null) {
+            scroller.setClipToPadding(false);
+            stack.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+                int bottom = b - t;
+                bottom = bottom == 0 ? 0 : bottom + stackPlace.bottomMargin;
+                if (scroller.getPaddingBottom() != bottom) scroller.setPadding(0, 0, 0, bottom);
+            });
+        }
+        noticeLabel = label(noticeMessage, 13, TEXT, false);
+        noticeLabel.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        noticeLabel.setPadding(dp(13), dp(10), dp(13), dp(10));
+        noticeLabel.setBackground(background(PANEL, dp(11), LINE));
+        noticeLabel.setMaxLines(5);
+        noticeLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        var noticePlace = new LinearLayout.LayoutParams(-1, -2);
+        noticePlace.bottomMargin = dp(6);
+        stack.addView(noticeLabel, noticePlace);
+        noticeLabel.setVisibility(noticeMessage.isEmpty() ? View.GONE : View.VISIBLE);
+
         syncStatus = loading(getString(R.string.sync_loading), 1);
         LinearLayout.LayoutParams syncPlace = new LinearLayout.LayoutParams(-1, -2);
-        syncPlace.setMargins(dp(12), 0, dp(12), dp(6));
-        shell.addView(syncStatus, syncPlace);
+        syncPlace.bottomMargin = dp(6);
+        stack.addView(syncStatus, syncPlace);
         syncStatus.setVisibility(busy ? View.VISIBLE : View.GONE);
 
         buildStatus = column();
@@ -251,9 +286,7 @@ public final class MainActivity extends Activity {
         track.topMargin = dp(7);
         track.rightMargin = dp(5);
         buildStatus.addView(buildProgress, track);
-        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
-        place.setMargins(dp(12), 0, dp(12), dp(6));
-        shell.addView(buildStatus, place);
+        stack.addView(buildStatus, new LinearLayout.LayoutParams(-1, -2));
         refreshBuildStatus();
     }
 
@@ -330,7 +363,6 @@ public final class MainActivity extends Activity {
         playPlace.topMargin = dp(6);
         center.addView(play, playPlace);
         play.setEnabled(last != null);
-        if (!health.isEmpty()) addText(account, health, 12, TEXT);
     }
 
     private void profiles() {
@@ -449,8 +481,14 @@ public final class MainActivity extends Activity {
         else {
             String identity = cloud.prefs.getString("user", "") + "  ·  " + cloud.prefs.getString("repo", "");
             setting(settings, getString(R.string.account), identity,
-                makeButton(getString(R.string.logout), false, () -> { cloud.logout(); health = ""; render(); }));
-            Button sync = makeButton(getString(R.string.sync_now), false, () -> synchronize(true));
+                makeButton(getString(R.string.logout), false, () -> {
+                    cloud.logout();
+                    needsGithubLogin = false;
+                    health = "";
+                    render();
+                }));
+            Button sync = needsGithubLogin ? makeButton(getString(R.string.login), false, this::login)
+                : makeButton(getString(R.string.sync_now), false, () -> synchronize(true));
             sync.setEnabled(!busy);
             setting(settings, getString(R.string.sync_title), health, sync);
         }
@@ -670,7 +708,35 @@ public final class MainActivity extends Activity {
         String priorTag = prior == null ? "" : prior.optString("Tag");
         List<JSONObject> choices = new ArrayList<>();
         String[] version = {priorTag};
+        boolean[] optimizeProfile = {prior == null || prior.optBoolean("Optimized")};
+        addText(editor, getString(R.string.game_edition), 14, TEXT);
+        LinearLayout editions = row();
+        editor.addView(editions);
+        Button vanilla = makeButton(getString(R.string.vanilla_edition), false, () -> {});
+        Button modified = makeButton(getString(R.string.launcher_edition), false, () -> {});
+        LinearLayout.LayoutParams firstEdition = new LinearLayout.LayoutParams(0, dp(42), 1);
+        firstEdition.setMarginEnd(dp(8));
+        editions.addView(vanilla, firstEdition);
+        editions.addView(modified, new LinearLayout.LayoutParams(0, dp(42), 1));
+        TextView optimizationDetail = label("", 12, MUTED, false);
+        optimizationDetail.setPadding(0, dp(5), 0, 0);
+        editor.addView(optimizationDetail);
+        Runnable refreshOptimization = () -> {
+            boolean supported = GameStorage.supportsOptimization(version[0]);
+            modified.setEnabled(supported);
+            boolean useModified = supported && optimizeProfile[0];
+            vanilla.setSelected(!useModified);
+            modified.setSelected(useModified);
+            styleButton(vanilla, useModified ? PANEL : RAISED, useModified ? TEXT : GOLD, useModified ? LINE : GOLD, 8);
+            styleButton(modified, useModified ? RAISED : PANEL, useModified ? GOLD : TEXT, useModified ? GOLD : LINE, 8);
+            optimizationDetail.setText(supported ? R.string.performance_detail : R.string.performance_unavailable);
+        };
+        vanilla.setOnClickListener(view -> { optimizeProfile[0] = false; refreshOptimization.run(); });
+        modified.setOnClickListener(view -> { optimizeProfile[0] = true; refreshOptimization.run(); });
+        refreshOptimization.run();
         Button save = makeButton(getString(prior == null ? R.string.create : R.string.save), true, () -> {
+            if (busy) { toast(getString(R.string.sync_busy)); return; }
+            if (AndroidBuild.running()) { toast(getString(R.string.build_busy)); return; }
             String title = name.getText().toString().trim();
             if (title.isEmpty() || version[0].isEmpty()) { toast(getString(R.string.profile_required)); return; }
             try {
@@ -679,6 +745,7 @@ public final class MainActivity extends Activity {
                 JSONObject user = selected >= 0 && selected < choices.size() ? choices.get(selected) : null;
                 JSONObject item = new JSONObject().put("Id", id).put("Name", title)
                     .put("Description", note.getText().toString().trim()).put("Tag", version[0])
+                    .put("Optimized", GameStorage.supportsOptimization(version[0]) && optimizeProfile[0])
                     .put("ImageFile", JSONObject.NULL).put("UserId", user == null ? JSONObject.NULL : user.getString("Id"));
                 File folder = new File(cloud.workspace, "profiles/" + id.replace("-", ""));
                 if (pickedImage != null) Cloud.write(new File(folder, "image"), pickedImage);
@@ -686,14 +753,18 @@ public final class MainActivity extends Activity {
                 finishEdit();
             } catch (Exception ex) { toast(LauncherMessage.display(this, ex)); }
         });
+        profileSave = save;
+        profileVersionReady = false;
+        refreshProfileSave();
         formActions(editor, save, prior == null ? null :
-            () -> confirmDelete(R.string.delete_profile, () -> remove("profiles", prior, "profile.json")));
+            () -> confirmDelete(R.string.delete_profile, R.string.delete_sync, () -> removeProfile(prior)));
 
         class VersionForm {
             void load() {
                 versionsBox.removeAllViews();
                 versionsBox.addView(loading(getString(R.string.releases_loading), 3));
-                save.setEnabled(false);
+                profileVersionReady = false;
+                refreshProfileSave();
                 owner.setEnabled(false);
                 fetchVersions(error -> {
                     if (!editor.isAttachedToWindow() || !editing || !versionsBox.isAttachedToWindow()) return;
@@ -732,6 +803,7 @@ public final class MainActivity extends Activity {
                     release.setAdapter(adapter(editions));
                     int selected = Math.max(0, editions.indexOf(version[0]));
                     version[0] = editions.get(selected);
+                    refreshOptimization.run();
                     release.setSelection(selected);
                     selectUsers(owner, choices, family, prior == null ? "" : prior.optString("UserId"));
                     owner.setEnabled(true);
@@ -750,11 +822,13 @@ public final class MainActivity extends Activity {
                     public void onNothingSelected(AdapterView<?> parent) {}
                     public void onItemSelected(AdapterView<?> parent, View child, int position, long key) {
                         version[0] = (String)parent.getItemAtPosition(position);
+                        refreshOptimization.run();
                     }
                 });
                 choose.accept(current);
                 familiesView.post(() -> familiesView.scrollTo(buttons.get(current).getLeft(), 0));
-                save.setEnabled(true);
+                profileVersionReady = true;
+                refreshProfileSave();
             }
         }
         VersionForm versions = new VersionForm();
@@ -875,12 +949,15 @@ public final class MainActivity extends Activity {
                 String id = prior == null ? UUID.randomUUID().toString() : prior.getString("Id");
                 String selected = family == null ? prior.getString("Family") : familyIds.get(family.getSelectedItemPosition());
                 JSONObject user = new JSONObject().put("Id", id).put("Name", title).put("Family", selected).put("Shares", shares[0]);
-                Cloud.write(new File(cloud.workspace, "users/" + id.replace("-", "") + "/user.json"), Cloud.utf(user.toString()));
-                finishEdit();
+                Map<String, String> versions = new HashMap<>(families);
+                changeUser(name, () -> games.saveUser(user, prior != null, versions));
             } catch (Exception ex) { toast(LauncherMessage.display(this, ex)); }
         });
         formActions(body, save, prior == null ? null :
-            () -> confirmDelete(R.string.delete_user, () -> remove("users", prior, "user.json")));
+            () -> confirmDelete(R.string.delete_user, R.string.delete_user_copy, () -> {
+                Map<String, String> versions = new HashMap<>(families);
+                changeUser(name, () -> games.deleteUser(prior, versions));
+            }));
     }
 
     private Switch shareSwitch(String name) {
@@ -894,6 +971,7 @@ public final class MainActivity extends Activity {
 
     private void beginEditor(int title) {
         editing = true;
+        profileSave = null;
         body.removeAllViews();
         heading(getString(title));
         if (body.getParent() instanceof ScrollView) ((ScrollView)body.getParent()).scrollTo(0, 0);
@@ -931,22 +1009,37 @@ public final class MainActivity extends Activity {
         return place;
     }
 
-    private void confirmDelete(int title, Runnable action) {
-        new AlertDialog.Builder(this).setTitle(title).setMessage(getString(R.string.delete_sync))
+    private void confirmDelete(int title, int message, Runnable action) {
+        new AlertDialog.Builder(this).setTitle(title).setMessage(message)
             .setNegativeButton(getString(R.string.cancel), null).setPositiveButton(getString(R.string.delete), (d, w) -> action.run()).show();
     }
 
-    private void remove(String group, JSONObject item, String record) {
+    private void removeProfile(JSONObject profile) {
+        if (busy) { toast(getString(R.string.sync_busy)); return; }
         try {
-            String id = GameStorage.id(item);
-            Files.deleteIfExists(new File(cloud.workspace, group + "/" + id + "/" + record).toPath());
-            if (group.equals("users")) for (JSONObject profile : entries("profiles", "profile.json")) {
-                if (!item.optString("Id").equals(profile.optString("UserId"))) continue;
-                profile.put("UserId", JSONObject.NULL);
-                Cloud.write(new File(cloud.workspace, "profiles/" + GameStorage.id(profile) + "/profile.json"), Cloud.utf(profile.toString()));
-            }
+            String id = GameStorage.id(profile);
+            Files.deleteIfExists(new File(cloud.workspace, "profiles/" + id + "/profile.json").toPath());
             finishEdit();
         } catch (Exception ex) { toast(LauncherMessage.display(this, ex)); }
+    }
+
+    private void changeUser(View editor, Task change) {
+        if (busy) { toast(getString(R.string.sync_busy)); return; }
+        busy = true;
+        refreshProfileSave();
+        jobs.execute(() -> {
+            Exception failure = null;
+            try { change.run(); }
+            catch (Exception ex) { failure = ex; }
+            Exception error = failure;
+            runOnUiThread(() -> {
+                busy = false;
+                if (isDestroyed()) return;
+                refreshProfileSave();
+                if (error != null) toast(LauncherMessage.display(this, error));
+                else if (!editing || editor.isAttachedToWindow()) finishEdit();
+            });
+        });
     }
 
     private void finishEdit() { editing = false; render(); synchronize(false); offerLauncherUpdate(); }
@@ -971,22 +1064,31 @@ public final class MainActivity extends Activity {
         if (busy || editing) return;
         if (cloud.prefs.getString("repo", "").isEmpty() && cloud.prefs.getString("session-id", "").isEmpty()) return;
         busy = true;
+        refreshProfileSave();
         if (syncStatus != null) syncStatus.setVisibility(View.VISIBLE);
         jobs.execute(() -> {
             String status;
+            boolean rejected = false, synchronizedCloud = false;
             try {
                 games.collect();
                 int conflicts = cloud.sync();
+                synchronizedCloud = true;
                 if (cloud.prefs.getString("repo", "").isEmpty()) status = "";
                 else status = conflicts == 0 ? getString(R.string.sync_done) : getString(R.string.sync_conflicts, conflicts);
-            } catch (Exception ex) { status = getString(R.string.sync_pending, LauncherMessage.display(this, ex)); }
+            } catch (Exception ex) {
+                rejected = LauncherMessage.is(ex, R.string.github_reauth);
+                status = getString(R.string.sync_pending, LauncherMessage.display(this, ex));
+            }
             String result = status;
+            boolean reconnect = rejected, completed = synchronizedCloud;
             runOnUiThread(() -> {
                 busy = false;
+                refreshProfileSave();
                 health = result;
+                if (reconnect || completed) needsGithubLogin = reconnect && !cloud.prefs.getString("repo", "").isEmpty();
                 if (!editing) render();
                 else if (syncStatus != null) syncStatus.setVisibility(View.GONE);
-                if (manual) toast(result);
+                if (manual || !completed) toast(result);
                 resumeBuiltGame();
                 offerLauncherUpdate();
             });
@@ -995,9 +1097,10 @@ public final class MainActivity extends Activity {
 
     private void play(JSONObject profile) {
         if (busy) { toast(getString(R.string.sync_busy)); return; }
+        if (AndroidBuild.running()) { toast(getString(R.string.build_busy)); return; }
         try {
-            String id = GameStorage.id(profile), tag = profile.getString("Tag");
-            String app = GameStorage.packageName(id, tag);
+            String id = GameStorage.id(profile);
+            String app = GameStorage.packageName(profile);
             ComponentName activity = new ComponentName(app, GAME_ACTIVITY);
             try { getPackageManager().getActivityInfo(activity, 0); }
             catch (PackageManager.NameNotFoundException missing) { buildOrInstall(profile, app); return; }
@@ -1041,14 +1144,14 @@ public final class MainActivity extends Activity {
     private void startBuild(JSONObject profile) {
         String nonce = UUID.randomUUID().toString().replace("-", "");
         try {
-            String id = GameStorage.id(profile), tag = profile.getString("Tag");
-            String app = GameStorage.packageName(id, tag);
+            String tag = profile.getString("Tag");
+            String app = GameStorage.packageName(profile);
             Signature cert = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES)
                 .signingInfo.getApkContentsSigners()[0];
             cloud.prefs.edit().putString("build-job", nonce).putString("build-package", app)
                 .putString("build-tag", tag).putString("build-phase", AndroidBuild.Stage.TOOLS.name())
                 .putBoolean("build-ended", false).remove("build-error").commit();
-            AndroidBuild.start(this, nonce, tag, app, Cloud.hash(cert.toByteArray()));
+            AndroidBuild.start(this, nonce, tag, app, Cloud.hash(cert.toByteArray()), profile.optBoolean("Optimized"));
             refreshBuildStatus();
         } catch (Exception ex) {
             cloud.prefs.edit().putBoolean("build-ended", true).putString("build-error", LauncherMessage.display(this, ex)).apply();
@@ -1140,7 +1243,21 @@ public final class MainActivity extends Activity {
         });
     }
     private void browser(String url) { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
-    private void toast(String message) { Toast.makeText(this, String.valueOf(message), Toast.LENGTH_LONG).show(); }
+    private void refreshProfileSave() {
+        if (profileSave != null) profileSave.setEnabled(profileVersionReady && !busy && !AndroidBuild.running());
+    }
+
+    private void toast(String message) {
+        if (message == null || message.trim().isEmpty() || isDestroyed()) return;
+        noticeMessage = message;
+        if (noticeLabel != null) {
+            noticeLabel.setText(message);
+            noticeLabel.setVisibility(View.VISIBLE);
+        }
+        View root = getWindow().getDecorView();
+        root.removeCallbacks(hideNotice);
+        root.postDelayed(hideNotice, 6000);
+    }
     private int dp(float size) { return Math.round(size * getResources().getDisplayMetrics().density); }
     private LinearLayout column() { LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL); return panel; }
     private LinearLayout row() {

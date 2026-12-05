@@ -15,13 +15,13 @@ import org.json.JSONObject;
 final class RuntimeTools {
     static File cache(Context context) { return new File(context.getCacheDir(), "source-builder"); }
 
-    static ProcessBuilder command(Context context, String tag, String name, String certificate, File result) throws Exception {
+    static ProcessBuilder command(Context context, String tag, String name, String certificate, File result, boolean optimized) throws Exception {
         File base = cache(context);
         Files.createDirectories(base.toPath());
         File tools = prepare(context, base);
         File scripts = new File(base, "scripts");
         Files.createDirectories(scripts.toPath());
-        for (String asset : new String[]{"on-device-build.py", "LauncherSaveProvider.java"}) {
+        for (String asset : new String[]{"on-device-build.py", "LauncherSaveProvider.java", "performance.json", "LauncherMenu.java", "LauncherMods.java"}) {
             try (InputStream stream = context.getAssets().open(asset)) {
                 Files.copy(stream, new File(scripts, asset).toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
@@ -35,7 +35,7 @@ final class RuntimeTools {
         String bin = new File(tools, "bin").getPath();
         String certs = new File(tools, "etc/tls/cert.pem").getPath();
         ProcessBuilder build = new ProcessBuilder(new File(tools, "bin/python3.14").getPath(),
-            new File(scripts, "on-device-build.py").getPath(), tag, name, certificate, result.getPath());
+            new File(scripts, "on-device-build.py").getPath(), tag, name, certificate, result.getPath(), Boolean.toString(optimized));
         build.directory(home).redirectErrorStream(true);
         Map<String, String> env = build.environment();
         env.put("HOME", home.getPath());

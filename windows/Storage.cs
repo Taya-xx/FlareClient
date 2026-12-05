@@ -95,7 +95,8 @@ public sealed class ReleaseCatalog
     }
 }
 
-public sealed record Profile(Guid Id, string Name, string Description, string Tag, string? ImageFile, Guid? UserId = null);
+public sealed record Profile(Guid Id, string Name, string Description, string Tag, string? ImageFile, Guid? UserId = null,
+    bool Optimized = false);
 
 public sealed record HubState(List<Profile> Profiles, Guid? LastPlayed, bool AnimatedMenu, List<SharedUser>? Users = null)
 {
@@ -114,9 +115,23 @@ public sealed class HubPaths(string root)
     public string Gradle => Path.Combine(Data, "Gradle");
     public string ProfileDirectory(Guid id) => Path.Combine(Data, "Profiles", id.ToString("N"));
     public string ProfileVersion(Guid id, string tag) => Path.Combine(ProfileDirectory(id), "Versions", TagKey(tag));
+    internal IEnumerable<string> SavedTags(Guid id)
+    {
+        string versions = Path.Combine(ProfileDirectory(id), "Versions");
+        if (!Directory.Exists(versions)) yield break;
+        foreach (string folder in Directory.EnumerateDirectories(versions))
+        {
+            if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0) continue;
+            string key = Path.GetFileName(folder);
+            if (key.Length < 12) continue;
+            string tag = key[..^11];
+            if (ReleaseCatalog.ValidTag(tag) && TagKey(tag) == key) yield return tag;
+        }
+    }
     public string UserDirectory(Guid id) => Path.Combine(Data, "Users", id.ToString("N"));
     public string ShareRequest(Guid id) => Path.Combine(Data, "Sharing", id.ToString("N"));
-    public string BuildDirectory(Profile profile) => Path.Combine(ProfileVersion(profile.Id, profile.Tag), "Build");
+    public string BuildDirectory(Profile profile) =>
+        Path.Combine(ProfileVersion(profile.Id, profile.Tag), profile.Optimized ? "Build-Optimized" : "Build");
     public string BuildLog(string tag) => Path.Combine(Logs, $"{TagKey(tag)}.log");
     public string Image(Profile profile) => Path.Combine(ProfileDirectory(profile.Id), profile.ImageFile!);
     public Mutex CreateMutex() => new(false, $@"Local\MindustryHub-{Hash(Root.ToUpperInvariant())}");
@@ -164,13 +179,19 @@ public sealed class HubStorage(HubPaths paths)
             throw new IOException(Tr("DuplicateUserName"));
         var users = Users.ToList();
         int index = users.FindIndex(item => item.Id == user.Id);
-        if (index < 0) users.Add(user);
-        else
+        if (index < 0)
         {
-            if (users[index].Family != user.Family) throw new IOException(Tr("UserFamilyFixed"));
-            users[index] = user;
+            users.Add(user);
+            Save(State with { Users = users });
+            return;
         }
-        Save(State with { Users = users });
+        var prior = users[index];
+        if (prior.Family != user.Family) throw new IOException(Tr("UserFamilyFixed"));
+        users[index] = user;
+        var next = State with { Users = users };
+        SharePart removed = prior.Shares & ~user.Shares;
+        if (removed == SharePart.None) Save(next);
+        else SharedSessions.DetachShares(paths, prior, removed, State.Profiles, () => Save(next));
     }
 
     internal SharedUser CopyUser(Guid id)
@@ -205,24 +226,16 @@ public sealed class HubStorage(HubPaths paths)
 
     public void DeleteUser(Guid id)
     {
+        var user = Users.SingleOrDefault(item => item.Id == id);
+        if (user is null) return;
+        var next = State with
+        {
+            Users = Users.Where(item => item.Id != id).ToList(),
+            Profiles = State.Profiles.Select(profile => profile.UserId == id ? profile with { UserId = null } : profile).ToList()
+        };
+        SharedSessions.DetachShares(paths, user, user.Shares, State.Profiles, () => Save(next));
         string directory = paths.UserDirectory(id);
-        string retired = directory + ".removed-" + Guid.NewGuid().ToString("N");
-        bool moved = Directory.Exists(directory);
-        if (moved) Directory.Move(directory, retired);
-        try
-        {
-            Save(State with
-            {
-                Users = Users.Where(user => user.Id != id).ToList(),
-                Profiles = State.Profiles.Select(profile => profile.UserId == id ? profile with { UserId = null } : profile).ToList()
-            });
-        }
-        catch
-        {
-            if (moved) Directory.Move(retired, directory);
-            throw;
-        }
-        if (moved) Directory.Delete(retired, true);
+        if (Directory.Exists(directory)) Directory.Delete(directory, true);
     }
 
     public void SetLast(Guid id) => Save(State with { LastPlayed = id });

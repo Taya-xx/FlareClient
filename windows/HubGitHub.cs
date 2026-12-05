@@ -19,6 +19,7 @@ internal sealed partial class HubWindow
     private readonly DispatcherTimer syncTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private bool loginInProgress;
     private bool adoptingCloud;
+    private bool showDeferredSyncResult;
 
     private void WireGitHub()
     {
@@ -50,6 +51,7 @@ internal sealed partial class HubWindow
         {
             var login = ButtonWithIcon("user", Tr("GitHubLogin"), Panel, Ink, 8);
             login.Height = 40;
+            GuardOperation(login);
             login.Click += async (_, _) => await LoginGitHubAsync();
             login.HorizontalAlignment = HorizontalAlignment.Left;
             login.VerticalAlignment = VerticalAlignment.Top;
@@ -198,6 +200,7 @@ internal sealed partial class HubWindow
         {
             github.LogOut();
             githubSession = null;
+            showDeferredSyncResult = false;
             syncTimer.Stop();
             Navigate(currentPage);
         }
@@ -207,9 +210,12 @@ internal sealed partial class HubWindow
     private async Task SyncGitHubAsync(bool showResult)
     {
         if (githubSession is not { } session || localOperation || currentBuild is not null) return;
-        if (storage.State.Profiles.Any(builder.ProfileRunning) || storage.Users.Any(user => SharedSessions.UserPending(paths, user.Id)))
+        syncTimer.Stop();
+        bool showCompletion = showResult || showDeferredSyncResult;
+        showDeferredSyncResult = false;
+        if (storage.State.Profiles.Any(builder.GameRunning))
         {
-            if (showResult) Notice(Tr("FinishBeforeSync"));
+            WaitForSave();
             return;
         }
         bool updated = false;
@@ -217,9 +223,12 @@ internal sealed partial class HubWindow
         syncLoadingBox.Visibility = Visibility.Visible;
         try
         {
-            var conflicts = await RunLocalTaskAsync(async () =>
+            var conflicts = await RunLocalTaskAsync<int?>(async () =>
             {
                 var token = lifetime.Token;
+                bool ready = await Task.Run(() =>
+                    SharedSessions.PrepareForSync(paths, builder, storage.State.Profiles, storage.Users, token), token);
+                if (!ready) return null;
                 string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(session.Repository.ToLowerInvariant())));
                 string index = Path.Combine(paths.Data, "GitHub", key + ".json");
                 await GitHubConnection.CheckRepositoryAsync(session, token);
@@ -245,12 +254,29 @@ internal sealed partial class HubWindow
                 }
                 throw new IOException(Tr("RemoteChanged"));
             });
-            if (updated) Navigate(currentPage);
-            if (showResult || conflicts > 0)
+            if (conflicts is null)
+            {
+                if (!closeRequested) WaitForSave();
+                return;
+            }
+            if (updated) RefreshPage(currentPage);
+            if (showCompletion || conflicts > 0)
                 Notice(conflicts == 0 ? Tr("SyncComplete") : Tr("SyncConflicts", conflicts));
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (SharedSessions.RecoveryException ex)
+        {
+            string log = SharedSessions.ErrorLog(paths, ex.UserId);
+            Notice(Tr("SyncFailed", ex.Message), File.Exists(log) ? ActionButton(Tr("ShareLog"), () => RunShell(() => log)) : null);
+        }
         catch (Exception ex) { Notice(Tr("SyncFailed", ex.Message)); }
         finally { syncLoadingBox.Visibility = Visibility.Collapsed; }
+
+        void WaitForSave()
+        {
+            showDeferredSyncResult = showCompletion;
+            syncTimer.Start();
+            if (showResult) Notice(Tr("FinishBeforeSync"));
+        }
     }
 }

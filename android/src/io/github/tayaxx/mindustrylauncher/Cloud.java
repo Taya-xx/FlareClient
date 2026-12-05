@@ -62,7 +62,7 @@ final class Cloud {
         return data;
     }
 
-    String waitToken(String client, JSONObject device) throws Exception {
+    String waitCredential(String client, JSONObject device) throws Exception {
         int interval = Math.max(5, device.optInt("interval", 5));
         long until = device.getLong("expires_at");
         while (System.currentTimeMillis() < until) {
@@ -74,7 +74,7 @@ final class Cloud {
                     "application/x-www-form-urlencoded", utf("client_id=" + encode(client) + "&device_code=" +
                         encode(device.getString("device_code")) + "&grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Adevice_code")).json();
             } catch (IOException temporary) { continue; }
-            if (data.has("access_token")) return data.getString("access_token");
+            if (data.has("access_token")) return encodeCredential(data, client);
             String error = data.optString("error");
             if (error.equals("slow_down")) interval += 5;
             else if (error.equals("access_denied")) throw new LauncherMessage(R.string.oauth_denied);
@@ -107,11 +107,70 @@ final class Cloud {
         }
     }
 
-    void connect(String token, JSONObject user, String repo) throws Exception {
-        verifyRepository(repo, token);
-        SharedPreferences.Editor editor = prefs.edit();
-        putSecret(editor, "token", token).putString("user", user.getString("login")).putString("avatar", user.getString("avatar_url"))
-            .putString("repo", repo).apply();
+    void connect(String credential, JSONObject user, String repo) throws Exception {
+        verifyRepository(repo, accessToken(credential));
+        synchronized (prefs) {
+            boolean saved = putSecret(prefs.edit(), "token", credential)
+                .putString("user", user.getString("login")).putString("avatar", user.getString("avatar_url"))
+                .putString("repo", repo).commit();
+            if (!saved) throw new LauncherMessage(R.string.github_credential_save_failed);
+        }
+    }
+
+    private static String encodeCredential(JSONObject response, String client) throws Exception {
+        JSONObject stored = new JSONObject().put("access_token", response.getString("access_token")).put("client_id", client);
+        long lifetime = response.optLong("expires_in");
+        if (lifetime > 0 && lifetime <= Integer.MAX_VALUE)
+            stored.put("expires_at", System.currentTimeMillis() + lifetime * 1000L);
+        String refresh = response.optString("refresh_token");
+        if (!refresh.isEmpty()) stored.put("refresh_token", refresh);
+        return stored.toString();
+    }
+
+    static String accessToken(String credential) throws Exception {
+        return credential.startsWith("{") ? new JSONObject(credential).getString("access_token") : credential;
+    }
+
+    private static final Object TOKEN_REFRESH = new Object();
+
+    private String token() throws Exception {
+        synchronized (TOKEN_REFRESH) {
+            String snapshot, stored;
+            synchronized (prefs) {
+                snapshot = prefs.getString("token", "");
+                stored = secret("token");
+            }
+            if (!stored.startsWith("{")) return stored;
+            JSONObject entry = new JSONObject(stored);
+            String access = entry.getString("access_token");
+            String refresh = entry.optString("refresh_token");
+            long expiry = entry.optLong("expires_at");
+            long now = System.currentTimeMillis();
+            if (expiry == 0 || expiry > now + 60000L) return access;
+            if (refresh.isEmpty()) {
+                if (expiry > now) return access;
+                throw new LauncherMessage(R.string.github_reauth);
+            }
+
+            String client = entry.getString("client_id");
+            Reply reply = request("https://github.com/login/oauth/access_token", "POST", null, "application/json",
+                "application/x-www-form-urlencoded", utf("client_id=" + encode(client) +
+                    "&grant_type=refresh_token&refresh_token=" + encode(refresh)));
+            if (reply.status == 401) reply.check();
+            JSONObject result = reply.json();
+            String error = result.optString("error");
+            if (error.equals("bad_refresh_token") || error.equals("expired_token") || error.equals("invalid_grant"))
+                throw new LauncherMessage(R.string.github_reauth);
+            reply.check();
+            if (!result.has("access_token")) throw new LauncherMessage(R.string.oauth_failed, error);
+            String next = encodeCredential(result, client);
+            synchronized (prefs) {
+                if (!snapshot.equals(prefs.getString("token", ""))) throw new LauncherMessage(R.string.github_reauth);
+                if (!putSecret(prefs.edit(), "token", next).commit())
+                    throw new LauncherMessage(R.string.github_credential_save_failed);
+            }
+            return accessToken(next);
+        }
     }
 
     SharedPreferences.Editor putSecret(SharedPreferences.Editor editor, String name, String value) throws Exception {
@@ -119,8 +178,6 @@ final class Cloud {
         cipher.init(Cipher.ENCRYPT_MODE, tokenKey());
         return editor.putString(name, b64(cipher.doFinal(utf(value)))).putString(name + "-iv", b64(cipher.getIV()));
     }
-
-    String token() throws Exception { return secret("token"); }
 
     String secret(String name) throws Exception {
         String sealed = prefs.getString(name, "");
@@ -131,7 +188,9 @@ final class Cloud {
     }
 
     void logout() {
-        prefs.edit().remove("token").remove("token-iv").remove("user").remove("avatar").remove("repo").apply();
+        synchronized (prefs) {
+            prefs.edit().remove("token").remove("token-iv").remove("user").remove("avatar").remove("repo").apply();
+        }
     }
 
     private static synchronized SecretKey tokenKey() throws Exception {
@@ -146,8 +205,10 @@ final class Cloud {
     }
 
     int sync() throws Exception {
-        String repo = prefs.getString("repo", ""), token = token();
-        if (repo.isEmpty() || token.isEmpty()) return 0;
+        String repo = prefs.getString("repo", "");
+        if (repo.isEmpty()) return 0;
+        String token = token();
+        if (token.isEmpty() || !repo.equals(prefs.getString("repo", ""))) throw new LauncherMessage(R.string.github_reauth);
         verifyRepository(repo, token);
         File index = new File(context.getFilesDir(), "cloud-" + hash(utf(repo.toLowerCase(Locale.ROOT))) + ".json");
         JSONObject prior = index.isFile() ? new JSONObject(text(Files.readAllBytes(index.toPath()))) : new JSONObject();

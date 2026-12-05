@@ -56,13 +56,13 @@ internal static class HubText
     internal static string Tr(string key)
     {
         var message = Messages[key];
-        return Current.Code switch { "ko" => message.Korean, "zh-CN" => message.Chinese, _ => message.English };
+        return (Current.Code switch { "ko" => message.Korean, "zh-CN" => message.Chinese, _ => message.English }) ?? message.Korean;
     }
 
     internal static string Tr(string key, params object[] arguments) =>
         string.Format(CultureInfo.GetCultureInfo(Current.Code), Tr(key), arguments);
 
-    private static readonly Dictionary<string, (string Korean, string English, string Chinese)> Messages = new()
+    private static readonly Dictionary<string, (string Korean, string? English, string? Chinese)> Messages = new()
     {
         ["Home"] = ("메인", "Home", "首页"),
         ["Profiles"] = ("프로필", "Profiles", "启动配置"),
@@ -84,6 +84,12 @@ internal static class HubText
         ["NameRequired"] = ("이름 *", "Name *", "名称 *"),
         ["UserOptional"] = ("사용자 (선택)", "User (optional)", "用户（可选）"),
         ["DescriptionOptional"] = ("설명 (선택)", "Description (optional)", "说明（可选）"),
+        ["GameEdition"] = ("게임 유형", "Game edition", "游戏版本类型"),
+        ["VanillaEdition"] = ("바닐라", "Vanilla", "原版"),
+        ["LauncherEdition"] = ("런처수정", "Launcher-modified", "启动器修改版"),
+        ["PerformanceDetail"] = ("런처수정에는 인게임 메뉴 변경과 최적화가 포함됩니다.", "The launcher-modified edition adds a custom in-game menu and performance improvements.", "启动器修改版包含自定义游戏主菜单和性能优化。"),
+        ["PerformanceUnavailable"] = ("런처수정은 현재 v160.8에서 사용할 수 있습니다.", "The launcher-modified edition is currently available for v160.8.", "目前只有 v160.8 支持启动器修改版。"),
+        ["PerformanceSourceMismatch"] = ("최적화를 적용할 소스가 예상과 다릅니다. {0}", "The source for this optimization does not match the expected version. {0}", "无法应用性能优化，源代码与预期版本不一致。{0}"),
         ["VersionRequired"] = ("버전 *", "Version *", "版本 *"),
         ["ChooseRelease"] = ("릴리스 선택", "Choose a release", "选择发布版本"),
         ["VersionList"] = ("버전 목록", "Version list", "版本列表"),
@@ -98,6 +104,7 @@ internal static class HubText
         ["EnterProfileName"] = ("프로필 이름을 입력해 주세요.", "Enter a profile name.", "请输入启动配置名称。"),
         ["SelectVersion"] = ("버전을 선택해 주세요.", "Choose a version.", "请选择一个版本。"),
         ["ProfileInUse"] = ("게임 종료와 공유 저장이 끝난 뒤 버전이나 사용자를 변경해 주세요.", "Wait for the game to close and shared saves to finish before changing the version or user.", "请退出游戏并等待共享存档处理完成，再更改版本或用户。"),
+        ["ProfileChangedDuringEdit"] = ("편집 중에 프로필이 변경되었습니다. 프로필 설정을 다시 열어 주세요.", "This profile changed while you were editing. Reopen its settings.", "此启动配置在编辑期间发生了更改。请重新打开设置。"),
         ["CloseGameToRebuild"] = ("실행 중인 게임을 종료한 뒤 다시 빌드해 주세요.", "Close the running game before rebuilding.", "请退出正在运行的游戏后再重新构建。"),
         ["BuildLog"] = ("빌드 로그", "Build log", "构建日志"),
         ["DeleteProfile"] = ("프로필 삭제", "Delete profile", "删除启动配置"),
@@ -197,7 +204,7 @@ internal static class HubText
         ["ShareNamed"] = ("{0} 공유", "Share {0}", "共享{0}"),
         ["ShareState"] = ("{0} 공유 · {1}", "Share {0} · {1}", "共享{0} · {1}"),
         ["VersionFamilyChoice"] = ("{0} 대분류", "{0} version family", "{0} 版本系列"),
-        ["ConfirmDeleteUser"] = ("‘{0}’ 사용자와 이 사용자의 공유 데이터를 삭제하시겠습니까? 연결된 프로필은 자동으로 연결이 해제됩니다.", "Delete the user “{0}” and their shared data? This will unlink their profiles.", "要删除用户“{0}”及其共享数据吗？关联的启动配置将自动解除关联。"),
+        ["ConfirmDeleteUser"] = ("‘{0}’ 사용자를 삭제하시겠습니까? 현재 공유 중인 데이터를 연결된 프로필에 각각 복사한 뒤 연결을 해제합니다.", "Delete “{0}”? Currently shared data will be copied to each linked profile before unlinking.", "要删除用户“{0}”吗？当前共享的数据将分别复制到各个关联的启动配置，然后解除关联。"),
         ["UserSelection"] = ("사용자 선택 · {0}", "Choose a user · {0}", "选择用户 · {0}"),
         ["PrivateReposFor"] = ("{0}의 비공개 저장소", "Private repositories for {0}", "{0} 的私有仓库"),
         ["SyncConflicts"] = ("동기화 충돌 {0}개에 이 기기의 변경을 적용했습니다.", "Resolved {0} sync conflict(s) using this device's changes.", "已使用此设备的更改解决 {0} 个同步冲突。"),

@@ -29,6 +29,7 @@
     <string name="delete_profile">프로필 삭제</string>
     <string name="delete_user">사용자 삭제</string>
     <string name="delete_sync">동기화된 목록에서도 삭제합니다.</string>
+    <string name="delete_user_copy">현재 공유 중인 데이터를 연결된 프로필에 각각 복사한 뒤 사용자를 삭제하고 연결을 해제합니다.</string>
     <string name="profile_required">이름과 버전을 선택해 주세요.</string>
     <string name="user_required">사용자 이름을 입력해 주세요.</string>
     <string name="background_title">메인 배경 애니메이션</string>
@@ -82,6 +83,7 @@
     <string name="no_repository">쓰기 권한이 있는 비공개 저장소를 찾을 수 없습니다. GitHub에서 만든 후 다시 확인해 주세요.</string>
     <string name="disconnect">연결 취소</string>
     <string name="github_reauth">GitHub 인증이 만료되었습니다. 다시 로그인해 주세요.</string>
+    <string name="github_credential_save_failed">GitHub 인증 정보를 저장하지 못했습니다.</string>
     <string name="github_request">GitHub 요청 실패 (%1$d)</string>
     <string name="device_id_invalid">Device Flow가 켜진 GitHub OAuth Client ID를 확인해 주세요.</string>
     <string name="oauth_denied">GitHub에서 인증 요청을 거절했습니다.</string>
@@ -171,4 +173,9 @@
         <item>사용자 지정 게임</item>
         <item>기타 데이터</item>
     </string-array>
+    <string name="game_edition">게임 유형</string>
+    <string name="vanilla_edition">바닐라</string>
+    <string name="launcher_edition">런처수정</string>
+    <string name="performance_detail">런처수정에는 인게임 메뉴 변경과 최적화가 포함됩니다.</string>
+    <string name="performance_unavailable">런처수정은 현재 v160.8에서 사용할 수 있습니다.</string>
 </resources>

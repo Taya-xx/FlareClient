@@ -29,6 +29,7 @@
     <string name="delete_profile">删除启动配置</string>
     <string name="delete_user">删除用户</string>
     <string name="delete_sync">同步列表中的这一项也会被删除。</string>
+    <string name="delete_user_copy">当前共享的数据将分别复制到各个关联的启动配置，然后删除用户并解除关联。</string>
     <string name="profile_required">请输入名称并选择版本。</string>
     <string name="user_required">请输入用户名。</string>
     <string name="background_title">首页背景动画</string>
@@ -87,6 +88,12 @@
     <string name="oauth_denied">GitHub 授权请求已被拒绝。</string>
     <string name="oauth_failed">未能完成 GitHub 授权（%1$s）。</string>
     <string name="oauth_expired">GitHub 授权已超时。</string>
+    <string name="github_credential_save_failed">无法保存 GitHub 凭据。</string>
+    <string name="game_edition">游戏版本类型</string>
+    <string name="vanilla_edition">原版</string>
+    <string name="launcher_edition">启动器修改版</string>
+    <string name="performance_detail">启动器修改版包含自定义游戏主菜单和性能优化。</string>
+    <string name="performance_unavailable">目前只有 v160.8 支持启动器修改版。</string>
     <string name="sync_done">同步完成</string>
     <string name="sync_conflicts">已使用此设备的更改解决 %1$d 个同步冲突。</string>
     <string name="sync_pending">等待同步 · %1$s</string>

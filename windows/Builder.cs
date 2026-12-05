@@ -10,7 +10,7 @@ namespace Hub;
 
 using static Hub.HubText;
 
-public sealed record BuiltGame(string Tag, string JarHash, int Java, int Revision);
+public sealed record BuiltGame(string Tag, string JarHash, int Java, int Revision, int OptimizationRevision = 0);
 public sealed record BuildProgress(string Message, int Percent);
 
 public sealed class SourceBuilder(HubPaths paths)
@@ -22,6 +22,8 @@ public sealed class SourceBuilder(HubPaths paths)
     public async Task<BuiltGame> BuildAsync(Profile profile, Release release, IProgress<BuildProgress> progress, CancellationToken token)
     {
         if (profile.Tag != release.Tag) throw new ArgumentException(Tr("ReleaseVersionMismatch"));
+        if (profile.Optimized && !PerformancePatch.Supports(profile.Tag))
+            throw new InvalidOperationException(Tr("PerformanceUnavailable"));
         await BuildGate.WaitAsync(token).ConfigureAwait(false);
         try
         {
@@ -51,6 +53,11 @@ public sealed class SourceBuilder(HubPaths paths)
                 sourceZip, token).ConfigureAwait(false);
             string source = Extract(sourceZip, Path.Combine(stage, "src"), token);
             File.Delete(sourceZip);
+            if (profile.Optimized)
+            {
+                PerformancePatch.Apply(source, tag);
+                await log.WriteLineAsync($"Launcher optimizations | revision {PerformancePatch.Revision(profile)}");
+            }
             string wrapper = Path.Combine(source, "gradle", "wrapper", "gradle-wrapper.properties");
             if (!File.Exists(wrapper)) throw new IOException(Tr("GradleWrapperMissing"));
             var gradle = GradleVersion(File.ReadAllText(wrapper));
@@ -91,7 +98,7 @@ public sealed class SourceBuilder(HubPaths paths)
             string completed = Directory.CreateDirectory(Path.Combine(stage, "Completed")).FullName;
             string result = Path.Combine(completed, "Mindustry.jar");
             File.Move(jar, result);
-            var receipt = new BuiltGame(tag, HashFile(result), java, Revision);
+            var receipt = new BuiltGame(tag, HashFile(result), java, Revision, PerformancePatch.Revision(profile));
             AtomicJson.Write(Path.Combine(completed, "build.json"), receipt);
             Clean(build);
             Directory.Move(completed, build);
@@ -122,7 +129,8 @@ public sealed class SourceBuilder(HubPaths paths)
 
     internal (Process Process, string Directory) LaunchGame(Profile profile, BuiltGame built, string game, string runtime, CancellationToken token)
     {
-        if (built.Tag != profile.Tag) throw new ArgumentException(Tr("BuildVersionMismatch"));
+        if (built.Tag != profile.Tag || built.OptimizationRevision != PerformancePatch.Revision(profile))
+            throw new ArgumentException(Tr("BuildVersionMismatch"));
         string version = paths.ProfileVersion(profile.Id, profile.Tag);
         Directory.CreateDirectory(game);
         string tool = JdkDirectory(built.Java);
@@ -133,6 +141,8 @@ public sealed class SourceBuilder(HubPaths paths)
             throw new IOException(Tr("GameFilesChanged"));
         var start = CreateJavaStart(tool, game, runtime, true);
         start.Environment["MINDUSTRY_DATA_DIR"] = game;
+        if (profile.Optimized)
+            start.ArgumentList.Add($"-Dmindustry.launcher.version={Math.Max(1, LauncherUpdate.Version)}");
         start.ArgumentList.Add("-Dorg.lwjgl.system.SharedLibraryExtractPath=" +
             Path.Combine(runtime, "temp", "lwjgl"));
         if (built.Java >= 17) start.ArgumentList.Add("--enable-native-access=ALL-UNNAMED");
@@ -189,9 +199,10 @@ public sealed class SourceBuilder(HubPaths paths)
         return null;
     }
 
-    public bool ProfileRunning(Profile profile)
+    public bool ProfileRunning(Profile profile) => SharedSessions.ProfilePending(paths, profile.Id) || GameRunning(profile);
+
+    internal bool GameRunning(Profile profile)
     {
-        if (SharedSessions.ProfilePending(paths, profile.Id)) return true;
         string root = Path.Combine(paths.ProfileDirectory(profile.Id), "Versions");
         if (!Directory.Exists(root)) return false;
         foreach (string version in Directory.EnumerateDirectories(root))
@@ -214,7 +225,9 @@ public sealed class SourceBuilder(HubPaths paths)
     {
         string root = paths.BuildDirectory(profile);
         var result = AtomicJson.Read<BuiltGame>(Path.Combine(root, "build.json"));
-        return result is { Revision: Revision } && result.Tag == profile.Tag && File.Exists(Path.Combine(root, "Mindustry.jar"))
+        return result is { Revision: Revision } && result.Tag == profile.Tag
+            && result.OptimizationRevision == PerformancePatch.Revision(profile)
+            && File.Exists(Path.Combine(root, "Mindustry.jar"))
             ? result : null;
     }
 

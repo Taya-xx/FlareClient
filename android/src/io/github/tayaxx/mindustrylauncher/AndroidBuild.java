@@ -41,13 +41,14 @@ public final class AndroidBuild extends Service {
 
     static synchronized void releaseCache() { clearingCache = false; }
 
-    static synchronized void start(Context context, String id, String tag, String name, String certificate) throws IOException {
+    static synchronized void start(Context context, String id, String tag, String name, String certificate, boolean optimized) throws IOException {
         if (running()) throw new LauncherMessage(R.string.build_busy);
         if (clearingCache) throw new LauncherMessage(R.string.cache_busy);
         active = id;
         try {
             context.startForegroundService(new Intent(context, AndroidBuild.class).putExtra("job", id)
-                .putExtra("tag", tag).putExtra("package", name).putExtra("cert", certificate));
+                .putExtra("tag", tag).putExtra("package", name).putExtra("cert", certificate)
+                .putExtra("optimized", optimized));
         } catch (RuntimeException error) {
             active = "";
             throw error;
@@ -73,7 +74,7 @@ public final class AndroidBuild extends Service {
         try {
             File apk = BuildFiles.apk(this, id);
             File log = new File(RuntimeTools.cache(this), "build.log");
-            ProcessBuilder command = RuntimeTools.command(this, intent.getStringExtra("tag"), name, intent.getStringExtra("cert"), apk);
+            ProcessBuilder command = RuntimeTools.command(this, intent.getStringExtra("tag"), name, intent.getStringExtra("cert"), apk, intent.getBooleanExtra("optimized", false));
             process = command.start();
             StringBuilder recent = new StringBuilder();
             Stage current = Stage.TOOLS;

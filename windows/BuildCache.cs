@@ -85,12 +85,16 @@ internal sealed class BuildCache(HubPaths paths)
                 if (!RealDirectory(versions)) return null;
                 foreach (string version in Directory.EnumerateDirectories(versions))
                 {
-                    string build = Path.Combine(version, "Build");
-                    if (!RealDirectory(version) || Directory.Exists(build) && !RealDirectory(build)) return null;
-                    if (!File.Exists(Path.Combine(build, "Mindustry.jar"))) continue;
-                    var receipt = AtomicJson.Read<BuiltGame>(Path.Combine(build, "build.json"));
-                    if (receipt is null || receipt.Java <= 0) return null;
-                    result.Add(receipt.Java);
+                    if (!RealDirectory(version)) return null;
+                    foreach (string folder in new[] { "Build", "Build-Optimized" })
+                    {
+                        string build = Path.Combine(version, folder);
+                        if (Directory.Exists(build) && !RealDirectory(build)) return null;
+                        if (!File.Exists(Path.Combine(build, "Mindustry.jar"))) continue;
+                        var receipt = AtomicJson.Read<BuiltGame>(Path.Combine(build, "build.json"));
+                        if (receipt is null || receipt.Java <= 0) return null;
+                        result.Add(receipt.Java);
+                    }
                 }
             }
             return result;

@@ -1,0 +1,1829 @@
+{
+  "Tag": "v160.8",
+  "Revision": 7,
+  "Files": [
+    {
+      "Path": "core/src/mindustry/graphics/BlockRenderer.java",
+      "Edits": [
+        {
+          "Find": [
+            "    private int lastCamX, lastCamY, lastRangeX, lastRangeY;"
+          ],
+          "Replace": [
+            "    private int lastCamX, lastCamY, lastRangeX, lastRangeY;",
+            "    private int cachedViewPadding;",
+            "    private final Rect cachedViewBounds = new Rect();",
+            "    private final Rect changedTileBounds = new Rect();"
+          ]
+        },
+        {
+          "Find": [
+            "            if(blockTree == null || floorTree == null || overlayTree == null) return;"
+          ],
+          "Replace": [
+            "            if(blockTree == null || floorTree == null || overlayTree == null) return;",
+            "            invalidatePaddedView(event.tile);"
+          ]
+        },
+        {
+          "Find": [
+            "    public void invalidateTile(Tile tile){",
+            "        int avgx"
+          ],
+          "Replace": [
+            "    private void invalidatePaddedView(Tile tile){",
+            "        if(cachedViewPadding == 0 || lastCamX == -99) return;",
+            "        var block = tile.block();",
+            "        var hitbox = changedTileBounds.setCentered(tile.worldx() + block.offset, tile.worldy() + block.offset,",
+            "            Math.max(block.clipSize, tilesize));",
+            "        if(cachedViewBounds.overlaps(hitbox)){",
+            "            lastCamY = lastCamX = -99;",
+            "        }",
+            "    }",
+            "",
+            "    public void invalidateTile(Tile tile){",
+            "        invalidatePaddedView(tile);",
+            "        int avgx"
+          ]
+        },
+        {
+          "Find": [
+            "        if(avgx == lastCamX && avgy == lastCamY && lastRangeX == rangex && lastRangeY == rangey && lastTeam == player.team()){",
+            "            return;",
+            "        }"
+          ],
+          "Replace": [
+            "        // Reuse a slightly wider viewport while panning at the furthest zoom.",
+            "        // Keep the exact viewport in multiplayer, with fog, and in the editor.",
+            "        int padding = !Lod.l2 && !state.rules.fog && !state.isEditor()",
+            "            && !net.active() && !netClient.isConnecting() ? 6 : 0;",
+            "        var bounds = camera.bounds(Tmp.r3).grow(tilesize * 2f);",
+            "        boolean sameView = padding == 0 ? avgx == lastCamX && avgy == lastCamY",
+            "            : lastCamX != -99 && cachedViewBounds.contains(bounds);",
+            "        if(sameView && cachedViewPadding == padding && lastRangeX == rangex && lastRangeY == rangey && lastTeam == player.team()){",
+            "            return;",
+            "        }",
+            "",
+            "        cachedViewPadding = padding;",
+            "        bounds.grow(tilesize * padding);",
+            "        cachedViewBounds.set(bounds);"
+          ]
+        },
+        {
+          "Find": [
+            "        var bounds = camera.bounds(Tmp.r3).grow(tilesize * 2f);",
+            "",
+            "        //draw floor lights"
+          ],
+          "Replace": [
+            "        //draw floor lights"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/distribution/Conveyor.java",
+      "Edits": [
+        {
+          "Find": [
+            "            Draw.rect(regions[blendbits][frame], x, y, tilesize * blendsclx, tilesize * blendscly, rotation * 90);",
+            "",
+            "            Draw.z(Layer.block - 0.1f);"
+          ],
+          "Replace": [
+            "            Draw.rect(regions[blendbits][frame], x, y, tilesize * blendsclx, tilesize * blendscly, rotation * 90);",
+            "",
+            "            // Keep the animated belt at every zoom and hide sub-pixel item sprites in distant views.",
+            "            if(mindustry.graphics.LauncherMods.distant()) return;",
+            "            Draw.z(Layer.block - 0.1f);"
+          ]
+        },
+        {
+          "Find": [
+            "            for(int i = len - 1; i >= 0; i--){",
+            "                float nextpos = (i == len - 1 ? 100f : ys[i + 1]) - itemSpace;",
+            "                float maxmove = Mathf.clamp(nextpos - ys[i], 0, moved);",
+            "",
+            "                ys[i] += maxmove;",
+            "",
+            "                if(ys[i] > nextMax) ys[i] = nextMax;",
+            "                if(ys[i] > 0.5 && i > 0) mid = i - 1;",
+            "                xs[i] = Mathf.approach(xs[i], 0, moved*2);",
+            "",
+            "                if(ys[i] >= 1f && pass(ids[i])){"
+          ],
+          "Replace": [
+            "            float centering = moved * 2;",
+            "            for(int i = len - 1; i >= 0; i--){",
+            "                float nextpos = (i == len - 1 ? 100f : ys[i + 1]) - itemSpace;",
+            "                float position = ys[i];",
+            "                position += Mathf.clamp(nextpos - position, 0, moved);",
+            "                if(position > nextMax) position = nextMax;",
+            "                ys[i] = position;",
+            "",
+            "                if(position > 0.5 && i > 0) mid = i - 1;",
+            "                xs[i] = Mathf.approach(xs[i], 0, centering);",
+            "",
+            "                if(position >= 1f && pass(ids[i])){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/io/SaveVersion.java",
+      "Edits": [
+        {
+          "Find": [
+            "        StringMap map = readStringMap(stream);",
+            "        return new SaveMeta("
+          ],
+          "Replace": [
+            "        return metadataFromTags(readStringMap(stream));",
+            "    }",
+            "",
+            "    SaveMeta metadataFromTags(StringMap map){",
+            "        return new SaveMeta("
+          ]
+        },
+        {
+          "Find": [
+            "        writeRegion(\"meta\", stream, out -> writeMeta(out, options.extraTags));"
+          ],
+          "Replace": [
+            "        writeRegion(\"meta\", stream, out -> {",
+            "            if(options.captureMetadata){",
+            "                options.writtenMetadata = writeMetadata(out, options.extraTags);",
+            "            }else{",
+            "                writeMeta(out, options.extraTags);",
+            "            }",
+            "        });"
+          ]
+        },
+        {
+          "Find": [
+            "    public void writeMeta(DataOutput stream, StringMap tags) throws IOException{",
+            "        //prepare"
+          ],
+          "Replace": [
+            "    public void writeMeta(DataOutput stream, StringMap tags) throws IOException{",
+            "        writeMetadata(stream, tags);",
+            "    }",
+            "",
+            "    private StringMap writeMetadata(DataOutput stream, StringMap tags) throws IOException{",
+            "        //prepare"
+          ]
+        },
+        {
+          "Find": [
+            "        writeStringMap(stream, result.merge(StringMap.of("
+          ],
+          "Replace": [
+            "        result.merge(StringMap.of("
+          ]
+        },
+        {
+          "Find": [
+            "            \"hasExternalAssets\", state.data.getAllExternalAssets().size > 0",
+            "        )));"
+          ],
+          "Replace": [
+            "            \"hasExternalAssets\", state.data.getAllExternalAssets().size > 0",
+            "        ));",
+            "        writeStringMap(stream, result);",
+            "        return result;"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/io/SaveOptions.java",
+      "Edits": [
+        {
+          "Find": [
+            "    public @Nullable StringMap extraTags;"
+          ],
+          "Replace": [
+            "    public @Nullable StringMap extraTags;",
+            "    boolean captureMetadata;",
+            "    @Nullable StringMap writtenMetadata;"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/io/SaveIO.java",
+      "Edits": [
+        {
+          "Find": [
+            "    public static void save(Fi file, SaveOptions options){"
+          ],
+          "Replace": [
+            "    public static SaveMeta saveWithMetadata(Fi file){",
+            "        SaveOptions options = new SaveOptions();",
+            "        options.captureMetadata = true;",
+            "        save(file, options);",
+            "        return getVersion().metadataFromTags(options.writtenMetadata);",
+            "    }",
+            "",
+            "    public static void save(Fi file, SaveOptions options){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/game/Saves.java",
+      "Edits": [
+        {
+          "Find": [
+            "            SaveIO.save(file);",
+            "            meta = SaveIO.getMeta(file);"
+          ],
+          "Replace": [
+            "            meta = SaveIO.saveWithMetadata(file);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/power/PowerGraph.java",
+      "Edits": [
+        {
+          "Find": [
+            "    public float useBatteries(float needed){",
+            "        float stored = getBatteryStored();",
+            "        if(Mathf.equal(stored, 0f)) return 0f;"
+          ],
+          "Replace": [
+            "    public float useBatteries(float needed){",
+            "        return useBatteries(needed, getBatteryStored());",
+            "    }",
+            "",
+            "    private float useBatteries(float needed, float stored){",
+            "        if(Mathf.equal(stored, 0f)) return 0f;"
+          ]
+        },
+        {
+          "Find": [
+            "        lastCapacity = getTotalBatteryCapacity();",
+            "        lastPowerStored = getBatteryStored();"
+          ],
+          "Replace": [
+            "        // Keep the original virtual calls for specialized graphs.",
+            "        boolean standardGraph = getClass() == PowerGraph.class;",
+            "        if(standardGraph){",
+            "            updateBatteryTotals();",
+            "        }else{",
+            "            lastCapacity = getTotalBatteryCapacity();",
+            "            lastPowerStored = getBatteryStored();",
+            "        }"
+          ]
+        },
+        {
+          "Find": [
+            "                    float powerBatteryUsed = useBatteries(powerNeeded - powerProduced);"
+          ],
+          "Replace": [
+            "                    float deficit = powerNeeded - powerProduced;",
+            "                    float powerBatteryUsed = standardGraph ? useBatteries(deficit, lastPowerStored) : useBatteries(deficit);"
+          ]
+        },
+        {
+          "Find": [
+            "    public void addGraph(PowerGraph graph){"
+          ],
+          "Replace": [
+            "    private void updateBatteryTotals(){",
+            "        float capacity = 0f, stored = 0f;",
+            "        var items = batteries.items;",
+            "        // Both sums still add the enabled batteries in the original order.",
+            "        for(int i = 0; i < batteries.size; i++){",
+            "            var battery = items[i];",
+            "            if(battery.enabled){",
+            "                float batteryCapacity = battery.block.consPower.capacity;",
+            "                capacity += batteryCapacity;",
+            "                stored += battery.power.status * batteryCapacity;",
+            "            }",
+            "        }",
+            "        lastCapacity = capacity;",
+            "        lastPowerStored = stored;",
+            "    }",
+            "",
+            "    public void addGraph(PowerGraph graph){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/fragments/MenuFragment.java",
+      "Edits": [
+        {
+          "Find": [
+            "        parent.fill((x, y, w, h) -> renderer.render());"
+          ],
+          "Replace": [
+            "        parent.fill((x, y, w, h) -> renderer.render());",
+            "",
+            "        if(!steam && !becontrol.active()){",
+            "            prepareDesktopButtons();",
+            "            parent.addChild(new LauncherMenu(desktopButtons, customButtons));",
+            "            buildLogo(parent);",
+            "            return;",
+            "        }"
+          ]
+        },
+        {
+          "Find": [
+            "        String versionText = ((Version.build == -1) ? \"[#fc8140aa]\" : \"[#ffffffba]\") + Version.combined();"
+          ],
+          "Replace": [
+            "        buildLogo(parent);",
+            "    }",
+            "",
+            "    private void buildLogo(Group parent){",
+            "        String versionText = ((Version.build == -1) ? \"[#fc8140aa]\" : \"[#ffffffba]\") + Version.combined();"
+          ]
+        },
+        {
+          "Find": [
+            "            float width = Core.graphics.getWidth(), height = Core.graphics.getHeight() - Core.scene.marginTop;",
+            "            float logoscl = Scl.scl(1) * logo.scale;",
+            "            float logow = Math.min(logo.width * logoscl, Core.graphics.getWidth() - Scl.scl(20));",
+            "            float logoh = logow * (float)logo.height / logo.width;",
+            "",
+            "            float fx = (int)(width / 2f);",
+            "            float fy = (int)(height - 6 - logoh) + logoh / 2 - (Core.graphics.isPortrait() ? Scl.scl(30f) : 0f);",
+            "            if(Core.settings.getBool(\"macnotch\") ){",
+            "                fy -= Scl.scl(macNotchHeight);",
+            "            }"
+          ],
+          "Replace": [
+            "            float logow = logoWidth(logo);",
+            "            float logoh = logow * (float)logo.height / logo.width;",
+            "            float fx = (int)(Core.graphics.getWidth() / 2f);",
+            "            float fy = logoCenterY(logoh);"
+          ]
+        },
+        {
+          "Find": [
+            "    private void buildMobile(){"
+          ],
+          "Replace": [
+            "    private static float logoWidth(TextureRegion logo){",
+            "        float logoscl = Scl.scl(1) * logo.scale;",
+            "        return Math.min(logo.width * logoscl, Core.graphics.getWidth() - Scl.scl(20));",
+            "    }",
+            "",
+            "    private static float logoCenterY(float logoh){",
+            "        float height = Core.graphics.getHeight() - Core.scene.marginTop;",
+            "        float fy = (int)(height - 6 - logoh) + logoh / 2 - (Core.graphics.isPortrait() ? Scl.scl(30f) : 0f);",
+            "        if(Core.settings.getBool(\"macnotch\")){",
+            "            fy -= Scl.scl(macNotchHeight);",
+            "        }",
+            "        return fy;",
+            "    }",
+            "",
+            "    static float logoBottom(){",
+            "        TextureRegion logo = Core.atlas.find(\"logo\");",
+            "        float logoh = logoWidth(logo) * (float)logo.height / logo.width;",
+            "        return logoCenterY(logoh) - logoh / 2f;",
+            "    }",
+            "",
+            "    private void buildMobile(){"
+          ]
+        },
+        {
+          "Find": [
+            "            if(desktopButtons == null){",
+            "                desktopButtons = Seq.with(",
+            "                    new MenuButton(\"@play\", Icon.play,",
+            "                        new MenuButton(\"@campaign\", Icon.play, () -> checkPlay(ui.planet::show)),",
+            "                        new MenuButton(\"@joingame\", Icon.add, () -> checkPlay(ui.join::show)),",
+            "                        new MenuButton(\"@customgame\", Icon.terrain, () -> checkPlay(ui.custom::show)),",
+            "                        new MenuButton(\"@loadgame\", Icon.download, () -> checkPlay(ui.load::show))",
+            "                    ),",
+            "                    new MenuButton(\"@database.button\", Icon.menu,",
+            "                        new MenuButton(\"@schematics\", Icon.paste, ui.schematics::show),",
+            "                        new MenuButton(\"@database\", Icon.book, ui.database::show),",
+            "                        new MenuButton(\"@about.button\", Icon.info, ui.about::show)",
+            "                    ),",
+            "                    new MenuButton(\"@editor\", Icon.terrain, () -> checkPlay(ui.maps::show)), steam ? new MenuButton(\"@workshop\", Icon.steam, platform::openWorkshop) : null,",
+            "                    new MenuButton(\"@mods\", Icon.book, ui.mods::show),",
+            "                    new MenuButton(\"@settings\", Icon.settings, ui.settings::show)",
+            "                );",
+            "            }"
+          ],
+          "Replace": [
+            "            prepareDesktopButtons();"
+          ]
+        },
+        {
+          "Find": [
+            "    private void buildDesktop(){",
+            "        container.clear();"
+          ],
+          "Replace": [
+            "    private void prepareDesktopButtons(){",
+            "        if(desktopButtons == null){",
+            "            desktopButtons = Seq.with(",
+            "                new MenuButton(\"@play\", Icon.play,",
+            "                    new MenuButton(\"@campaign\", Icon.play, () -> checkPlay(ui.planet::show)),",
+            "                    new MenuButton(\"@joingame\", Icon.add, () -> checkPlay(ui.join::show)),",
+            "                    new MenuButton(\"@customgame\", Icon.terrain, () -> checkPlay(ui.custom::show)),",
+            "                    new MenuButton(\"@loadgame\", Icon.download, () -> checkPlay(ui.load::show))",
+            "                ),",
+            "                new MenuButton(\"@database.button\", Icon.menu,",
+            "                    new MenuButton(\"@schematics\", Icon.paste, ui.schematics::show),",
+            "                    new MenuButton(\"@database\", Icon.book, ui.database::show),",
+            "                    new MenuButton(\"@about.button\", Icon.info, ui.about::show)",
+            "                ),",
+            "                new MenuButton(\"@editor\", Icon.terrain, () -> checkPlay(ui.maps::show)), steam ? new MenuButton(\"@workshop\", Icon.steam, platform::openWorkshop) : null,",
+            "                new MenuButton(\"@mods\", Icon.book, ui.mods::show),",
+            "                new MenuButton(\"@settings\", Icon.settings, ui.settings::show)",
+            "            );",
+            "        }",
+            "    }",
+            "",
+            "    private void buildDesktop(){",
+            "        container.clear();"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "android/src/mindustry/android/AndroidLauncher.java",
+      "Edits": [
+        {
+          "Find": [
+            "        super.onCreate(savedInstanceState);"
+          ],
+          "Replace": [
+            "        super.onCreate(savedInstanceState);",
+            "        try{",
+            "            String version = getPackageManager().getPackageInfo(\"io.github.tayaxx.mindustrylauncher\", 0).versionName;",
+            "            if(version != null) System.setProperty(\"mindustry.launcher.version\", version);",
+            "        }catch(PackageManager.NameNotFoundException ignored){",
+            "            // A build opened from Android settings can still use its default launcher caption.",
+            "        }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/core/Renderer.java",
+      "Edits": [
+        {
+          "Find": [
+            "        bridgeOpacity = settings.getInt(\"bridgeopacity\") / 100f;",
+            "        animateWater = settings.getBool(\"animatedwater\"); //TODO: rename to animatedSurfaces or something",
+            "        animateShields = animateWater; //vestigial: TODO, remove",
+            "        drawStatus = settings.getBool(\"blockstatus\");",
+            "        enableEffects = settings.getBool(\"effects\");"
+          ],
+          "Replace": [
+            "        bridgeOpacity = settings.getInt(\"bridgeopacity\") / 100f;",
+            "        animateWater = settings.getBool(\"animatedwater\"); //TODO: rename to animatedSurfaces or something",
+            "        drawStatus = settings.getBool(\"blockstatus\");",
+            "        enableEffects = settings.getBool(\"effects\");"
+          ]
+        },
+        {
+          "Find": [
+            "",
+            "        Lod.update();",
+            "",
+            "        if(state.isMenu()){"
+          ],
+          "Replace": [
+            "",
+            "        Lod.update();",
+            "        LauncherMods.updateZoomDetail();",
+            "        animateShields = animateWater && !LauncherMods.distant();",
+            "",
+            "        if(state.isMenu()){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/entities/comp/BulletComp.java",
+      "Edits": [
+        {
+          "Find": [
+            "    @Override",
+            "    public void draw(){",
+            "        Draw.z(type.layer);",
+            ""
+          ],
+          "Replace": [
+            "    @Override",
+            "    public void draw(){",
+            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        Draw.z(type.layer);",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/ConstructBlock.java",
+      "Edits": [
+        {
+          "Find": [
+            "        Team team = tile.team();",
+            "        if(!headless && fogControl.isVisibleTile(Vars.player.team(), tile.x, tile.y)){",
+            "            block.breakEffect.at(tile.drawx(), tile.drawy(), block.size, block.mapColor);",
+            "            if(shouldPlay()) block.breakSound.at(tile, block.breakPitchChange ? calcPitch(false) : 1f);",
+            "        }"
+          ],
+          "Replace": [
+            "        Team team = tile.team();",
+            "        if(!headless && fogControl.isVisibleTile(Vars.player.team(), tile.x, tile.y)){",
+            "            mindustry.graphics.LauncherMods.visibleEffect(block.breakEffect).at(tile.drawx(), tile.drawy(), block.size, block.mapColor);",
+            "            if(shouldPlay()) block.breakSound.at(tile, block.breakPitchChange ? calcPitch(false) : 1f);",
+            "        }"
+          ]
+        },
+        {
+          "Find": [
+            "",
+            "        if(fogControl.isVisibleTile(team, tile.x, tile.y)){",
+            "            block.placeEffect.at(tile.drawx(), tile.drawy(), block.size);",
+            "            if(shouldPlay()) block.placeSound.at(tile, block.placePitchChange ? calcPitch(true) : 1f);",
+            "        }"
+          ],
+          "Replace": [
+            "",
+            "        if(fogControl.isVisibleTile(team, tile.x, tile.y)){",
+            "            mindustry.graphics.LauncherMods.visibleEffect(block.placeEffect).at(tile.drawx(), tile.drawy(), block.size);",
+            "            if(shouldPlay()) block.placeSound.at(tile, block.placePitchChange ? calcPitch(true) : 1f);",
+            "        }"
+          ]
+        },
+        {
+          "Find": [
+            "        @Override",
+            "        public void onDestroyed(){",
+            "            Fx.blockExplosionSmoke.at(tile);",
+            "",
+            "            if(!tile.floor().solid && tile.floor().hasSurface()){"
+          ],
+          "Replace": [
+            "        @Override",
+            "        public void onDestroyed(){",
+            "            mindustry.graphics.LauncherMods.visibleEffect(Fx.blockExplosionSmoke).at(tile);",
+            "",
+            "            if(!tile.floor().solid && tile.floor().hasSurface()){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/defense/AutoDoor.java",
+      "Edits": [
+        {
+          "Find": [
+            "            pathfinder.updateTile(tile);",
+            "            if(wasVisible){",
+            "                (!open ? closefx : openfx).at(this, size);",
+            "                doorSound.at(this);",
+            "            }"
+          ],
+          "Replace": [
+            "            pathfinder.updateTile(tile);",
+            "            if(wasVisible){",
+            "                mindustry.graphics.LauncherMods.visibleEffect((!open ? closefx : openfx)).at(this, size);",
+            "                doorSound.at(this);",
+            "            }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/defense/Door.java",
+      "Edits": [
+        {
+          "Find": [
+            "",
+            "        public void effect(){",
+            "            (open ? closefx : openfx).at(this, size);",
+            "        }",
+            ""
+          ],
+          "Replace": [
+            "",
+            "        public void effect(){",
+            "            mindustry.graphics.LauncherMods.visibleEffect((open ? closefx : openfx)).at(this, size);",
+            "        }",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/defense/ForceProjector.java",
+      "Edits": [
+        {
+          "Find": [
+            "            bullet.absorb();",
+            "            paramBlock.hitSound.at(bullet.x, bullet.y, 1f + Mathf.range(0.1f), paramBlock.hitSoundVolume);",
+            "            paramBlock.absorbEffect.at(bullet);",
+            "            paramEntity.hit = 1f;",
+            "            paramEntity.buildup += bullet.type.shieldDamage(bullet);"
+          ],
+          "Replace": [
+            "            bullet.absorb();",
+            "            paramBlock.hitSound.at(bullet.x, bullet.y, 1f + Mathf.range(0.1f), paramBlock.hitSoundVolume);",
+            "            mindustry.graphics.LauncherMods.visibleEffect(paramBlock.absorbEffect).at(bullet);",
+            "            paramEntity.hit = 1f;",
+            "            paramEntity.buildup += bullet.type.shieldDamage(bullet);"
+          ]
+        },
+        {
+          "Find": [
+            "",
+            "            if(Mathf.chanceDelta(buildup / shieldHealth * 0.1f)){",
+            "                Fx.reactorsmoke.at(x + Mathf.range(tilesize / 2f), y + Mathf.range(tilesize / 2f));",
+            "            }",
+            ""
+          ],
+          "Replace": [
+            "",
+            "            if(Mathf.chanceDelta(buildup / shieldHealth * 0.1f)){",
+            "                mindustry.graphics.LauncherMods.visibleEffect(Fx.reactorsmoke).at(x + Mathf.range(tilesize / 2f), y + Mathf.range(tilesize / 2f));",
+            "            }",
+            ""
+          ]
+        },
+        {
+          "Find": [
+            "            boolean absorb = !broken && Intersector.isInRegularPolygon(sides, x, y, realRadius(), shieldRotation, ex, ey);",
+            "            if(absorb){",
+            "                absorbEffect.at(ex, ey);",
+            "                hit = 1f;",
+            "                buildup += damage * crashDamageMultiplier;"
+          ],
+          "Replace": [
+            "            boolean absorb = !broken && Intersector.isInRegularPolygon(sides, x, y, realRadius(), shieldRotation, ex, ey);",
+            "            if(absorb){",
+            "                mindustry.graphics.LauncherMods.visibleEffect(absorbEffect).at(ex, ey);",
+            "                hit = 1f;",
+            "                buildup += damage * crashDamageMultiplier;"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/defense/MendProjector.java",
+      "Edits": [
+        {
+          "Find": [
+            "                    other.heal(other.maxHealth() * (healPercent + phaseHeat * phaseBoost) / 100f * efficiency);",
+            "                    other.recentlyHealed();",
+            "                    Fx.healBlockFull.at(other.x, other.y, other.block.size, baseColor, other.block);",
+            "                    any = true;",
+            "                });"
+          ],
+          "Replace": [
+            "                    other.heal(other.maxHealth() * (healPercent + phaseHeat * phaseBoost) / 100f * efficiency);",
+            "                    other.recentlyHealed();",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(Fx.healBlockFull).at(other.x, other.y, other.block.size, baseColor, other.block);",
+            "                    any = true;",
+            "                });"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/defense/RegenProjector.java",
+      "Edits": [
+        {
+          "Find": [
+            "",
+            "                    if(value <= 0 && Mathf.chanceDelta(effectChance * build.block.size * build.block.size)){",
+            "                        effect.at(build.x + Mathf.range(build.block.size * tilesize/2f - 1f), build.y + Mathf.range(build.block.size * tilesize/2f - 1f));",
+            "                    }",
+            "                }"
+          ],
+          "Replace": [
+            "",
+            "                    if(value <= 0 && Mathf.chanceDelta(effectChance * build.block.size * build.block.size)){",
+            "                        mindustry.graphics.LauncherMods.visibleEffect(effect).at(build.x + Mathf.range(build.block.size * tilesize/2f - 1f), build.y + Mathf.range(build.block.size * tilesize/2f - 1f));",
+            "                    }",
+            "                }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/defense/ShockwaveTower.java",
+      "Edits": [
+        {
+          "Find": [
+            "                    heat = 1f;",
+            "                    reloadCounter = 0f;",
+            "                    waveEffect.at(x, y, range, waveColor);",
+            "                    shootSound.at(x, y, 1f + Mathf.range(0.15f), 1f);",
+            "                    Effect.shake(shake, shake, this);"
+          ],
+          "Replace": [
+            "                    heat = 1f;",
+            "                    reloadCounter = 0f;",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(waveEffect).at(x, y, range, waveColor);",
+            "                    shootSound.at(x, y, 1f + Mathf.range(0.15f), 1f);",
+            "                    Effect.shake(shake, shake, this);"
+          ]
+        },
+        {
+          "Find": [
+            "                            target.remove();",
+            "                        }",
+            "                        hitEffect.at(target.x, target.y, waveColor);",
+            "                    }",
+            ""
+          ],
+          "Replace": [
+            "                            target.remove();",
+            "                        }",
+            "                        mindustry.graphics.LauncherMods.visibleEffect(hitEffect).at(target.x, target.y, waveColor);",
+            "                    }",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/defense/turrets/LaserTurret.java",
+      "Edits": [
+        {
+          "Find": [
+            "",
+            "                    if(Mathf.chance(0.06 * used)){",
+            "                        coolEffect.at(x + Mathf.range(size * tilesize / 2f), y + Mathf.range(size * tilesize / 2f));",
+            "                    }",
+            "                }else{"
+          ],
+          "Replace": [
+            "",
+            "                    if(Mathf.chance(0.06 * used)){",
+            "                        mindustry.graphics.LauncherMods.visibleEffect(coolEffect).at(x + Mathf.range(size * tilesize / 2f), y + Mathf.range(size * tilesize / 2f));",
+            "                    }",
+            "                }else{"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/defense/turrets/PointDefenseTurret.java",
+      "Edits": [
+        {
+          "Find": [
+            "                    Tmp.v1.trns(rotation, shootLength);",
+            "",
+            "                    beamEffect.at(x + Tmp.v1.x, y + Tmp.v1.y, rotation, color, new Vec2().set(target));",
+            "                    shootEffect.at(x + Tmp.v1.x, y + Tmp.v1.y, rotation, color);",
+            "                    hitEffect.at(target.x, target.y, color);",
+            "                    shootSound.at(x + Tmp.v1.x, y + Tmp.v1.y, Mathf.random(0.9f, 1.1f));",
+            "                    reloadCounter = 0;"
+          ],
+          "Replace": [
+            "                    Tmp.v1.trns(rotation, shootLength);",
+            "",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(beamEffect).at(x + Tmp.v1.x, y + Tmp.v1.y, rotation, color, new Vec2().set(target));",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(shootEffect).at(x + Tmp.v1.x, y + Tmp.v1.y, rotation, color);",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(hitEffect).at(target.x, target.y, color);",
+            "                    shootSound.at(x + Tmp.v1.x, y + Tmp.v1.y, Mathf.random(0.9f, 1.1f));",
+            "                    reloadCounter = 0;"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/defense/turrets/ReloadTurret.java",
+      "Edits": [
+        {
+          "Find": [
+            "",
+            "                if(Mathf.chance(0.06 * amount)){",
+            "                    coolEffect.at(x + Mathf.range(size * tilesize / 2f), y + Mathf.range(size * tilesize / 2f));",
+            "                }",
+            "            }"
+          ],
+          "Replace": [
+            "",
+            "                if(Mathf.chance(0.06 * amount)){",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(coolEffect).at(x + Mathf.range(size * tilesize / 2f), y + Mathf.range(size * tilesize / 2f));",
+            "                }",
+            "            }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/defense/turrets/TractorBeamTurret.java",
+      "Edits": [
+        {
+          "Find": [
+            "",
+            "                if(Mathf.chance(0.06 * used)){",
+            "                    coolEffect.at(x + Mathf.range(size * tilesize / 2f), y + Mathf.range(size * tilesize / 2f));",
+            "                }",
+            ""
+          ],
+          "Replace": [
+            "",
+            "                if(Mathf.chance(0.06 * used)){",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(coolEffect).at(x + Mathf.range(size * tilesize / 2f), y + Mathf.range(size * tilesize / 2f));",
+            "                }",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/defense/turrets/Turret.java",
+      "Edits": [
+        {
+          "Find": [
+            "            if(shoot.firstShotDelay > 0){",
+            "                chargeSound.at(bulletX, bulletY, Mathf.random(soundPitchMin, soundPitchMax));",
+            "                type.chargeEffect.at(bulletX, bulletY, rotation);",
+            "            }",
+            ""
+          ],
+          "Replace": [
+            "            if(shoot.firstShotDelay > 0){",
+            "                chargeSound.at(bulletX, bulletY, Mathf.random(soundPitchMin, soundPitchMax));",
+            "                mindustry.graphics.LauncherMods.visibleEffect(type.chargeEffect).at(bulletX, bulletY, rotation);",
+            "            }",
+            ""
+          ]
+        },
+        {
+          "Find": [
+            "            handleBullet(type.create(this, team, bulletX, bulletY, shootAngle, -1f, (1f - velocityRnd) + Mathf.random(velocityRnd) + extraVelocity, lifeScl, null, mover, targetPos.x, targetPos.y), xOffset, yOffset, shootAngle - rotation);",
+            "",
+            "            (shootEffect == null ? type.shootEffect : shootEffect).at(bulletX, bulletY, rotation + angleOffset, type.hitColor);",
+            "            (smokeEffect == null ? type.smokeEffect : smokeEffect).at(bulletX, bulletY, rotation + angleOffset, type.hitColor);",
+            "            (type.shootSound != Sounds.none ? type.shootSound : shootSound).at(bulletX, bulletY, Mathf.random(soundPitchMin, soundPitchMax), shootSoundVolume);",
+            "",
+            "            ammoUseEffect.at(",
+            "                x - Angles.trnsx(rotation, ammoEjectBack),",
+            "                y - Angles.trnsy(rotation, ammoEjectBack),"
+          ],
+          "Replace": [
+            "            handleBullet(type.create(this, team, bulletX, bulletY, shootAngle, -1f, (1f - velocityRnd) + Mathf.random(velocityRnd) + extraVelocity, lifeScl, null, mover, targetPos.x, targetPos.y), xOffset, yOffset, shootAngle - rotation);",
+            "",
+            "            mindustry.graphics.LauncherMods.visibleEffect((shootEffect == null ? type.shootEffect : shootEffect)).at(bulletX, bulletY, rotation + angleOffset, type.hitColor);",
+            "            mindustry.graphics.LauncherMods.visibleEffect((smokeEffect == null ? type.smokeEffect : smokeEffect)).at(bulletX, bulletY, rotation + angleOffset, type.hitColor);",
+            "            (type.shootSound != Sounds.none ? type.shootSound : shootSound).at(bulletX, bulletY, Mathf.random(soundPitchMin, soundPitchMax), shootSoundVolume);",
+            "",
+            "            mindustry.graphics.LauncherMods.visibleEffect(ammoUseEffect).at(",
+            "                x - Angles.trnsx(rotation, ammoEjectBack),",
+            "                y - Angles.trnsy(rotation, ammoEjectBack),"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/distribution/MassDriver.java",
+      "Edits": [
+        {
+          "Find": [
+            "                angle, totalUsed/2f, bulletSpeed * timeScale, bulletLifetime / timeScale, data);",
+            "",
+            "            shootEffect.at(x + Angles.trnsx(angle, translation), y + Angles.trnsy(angle, translation), angle);",
+            "            smokeEffect.at(x + Angles.trnsx(angle, translation), y + Angles.trnsy(angle, translation), angle);",
+            "",
+            "            Effect.shake(shake, shake, this);"
+          ],
+          "Replace": [
+            "                angle, totalUsed/2f, bulletSpeed * timeScale, bulletLifetime / timeScale, data);",
+            "",
+            "            mindustry.graphics.LauncherMods.visibleEffect(shootEffect).at(x + Angles.trnsx(angle, translation), y + Angles.trnsy(angle, translation), angle);",
+            "            mindustry.graphics.LauncherMods.visibleEffect(smokeEffect).at(x + Angles.trnsx(angle, translation), y + Angles.trnsy(angle, translation), angle);",
+            "",
+            "            Effect.shake(shake, shake, this);"
+          ]
+        },
+        {
+          "Find": [
+            "",
+            "            Effect.shake(shake, shake, this);",
+            "            receiveEffect.at(bullet);",
+            "            receiveSound.at(x, y, 1f + Mathf.range(0.2f), shootSoundVolume);",
+            ""
+          ],
+          "Replace": [
+            "",
+            "            Effect.shake(shake, shake, this);",
+            "            mindustry.graphics.LauncherMods.visibleEffect(receiveEffect).at(bullet);",
+            "            receiveSound.at(x, y, 1f + Mathf.range(0.2f), shootSoundVolume);",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/distribution/StackConveyor.java",
+      "Edits": [
+        {
+          "Find": [
+            "        @Override",
+            "        public void draw(){",
+            "            Draw.z(Layer.block - 0.1f);",
+            ""
+          ],
+          "Replace": [
+            "        @Override",
+            "        public void draw(){",
+            "            if(mindustry.graphics.LauncherMods.distant()) return;",
+            "            Draw.z(Layer.block - 0.1f);",
+            ""
+          ]
+        },
+        {
+          "Find": [
+            "        protected void poofIn(){",
+            "            link = tile.pos();",
+            "            loadEffect.at(this);",
+            "        }",
+            "",
+            "        protected void poofOut(){",
+            "            unloadEffect.at(this);",
+            "            link = -1;",
+            "        }"
+          ],
+          "Replace": [
+            "        protected void poofIn(){",
+            "            link = tile.pos();",
+            "            mindustry.graphics.LauncherMods.visibleEffect(loadEffect).at(this);",
+            "        }",
+            "",
+            "        protected void poofOut(){",
+            "            mindustry.graphics.LauncherMods.visibleEffect(unloadEffect).at(this);",
+            "            link = -1;",
+            "        }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/environment/SteamVent.java",
+      "Edits": [
+        {
+          "Find": [
+            "    public void renderUpdate(UpdateRenderState state){",
+            "        if(state.tile.nearby(-1, -1) != null && state.tile.nearby(-1, -1).block() == Blocks.air && (state.data += Time.delta) >= effectSpacing){",
+            "            effect.at(state.tile.x * tilesize - tilesize, state.tile.y * tilesize - tilesize, effectColor);",
+            "            state.data = 0f;",
+            "        }"
+          ],
+          "Replace": [
+            "    public void renderUpdate(UpdateRenderState state){",
+            "        if(state.tile.nearby(-1, -1) != null && state.tile.nearby(-1, -1).block() == Blocks.air && (state.data += Time.delta) >= effectSpacing){",
+            "            mindustry.graphics.LauncherMods.visibleEffect(effect).at(state.tile.x * tilesize - tilesize, state.tile.y * tilesize - tilesize, effectColor);",
+            "            state.data = 0f;",
+            "        }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/payloads/BlockProducer.java",
+      "Edits": [
+        {
+          "Find": [
+            "                    consume();",
+            "                    payload = new BuildPayload(recipe, team);",
+            "                    payload.block().placeEffect.at(x, y, payload.size() / tilesize);",
+            "                    payVector.setZero();",
+            "                    progress %= 1f;"
+          ],
+          "Replace": [
+            "                    consume();",
+            "                    payload = new BuildPayload(recipe, team);",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(payload.block().placeEffect).at(x, y, payload.size() / tilesize);",
+            "                    payVector.setZero();",
+            "                    progress %= 1f;"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/payloads/PayloadDeconstructor.java",
+      "Edits": [
+        {
+          "Find": [
+            "",
+            "                    if(canProgress){",
+            "                        Fx.breakBlock.at(x, y, deconstructing.size() / tilesize);",
+            "",
+            "                        deconstructing = null;"
+          ],
+          "Replace": [
+            "",
+            "                    if(canProgress){",
+            "                        mindustry.graphics.LauncherMods.visibleEffect(Fx.breakBlock).at(x, y, deconstructing.size() / tilesize);",
+            "",
+            "                        deconstructing = null;"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/payloads/PayloadMassDriver.java",
+      "Edits": [
+        {
+          "Find": [
+            "                var other = lastOther;",
+            "                float cx = Angles.trnsx(other.turretRotation, length), cy = Angles.trnsy(other.turretRotation, length);",
+            "                receiveEffect.at(x - cx/2f, y - cy/2f, turretRotation);",
+            "                reloadCounter = 1f;",
+            "                Effect.shake(shake, shake, this);"
+          ],
+          "Replace": [
+            "                var other = lastOther;",
+            "                float cx = Angles.trnsx(other.turretRotation, length), cy = Angles.trnsy(other.turretRotation, length);",
+            "                mindustry.graphics.LauncherMods.visibleEffect(receiveEffect).at(x - cx/2f, y - cy/2f, turretRotation);",
+            "                reloadCounter = 1f;",
+            "                Effect.shake(shake, shake, this);"
+          ]
+        },
+        {
+          "Find": [
+            "",
+            "                                //effects",
+            "                                shootEffect.at(x + cx, y + cy, turretRotation);",
+            "                                smokeEffect.at(x, y, turretRotation);",
+            "",
+            "                                Effect.shake(shake, shake, this);",
+            "                                shootSound.at(x, y, Mathf.random(0.9f, 1.1f), shootSoundVolume);",
+            "                                transferEffect.at(x + cx, y + cy, turretRotation, new PayloadMassDriverData(x + cx, y + cy, other.x - cx, other.y - cy, payload));",
+            "                                Payload pay = payload;",
+            "                                other.recPayload = payload;"
+          ],
+          "Replace": [
+            "",
+            "                                //effects",
+            "                                mindustry.graphics.LauncherMods.visibleEffect(shootEffect).at(x + cx, y + cy, turretRotation);",
+            "                                mindustry.graphics.LauncherMods.visibleEffect(smokeEffect).at(x, y, turretRotation);",
+            "",
+            "                                Effect.shake(shake, shake, this);",
+            "                                shootSound.at(x, y, Mathf.random(0.9f, 1.1f), shootSoundVolume);",
+            "                                mindustry.graphics.LauncherMods.visibleEffect(transferEffect).at(x + cx, y + cy, turretRotation, new PayloadMassDriverData(x + cx, y + cy, other.x - cx, other.y - cy, payload));",
+            "                                Payload pay = payload;",
+            "                                other.recPayload = payload;"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/payloads/PayloadUnloader.java",
+      "Edits": [
+        {
+          "Find": [
+            "                //one-use, disposable block",
+            "                if(payload.block().instantDeconstruct){",
+            "                    payload.block().breakEffect.at(this, payload.block().size);",
+            "                    payload = null;",
+            "                }else{"
+          ],
+          "Replace": [
+            "                //one-use, disposable block",
+            "                if(payload.block().instantDeconstruct){",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(payload.block().breakEffect).at(this, payload.block().size);",
+            "                    payload = null;",
+            "                }else{"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/payloads/PayloadVoid.java",
+      "Edits": [
+        {
+          "Find": [
+            "            if(moveInPayload(false) && efficiency > 0){",
+            "                payload = null;",
+            "                incinerateEffect.at(this);",
+            "                incinerateSound.at(this);",
+            "            }"
+          ],
+          "Replace": [
+            "            if(moveInPayload(false) && efficiency > 0){",
+            "                payload = null;",
+            "                mindustry.graphics.LauncherMods.visibleEffect(incinerateEffect).at(this);",
+            "                incinerateSound.at(this);",
+            "            }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/power/ConsumeGenerator.java",
+      "Edits": [
+        {
+          "Find": [
+            "            //randomly produce the effect",
+            "            if(valid && Mathf.chanceDelta(effectChance)){",
+            "                generateEffect.at(x + Mathf.range(generateEffectRange), y + Mathf.range(generateEffectRange));",
+            "            }",
+            ""
+          ],
+          "Replace": [
+            "            //randomly produce the effect",
+            "            if(valid && Mathf.chanceDelta(effectChance)){",
+            "                mindustry.graphics.LauncherMods.visibleEffect(generateEffect).at(x + Mathf.range(generateEffectRange), y + Mathf.range(generateEffectRange));",
+            "            }",
+            ""
+          ]
+        },
+        {
+          "Find": [
+            "            if(hasItems && valid && generateTime <= 0f){",
+            "                consume();",
+            "                consumeEffect.at(x + Mathf.range(generateEffectRange), y + Mathf.range(generateEffectRange));",
+            "                generateTime = 1f;",
+            "            }"
+          ],
+          "Replace": [
+            "            if(hasItems && valid && generateTime <= 0f){",
+            "                consume();",
+            "                mindustry.graphics.LauncherMods.visibleEffect(consumeEffect).at(x + Mathf.range(generateEffectRange), y + Mathf.range(generateEffectRange));",
+            "                generateTime = 1f;",
+            "            }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/power/NuclearReactor.java",
+      "Edits": [
+        {
+          "Find": [
+            "                float smoke = 1.0f + (heat - smokeThreshold) / (1f - smokeThreshold); //ranges from 1.0 to 2.0",
+            "                if(Mathf.chance(smoke / 20.0 * delta())){",
+            "                    Fx.reactorsmoke.at(x + Mathf.range(size * tilesize / 2f),",
+            "                    y + Mathf.range(size * tilesize / 2f));",
+            "                }"
+          ],
+          "Replace": [
+            "                float smoke = 1.0f + (heat - smokeThreshold) / (1f - smokeThreshold); //ranges from 1.0 to 2.0",
+            "                if(Mathf.chance(smoke / 20.0 * delta())){",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(Fx.reactorsmoke).at(x + Mathf.range(size * tilesize / 2f),",
+            "                    y + Mathf.range(size * tilesize / 2f));",
+            "                }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/power/PowerGenerator.java",
+      "Edits": [
+        {
+          "Find": [
+            "            }",
+            "",
+            "            explodeEffect.at(this);",
+            "            explodeSound.at(this);",
+            ""
+          ],
+          "Replace": [
+            "            }",
+            "",
+            "            mindustry.graphics.LauncherMods.visibleEffect(explodeEffect).at(this);",
+            "            explodeSound.at(this);",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/power/ThermalGenerator.java",
+      "Edits": [
+        {
+          "Find": [
+            "",
+            "            if(productionEfficiency > 0.1f && Mathf.chanceDelta(effectChance)){",
+            "                generateEffect.at(x + Mathf.range(3f), y + Mathf.range(3f));",
+            "            }",
+            ""
+          ],
+          "Replace": [
+            "",
+            "            if(productionEfficiency > 0.1f && Mathf.chanceDelta(effectChance)){",
+            "                mindustry.graphics.LauncherMods.visibleEffect(generateEffect).at(x + Mathf.range(3f), y + Mathf.range(3f));",
+            "            }",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/power/VariableReactor.java",
+      "Edits": [
+        {
+          "Find": [
+            "",
+            "            if(Mathf.chanceDelta(effectChance * warmup)){",
+            "                effect.at(x, y, effectColor);",
+            "            }",
+            "        }"
+          ],
+          "Replace": [
+            "",
+            "            if(Mathf.chanceDelta(effectChance * warmup)){",
+            "                mindustry.graphics.LauncherMods.visibleEffect(effect).at(x, y, effectColor);",
+            "            }",
+            "        }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/production/BurstDrill.java",
+      "Edits": [
+        {
+          "Find": [
+            "                    Effect.shake(shake, shake, this);",
+            "                    drillSound.at(x, y, 1f + Mathf.range(drillSoundPitchRand), drillSoundVolume);",
+            "                    drillEffect.at(x + Mathf.range(drillEffectRnd), y + Mathf.range(drillEffectRnd), dominantItem.color);",
+            "                }",
+            "            }"
+          ],
+          "Replace": [
+            "                    Effect.shake(shake, shake, this);",
+            "                    drillSound.at(x, y, 1f + Mathf.range(drillSoundPitchRand), drillSoundVolume);",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(drillEffect).at(x + Mathf.range(drillEffectRnd), y + Mathf.range(drillEffectRnd), dominantItem.color);",
+            "                }",
+            "            }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/production/Drill.java",
+      "Edits": [
+        {
+          "Find": [
+            "",
+            "                if(Mathf.chanceDelta(updateEffectChance * warmup))",
+            "                    updateEffect.at(x + Mathf.range(size * 2f), y + Mathf.range(size * 2f));",
+            "            }else{",
+            "                lastDrillSpeed = 0f;"
+          ],
+          "Replace": [
+            "",
+            "                if(Mathf.chanceDelta(updateEffectChance * warmup))",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(updateEffect).at(x + Mathf.range(size * 2f), y + Mathf.range(size * 2f));",
+            "            }else{",
+            "                lastDrillSpeed = 0f;"
+          ]
+        },
+        {
+          "Find": [
+            "                progress %= delay;",
+            "",
+            "                if(wasVisible && Mathf.chanceDelta(drillEffectChance * warmup)) drillEffect.at(x + Mathf.range(drillEffectRnd), y + Mathf.range(drillEffectRnd), dominantItem.color);",
+            "            }",
+            "        }"
+          ],
+          "Replace": [
+            "                progress %= delay;",
+            "",
+            "                if(wasVisible && Mathf.chanceDelta(drillEffectChance * warmup)) mindustry.graphics.LauncherMods.visibleEffect(drillEffect).at(x + Mathf.range(drillEffectRnd), y + Mathf.range(drillEffectRnd), dominantItem.color);",
+            "            }",
+            "        }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/production/GenericCrafter.java",
+      "Edits": [
+        {
+          "Find": [
+            "",
+            "                if(wasVisible && Mathf.chanceDelta(updateEffectChance)){",
+            "                    updateEffect.at(x + Mathf.range(size * updateEffectSpread), y + Mathf.range(size * updateEffectSpread));",
+            "                }",
+            "            }else{"
+          ],
+          "Replace": [
+            "",
+            "                if(wasVisible && Mathf.chanceDelta(updateEffectChance)){",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(updateEffect).at(x + Mathf.range(size * updateEffectSpread), y + Mathf.range(size * updateEffectSpread));",
+            "                }",
+            "            }else{"
+          ]
+        },
+        {
+          "Find": [
+            "",
+            "            if(wasVisible){",
+            "                craftEffect.at(x, y);",
+            "            }",
+            "            progress %= 1f;"
+          ],
+          "Replace": [
+            "",
+            "            if(wasVisible){",
+            "                mindustry.graphics.LauncherMods.visibleEffect(craftEffect).at(x, y);",
+            "            }",
+            "            progress %= 1f;"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/production/Incinerator.java",
+      "Edits": [
+        {
+          "Find": [
+            "        public void handleItem(Building source, Item item){",
+            "            if(Mathf.chance(0.3)){",
+            "                effect.at(x, y);",
+            "            }",
+            "        }"
+          ],
+          "Replace": [
+            "        public void handleItem(Building source, Item item){",
+            "            if(Mathf.chance(0.3)){",
+            "                mindustry.graphics.LauncherMods.visibleEffect(effect).at(x, y);",
+            "            }",
+            "        }"
+          ]
+        },
+        {
+          "Find": [
+            "        public void handleLiquid(Building source, Liquid liquid, float amount){",
+            "            if(Mathf.chance(0.02)){",
+            "                effect.at(x, y);",
+            "            }",
+            "        }"
+          ],
+          "Replace": [
+            "        public void handleLiquid(Building source, Liquid liquid, float amount){",
+            "            if(Mathf.chance(0.02)){",
+            "                mindustry.graphics.LauncherMods.visibleEffect(effect).at(x, y);",
+            "            }",
+            "        }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/production/ItemIncinerator.java",
+      "Edits": [
+        {
+          "Find": [
+            "        public void handleItem(Building source, Item item){",
+            "            if(Mathf.chance(effectChance)){",
+            "                effect.at(x, y);",
+            "            }",
+            "        }"
+          ],
+          "Replace": [
+            "        public void handleItem(Building source, Item item){",
+            "            if(Mathf.chance(effectChance)){",
+            "                mindustry.graphics.LauncherMods.visibleEffect(effect).at(x, y);",
+            "            }",
+            "        }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/production/SolidPump.java",
+      "Edits": [
+        {
+          "Find": [
+            "                warmup = Mathf.lerpDelta(warmup, 1f, 0.02f);",
+            "                if(Mathf.chance(delta() * updateEffectChance))",
+            "                    updateEffect.at(x + Mathf.range(size * 2f), y + Mathf.range(size * 2f));",
+            "            }else{",
+            "                warmup = Mathf.lerpDelta(warmup, 0f, 0.02f);"
+          ],
+          "Replace": [
+            "                warmup = Mathf.lerpDelta(warmup, 1f, 0.02f);",
+            "                if(Mathf.chance(delta() * updateEffectChance))",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(updateEffect).at(x + Mathf.range(size * 2f), y + Mathf.range(size * 2f));",
+            "            }else{",
+            "                warmup = Mathf.lerpDelta(warmup, 0f, 0.02f);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/production/WallCrafter.java",
+      "Edits": [
+        {
+          "Find": [
+            "                //TODO make not chance based?",
+            "                if(wasVisible && cons && Mathf.chanceDelta(updateEffectChance * warmup)){",
+            "                    updateEffect.at(",
+            "                        dest.worldx() + Mathf.range(3f) - dx * tilesize,",
+            "                        dest.worldy() + Mathf.range(3f) - dy * tilesize,"
+          ],
+          "Replace": [
+            "                //TODO make not chance based?",
+            "                if(wasVisible && cons && Mathf.chanceDelta(updateEffectChance * warmup)){",
+            "                    mindustry.graphics.LauncherMods.visibleEffect(updateEffect).at(",
+            "                        dest.worldx() + Mathf.range(3f) - dx * tilesize,",
+            "                        dest.worldy() + Mathf.range(3f) - dy * tilesize,"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/storage/StorageBlock.java",
+      "Edits": [
+        {
+          "Find": [
+            "            Tile edge2 = Edges.getFacingEdge(self, source);",
+            "            if(edge != null && edge2 != null && self.wasVisible){",
+            "                Fx.coreBurn.at((edge.worldx() + edge2.worldx())/2f, (edge.worldy() + edge2.worldy())/2f);",
+            "            }",
+            "        }"
+          ],
+          "Replace": [
+            "            Tile edge2 = Edges.getFacingEdge(self, source);",
+            "            if(edge != null && edge2 != null && self.wasVisible){",
+            "                mindustry.graphics.LauncherMods.visibleEffect(Fx.coreBurn).at((edge.worldx() + edge2.worldx())/2f, (edge.worldy() + edge2.worldy())/2f);",
+            "            }",
+            "        }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/units/Reconstructor.java",
+      "Edits": [
+        {
+          "Find": [
+            "                            progress %= 1f;",
+            "                            Effect.shake(2f, 3f, this);",
+            "                            Fx.producesmoke.at(this);",
+            "                            consume();",
+            "                            Events.fire(new UnitCreateEvent(payload.unit, this));"
+          ],
+          "Replace": [
+            "                            progress %= 1f;",
+            "                            Effect.shake(2f, 3f, this);",
+            "                            mindustry.graphics.LauncherMods.visibleEffect(Fx.producesmoke).at(this);",
+            "                            consume();",
+            "                            Events.fire(new UnitCreateEvent(payload.unit, this));"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/entities/comp/BuildingComp.java",
+      "Edits": [
+        {
+          "Find": [
+            "                        next.damageContinuous(1);",
+            "                        if(Mathf.chanceDelta(0.1)){",
+            "                            Fx.fire.at(fx, fy);",
+            "                        }",
+            "                    }else if((liquid.temperature > 0.7f && other.temperature < 0.55f) || (other.temperature > 0.7f && liquid.temperature < 0.55f)){",
+            "                        liquids.remove(liquid, Math.min(liquids.get(liquid), 0.7f * Time.delta));",
+            "                        if(Mathf.chanceDelta(0.2f)){",
+            "                            Fx.steam.at(fx, fy);",
+            "                        }",
+            "                    }"
+          ],
+          "Replace": [
+            "                        next.damageContinuous(1);",
+            "                        if(Mathf.chanceDelta(0.1)){",
+            "                            mindustry.graphics.LauncherMods.visibleEffect(Fx.fire).at(fx, fy);",
+            "                        }",
+            "                    }else if((liquid.temperature > 0.7f && other.temperature < 0.55f) || (other.temperature > 0.7f && liquid.temperature < 0.55f)){",
+            "                        liquids.remove(liquid, Math.min(liquids.get(liquid), 0.7f * Time.delta));",
+            "                        if(Mathf.chanceDelta(0.2f)){",
+            "                            mindustry.graphics.LauncherMods.visibleEffect(Fx.steam).at(fx, fy);",
+            "                        }",
+            "                    }"
+          ]
+        },
+        {
+          "Find": [
+            "        if(isHealSuppressed()){",
+            "            if(Mathf.chanceDelta(0.03)){",
+            "                Fx.regenSuppressParticle.at(x + Mathf.range(block.size * tilesize/2f - 1f), y + Mathf.range(block.size * tilesize/2f - 1f), suppressColor);",
+            "            }",
+            ""
+          ],
+          "Replace": [
+            "        if(isHealSuppressed()){",
+            "            if(Mathf.chanceDelta(0.03)){",
+            "                mindustry.graphics.LauncherMods.visibleEffect(Fx.regenSuppressParticle).at(x + Mathf.range(block.size * tilesize/2f - 1f), y + Mathf.range(block.size * tilesize/2f - 1f), suppressColor);",
+            "            }",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/entities/bullet/BulletType.java",
+      "Edits": [
+        {
+          "Find": [
+            "",
+            "    public void hit(Bullet b, float x, float y, boolean createFrags){",
+            "        hitEffect.at(x, y, b.rotation(), hitColor);",
+            "        hitSound.at(x, y, hitSoundPitch + Mathf.range(hitSoundPitchRange), hitSoundVolume);",
+            "",
+            "        Effect.shake(hitShake, hitShake, b);",
+            "",
+            "        if(createFrags && fragOnHit){"
+          ],
+          "Replace": [
+            "",
+            "    public void hit(Bullet b, float x, float y, boolean createFrags){",
+            "        mindustry.graphics.LauncherMods.visibleEffect(hitEffect).at(x, y, b.rotation(), hitColor);",
+            "        hitSound.at(x, y, hitSoundPitch + Mathf.range(hitSoundPitchRange), hitSoundVolume);",
+            "",
+            "        Effect.shake(hitShake, hitShake, b);",
+            "",
+            "        if(createFrags && fragOnHit){"
+          ]
+        },
+        {
+          "Find": [
+            "            hit(b, b.x, b.y, false);",
+            "        }else{",
+            "            createUnits(b, b.x, b.y);",
+            "        }",
+            "",
+            "        despawnEffect.at(b.x, b.y, b.rotation(), hitColor);",
+            "        despawnSound.at(b, 1f + Mathf.range(hitSoundPitchRange));",
+            "",
+            "        Effect.shake(despawnShake, despawnShake, b);",
+            "    }",
+            "",
+            "    /** Called when the bullet is removed for any reason. */",
+            "    public void removed(Bullet b){",
+            "        if(trailLength > 0 && b.trail != null && b.trail.size() > 0){",
+            "            Fx.trailFade.at(b.x, b.y, trailWidth, trailColor, b.trail.copy());",
+            "        }",
+            "",
+            "        if(b.frags == 0 && fragOnDespawn && fragBullet != null){",
+            "            createFrags(b, b.x, b.y);"
+          ],
+          "Replace": [
+            "            hit(b, b.x, b.y, false);",
+            "        }else{",
+            "            createUnits(b, b.x, b.y);",
+            "        }",
+            "",
+            "        mindustry.graphics.LauncherMods.visibleEffect(despawnEffect).at(b.x, b.y, b.rotation(), hitColor);",
+            "        despawnSound.at(b, 1f + Mathf.range(hitSoundPitchRange));",
+            "",
+            "        Effect.shake(despawnShake, despawnShake, b);",
+            "    }",
+            "",
+            "    /** Called when the bullet is removed for any reason. */",
+            "    public void removed(Bullet b){",
+            "        if(trailLength > 0 && b.trail != null && b.trail.size() > 0 && !mindustry.graphics.LauncherMods.distant()){",
+            "            Fx.trailFade.at(b.x, b.y, trailWidth, trailColor, b.trail.copy());",
+            "        }",
+            "",
+            "        if(b.frags == 0 && fragOnDespawn && fragBullet != null){",
+            "            createFrags(b, b.x, b.y);"
+          ]
+        },
+        {
+          "Find": [
+            "                if(trailSpread > 0){",
+            "                    Tmp.v1.rnd(Mathf.random(trailSpread));",
+            "                }else{",
+            "                    Tmp.v1.setZero();",
+            "                }",
+            "                trailEffect.at(b.x + Tmp.v1.x, b.y + Tmp.v1.y, trailRotation ? b.rotation() : trailParam, trailColor);",
+            "            }",
+            "        }",
+            "",
+            "        if(trailInterval > 0f && canSpawn){",
+            "            if(b.timer(0, trailInterval)){",
+            "                if(trailSpread > 0){",
+            "                    Tmp.v1.rnd(Mathf.random(trailSpread));",
+            "                }else{",
+            "                    Tmp.v1.setZero();",
+            "                }",
+            "                trailEffect.at(b.x + Tmp.v1.x, b.y + Tmp.v1.y, trailRotation ? b.rotation() : trailParam, trailColor);",
+            "            }",
+            "        }"
+          ],
+          "Replace": [
+            "                if(trailSpread > 0){",
+            "                    Tmp.v1.rnd(Mathf.random(trailSpread));",
+            "                }else{",
+            "                    Tmp.v1.setZero();",
+            "                }",
+            "                mindustry.graphics.LauncherMods.visibleEffect(trailEffect).at(b.x + Tmp.v1.x, b.y + Tmp.v1.y, trailRotation ? b.rotation() : trailParam, trailColor);",
+            "            }",
+            "        }",
+            "",
+            "        if(trailInterval > 0f && canSpawn){",
+            "            if(b.timer(0, trailInterval)){",
+            "                if(trailSpread > 0){",
+            "                    Tmp.v1.rnd(Mathf.random(trailSpread));",
+            "                }else{",
+            "                    Tmp.v1.setZero();",
+            "                }",
+            "                mindustry.graphics.LauncherMods.visibleEffect(trailEffect).at(b.x + Tmp.v1.x, b.y + Tmp.v1.y, trailRotation ? b.rotation() : trailParam, trailColor);",
+            "            }",
+            "        }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/draw/DrawParticles.java",
+      "Edits": [
+        {
+          "Find": [
+            "    @Override",
+            "    public void draw(Building build){",
+            "        if(build.warmup() > 0f){",
+            "            float a = alpha * build.warmup();"
+          ],
+          "Replace": [
+            "    @Override",
+            "    public void draw(Building build){",
+            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        if(build.warmup() > 0f){",
+            "            float a = alpha * build.warmup();"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/draw/DrawSoftParticles.java",
+      "Edits": [
+        {
+          "Find": [
+            "    @Override",
+            "    public void draw(Building build){",
+            "",
+            "        if(build.warmup() > 0f && color.a > 0.001f){"
+          ],
+          "Replace": [
+            "    @Override",
+            "    public void draw(Building build){",
+            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "",
+            "        if(build.warmup() > 0f && color.a > 0.001f){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/draw/DrawCircles.java",
+      "Edits": [
+        {
+          "Find": [
+            "    @Override",
+            "    public void draw(Building build){",
+            "        if(build.warmup() <= 0.001f) return;",
+            ""
+          ],
+          "Replace": [
+            "    @Override",
+            "    public void draw(Building build){",
+            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        if(build.warmup() <= 0.001f) return;",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/draw/DrawCrucibleFlame.java",
+      "Edits": [
+        {
+          "Find": [
+            "    @Override",
+            "    public void draw(Building build){",
+            "",
+            "        if(build.warmup() > 0f && flameColor.a > 0.001f){"
+          ],
+          "Replace": [
+            "    @Override",
+            "    public void draw(Building build){",
+            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "",
+            "        if(build.warmup() > 0f && flameColor.a > 0.001f){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/draw/DrawPlasma.java",
+      "Edits": [
+        {
+          "Find": [
+            "    @Override",
+            "    public void drawLight(Building build){",
+            "        Drawf.light(build.x, build.y, (110f + Mathf.absin(5, 5f)) * build.warmup(), Tmp.c1.set(plasma2).lerp(plasma1, Mathf.absin(7f, 0.2f)), 0.8f * build.warmup());",
+            "    }"
+          ],
+          "Replace": [
+            "    @Override",
+            "    public void drawLight(Building build){",
+            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        Drawf.light(build.x, build.y, (110f + Mathf.absin(5, 5f)) * build.warmup(), Tmp.c1.set(plasma2).lerp(plasma1, Mathf.absin(7f, 0.2f)), 0.8f * build.warmup());",
+            "    }"
+          ]
+        },
+        {
+          "Find": [
+            "    @Override",
+            "    public void draw(Building build){",
+            "        Draw.blend(Blending.additive);",
+            "        for(int i = 0; i < regions.length; i++){"
+          ],
+          "Replace": [
+            "    @Override",
+            "    public void draw(Building build){",
+            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        Draw.blend(Blending.additive);",
+            "        for(int i = 0; i < regions.length; i++){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/draw/DrawPulseShape.java",
+      "Edits": [
+        {
+          "Find": [
+            "    @Override",
+            "    public void draw(Building build){",
+            "        float pz = Draw.z();",
+            "        if(layer > 0) Draw.z(layer);"
+          ],
+          "Replace": [
+            "    @Override",
+            "    public void draw(Building build){",
+            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        float pz = Draw.z();",
+            "        if(layer > 0) Draw.z(layer);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/draw/DrawFlame.java",
+      "Edits": [
+        {
+          "Find": [
+            "            Draw.rect(top, build.x, build.y);",
+            "",
+            "            Draw.alpha(((1f - g) + Mathf.absin(Time.time, 8f, g) + Mathf.random(r) - r) * build.warmup());",
+            "",
+            "            Draw.tint(flameColor);"
+          ],
+          "Replace": [
+            "            Draw.rect(top, build.x, build.y);",
+            "",
+            "            float flameAlpha = ((1f - g) + Mathf.absin(Time.time, 8f, g) + Mathf.random(r) - r) * build.warmup();",
+            "            if(mindustry.graphics.LauncherMods.distant()){",
+            "                Draw.color();",
+            "                return;",
+            "            }",
+            "            Draw.alpha(flameAlpha);",
+            "",
+            "            Draw.tint(flameColor);"
+          ]
+        },
+        {
+          "Find": [
+            "    @Override",
+            "    public void drawLight(Building build){",
+            "        Drawf.light(build.x + flameX, build.y + flameY, (lightRadius + Mathf.absin(lightSinScl, lightSinMag)) * build.warmup() * build.block.size, flameColor, lightAlpha);",
+            "    }"
+          ],
+          "Replace": [
+            "    @Override",
+            "    public void drawLight(Building build){",
+            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        Drawf.light(build.x + flameX, build.y + flameY, (lightRadius + Mathf.absin(lightSinScl, lightSinMag)) * build.warmup() * build.block.size, flameColor, lightAlpha);",
+            "    }"
+          ]
+        }
+      ]
+    }
+  ],
+  "Sources": [
+    {
+      "Path": "core/src/mindustry/ui/fragments/LauncherMenu.java",
+      "Asset": "LauncherMenu.java"
+    },
+    {
+      "Path": "core/src/mindustry/graphics/LauncherMods.java",
+      "Asset": "LauncherMods.java"
+    }
+  ]
+}

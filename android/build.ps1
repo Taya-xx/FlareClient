@@ -43,6 +43,7 @@ Get-ChildItem -LiteralPath "$runtimeRoot/assets/toolchain" -Filter '*.zip' -File
 }
 $catalog | ConvertTo-Json -Depth 4 -Compress | Set-Content -LiteralPath "$toolAssets/catalog.json" -Encoding utf8NoBOM
 Copy-Item -LiteralPath "$PSScriptRoot/builder/on-device-build.py", "$PSScriptRoot/builder/LauncherSaveProvider.java" -Destination $assets
+Copy-Item -LiteralPath "$PSScriptRoot/../patches/performance.json", "$PSScriptRoot/../patches/LauncherMenu.java", "$PSScriptRoot/../patches/LauncherMods.java" -Destination $assets
 $menu = (New-Item -ItemType Directory -Path (Join-Path $assets 'menu')).FullName
 foreach ($texture in 'flare','flare-shadow','darksand1','darksand2','darksand3','dune-wall1','dune-wall2','dune-wall-large',
     'ore-coal1','ore-coal2','ore-coal3','basalt-boulder1','basalt-boulder2') {

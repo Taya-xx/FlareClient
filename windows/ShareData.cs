@@ -31,7 +31,8 @@ public enum SharePart
     Servers = 1 << 14,
     Screenshots = 1 << 15,
     EditorOptions = 1 << 16,
-    Records = 1 << 17
+    Records = 1 << 17,
+    LauncherMods = 1 << 18
 }
 
 public sealed record SharedUser(Guid Id, string Name, string Family, SharePart Shares);
@@ -91,7 +92,7 @@ internal static class ShareData
 
     internal static bool IncludesSettings(SharePart parts) => (parts & ~FileOnly) != 0;
     internal static IEnumerable<ShareGroup> GroupsFor(string family) =>
-        family == "Classic" ? Groups.Where(group => (group.Parts & LaterFeatures) == 0) : Groups;
+        Groups.Where(group => family != "Classic" || (group.Parts & LaterFeatures) == 0);
 
     internal static SharePart FilePart(string relative)
     {
@@ -121,6 +122,7 @@ internal static class ShareData
     internal static SharePart SettingPart(string key)
     {
         string name = key.ToLowerInvariant();
+        if (name.StartsWith("launcher-mod-", StringComparison.Ordinal)) return SharePart.LauncherMods;
         if (PrivateKeys.Contains(name) || Matches(name, "uuid-", "usid-", "banned", "ip-bans", "subnet-bans"))
             return SharePart.None;
         if (name == "unlocks" || name.EndsWith("-unlocked") || Matches(name, "unlock-", "unlocked-"))
@@ -173,13 +175,17 @@ internal static class ShareData
         if (parts == SharePart.None) return;
         var selected = Files(source.Files).Select(file => (File: file, Relative: Path.GetRelativePath(source.Files, file)))
             .Where(entry => (FilePart(entry.Relative) & parts) != 0).ToArray();
-        foreach (string file in Files(target.Files).Where(file => (FilePart(Path.GetRelativePath(target.Files, file)) & parts) != 0).ToArray())
-            File.Delete(file);
+        var retained = selected.Select(entry => entry.Relative).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in selected)
         {
             string path = Path.Combine(target.Files, entry.Relative);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.Copy(entry.File, path, true);
+            ReplaceFile(path, temp => File.Copy(entry.File, temp));
+        }
+        foreach (string file in Files(target.Files))
+        {
+            string relative = Path.GetRelativePath(target.Files, file);
+            if ((FilePart(relative) & parts) != 0 && !retained.Contains(relative)) File.Delete(file);
         }
 
         if (!IncludesSettings(parts)) return;
@@ -242,13 +248,13 @@ internal static class ShareData
     {
         Directory.CreateDirectory(location.Files);
         string file = Path.Combine(location.Files, location.SettingsFile);
+        ReplaceFile(file, temp => ArcDocument.Write(temp, settings));
         if (location.SettingsFile == "settings.bin")
         {
             File.Delete(Path.Combine(location.Files, "settings_backup.bin"));
             string history = Path.Combine(location.Files, "settings_backups");
             if (Directory.Exists(history)) Directory.Delete(history, true);
         }
-        ArcDocument.Write(file, settings);
     }
 
     private static void MergePreferences(string source, string target, SharePart parts)
@@ -279,7 +285,18 @@ internal static class ShareData
         var doc = new XDocument(new XDeclaration("1.0", "UTF-8", null),
             new XDocumentType("properties", null, "http://java.sun.com/dtd/properties.dtd", null),
             new XElement("properties", settings.Select(pair => new XElement("entry", new XAttribute("key", pair.Key), pair.Value))));
-        doc.Save(path);
+        ReplaceFile(path, temp => doc.Save(temp));
+    }
+
+    private static void ReplaceFile(string path, Action<string> write)
+    {
+        string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            write(temp);
+            File.Move(temp, path, true);
+        }
+        finally { File.Delete(temp); }
     }
 }
 
@@ -318,7 +335,6 @@ internal static class ArcDocument
 
     internal static void Write(string path, Dictionary<string, byte[]> values)
     {
-        if (values.Count == 0) { File.Delete(path); return; }
         using var stream = File.Create(path);
         Span<byte> count = stackalloc byte[4];
         BinaryPrimitives.WriteInt32BigEndian(count, values.Count);

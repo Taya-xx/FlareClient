@@ -29,6 +29,7 @@
     <string name="delete_profile">Delete profile</string>
     <string name="delete_user">Delete user</string>
     <string name="delete_sync">This also removes the item from the synced list.</string>
+    <string name="delete_user_copy">Currently shared data will be copied to each linked profile before the user is deleted and the profiles are unlinked.</string>
     <string name="profile_required">Enter a name and select a version.</string>
     <string name="user_required">Enter a user name.</string>
     <string name="background_title">Home background animation</string>
@@ -87,6 +88,12 @@
     <string name="oauth_denied">The GitHub authorization request was declined.</string>
     <string name="oauth_failed">GitHub authorization could not be completed (%1$s).</string>
     <string name="oauth_expired">GitHub authorization timed out.</string>
+    <string name="github_credential_save_failed">Could not save GitHub credentials.</string>
+    <string name="game_edition">Game edition</string>
+    <string name="vanilla_edition">Vanilla</string>
+    <string name="launcher_edition">Launcher-modified</string>
+    <string name="performance_detail">The launcher-modified edition adds a custom in-game menu and performance improvements.</string>
+    <string name="performance_unavailable">The launcher-modified edition is currently available for v160.8.</string>
     <string name="sync_done">Sync complete</string>
     <string name="sync_conflicts">Applied this device’s changes to sync conflicts (%1$d).</string>
     <string name="sync_pending">Sync pending · %1$s</string>

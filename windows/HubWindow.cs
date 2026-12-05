@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Shell;
 
@@ -51,8 +52,11 @@ internal sealed partial class HubWindow : Window
     private Page currentPage;
     private bool closeRequested;
     private bool localOperation;
+    private bool editing;
     private Task? catalogRequest;
     private event Action? LanguageChanged;
+    private event Action? OperationChanged;
+    private bool OperationInProgress => currentBuild is not null || localOperation;
 
     private enum Page { Home, Profiles, Users, Settings }
 
@@ -99,24 +103,30 @@ internal sealed partial class HubWindow : Window
         shell.Children.Add(rail);
 
         var screen = new Grid();
-        screen.RowDefinitions.Add(new());
-        screen.RowDefinitions.Add(new() { Height = GridLength.Auto });
-        screen.RowDefinitions.Add(new() { Height = GridLength.Auto });
         screen.Children.Add(content);
+
+        var notices = new StackPanel
+        {
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            MaxWidth = 440,
+            Margin = new(14)
+        };
+        var shadow = new DropShadowEffect { BlurRadius = 22, ShadowDepth = 3, Direction = 270, Opacity = .45 };
+        shadow.Freeze();
         syncLoadingBox = Frame(LoadingSkeleton(Tr("SyncLoading"), 1), Panel, BorderColor, 10);
         syncLoadingBox.Padding = new(12, 8, 12, 8);
-        syncLoadingBox.Margin = new(12, 0, 12, 10);
-        syncLoadingBox.MaxWidth = 570;
+        syncLoadingBox.Margin = new(0, 0, 0, 8);
         syncLoadingBox.Visibility = Visibility.Collapsed;
-        Grid.SetRow(syncLoadingBox, 1);
-        screen.Children.Add(syncLoadingBox);
+        syncLoadingBox.IsHitTestVisible = false;
+        syncLoadingBox.Effect = shadow;
+        notices.Children.Add(syncLoadingBox);
         statusBox = Frame(StatusBar(), Panel, BorderColor, 10);
-        statusBox.Margin = new(12, 0, 12, 10);
-        statusBox.HorizontalAlignment = HorizontalAlignment.Stretch;
         statusBox.Visibility = Visibility.Collapsed;
-        statusBox.MaxWidth = 570;
-        Grid.SetRow(statusBox, 2);
-        screen.Children.Add(statusBox);
+        statusBox.Effect = shadow;
+        notices.Children.Add(statusBox);
+        screen.Children.Add(notices);
+
         Grid.SetRow(screen, 1);
         Grid.SetColumn(screen, 1);
         shell.Children.Add(screen);
@@ -205,7 +215,6 @@ internal sealed partial class HubWindow : Window
 
     private void Navigate(Page page)
     {
-        if (currentBuild is not null || localOperation) return;
         currentPage = page;
         foreach (var (key, button) in tabs)
         {
@@ -219,10 +228,35 @@ internal sealed partial class HubWindow : Window
         });
     }
 
-    private void Replace(UIElement view)
+    private void Replace(UIElement view, bool editor = false)
     {
+        editing = editor;
         content.Children.Clear();
         content.Children.Add(view);
+    }
+
+    private void RefreshPage(Page page)
+    {
+        if (currentPage == page && !editing) Navigate(page);
+    }
+
+    private Action GuardOperation(Button button, Func<bool>? available = null)
+    {
+        void Refresh() => button.IsEnabled = !OperationInProgress && (available?.Invoke() ?? true);
+        button.Loaded += (_, _) =>
+        {
+            OperationChanged += Refresh;
+            Refresh();
+        };
+        button.Unloaded += (_, _) => OperationChanged -= Refresh;
+        Refresh();
+        return Refresh;
+    }
+
+    private void SetBuild(CancellationTokenSource? build)
+    {
+        currentBuild = build;
+        OperationChanged?.Invoke();
     }
 
     private UIElement Home()
@@ -256,7 +290,7 @@ internal sealed partial class HubWindow : Window
         play.MinHeight = 82;
         play.Padding = new(13, 8, 13, 8);
         play.BorderBrush = Art.Brush("#66E8E4D8");
-        play.IsEnabled = last is not null;
+        GuardOperation(play, () => last is not null);
         if (last is not null) play.Click += async (_, _) => await PlayAsync(last);
         center.Children.Add(play);
         home.Children.Add(VerticalScroll(center));
@@ -312,6 +346,7 @@ internal sealed partial class HubWindow : Window
         AutomationProperties.SetName(play, Tr("PlayNamed", profile.Name));
         play.Margin = new(0, 0, 5, 0);
         play.BorderThickness = new(0);
+        GuardOperation(play);
         play.Click += async (_, _) => await PlayAsync(profile);
         controls.Children.Add(play);
         var edit = Button(IconShape("settings", 17), Tr("NamedProfileSettings", profile.Name), Raised, 7);
@@ -367,7 +402,7 @@ internal sealed partial class HubWindow : Window
     private void EditProfile(Profile? profile)
     {
         var page = PageStack(profile is null ? Tr("NewProfile") : Tr("ProfileSettings"), out var body, 810);
-        Replace(page);
+        Replace(page, editor: true);
         var form = new StackPanel();
         body.Children.Add(form);
         var image = new Image { Source = DefaultImage, Width = 85, Height = 85, Stretch = Stretch.Uniform };
@@ -462,6 +497,24 @@ internal sealed partial class HubWindow : Window
         var versionLoading = LoadingSkeleton(Tr("FetchingReleases"), 3);
         versionLoading.Visibility = profile is null ? Visibility.Visible : Visibility.Collapsed;
         form.Children.Add(versionLoading);
+        bool optimizeProfile = profile?.Optimized ?? true;
+        string vanillaName = Tr("VanillaEdition"), modifiedName = Tr("LauncherEdition");
+        var vanilla = Button(vanillaName, vanillaName, Panel, 8, animate: true);
+        var modified = Button(modifiedName, modifiedName, Panel, 8, animate: true);
+        vanilla.MinHeight = modified.MinHeight = 40;
+        vanilla.Margin = new(0, 0, 8, 0);
+        var editions = new UniformGrid { Columns = 2, Margin = new(0, 0, 0, 5) };
+        editions.Children.Add(vanilla);
+        editions.Children.Add(modified);
+        var editionLabel = FieldLabel(Tr("GameEdition"));
+        editionLabel.Margin = new(0, 12, 0, 5);
+        form.Children.Add(editionLabel);
+        form.Children.Add(editions);
+        var optimizationDetail = Label("", 12, Muted);
+        optimizationDetail.TextWrapping = TextWrapping.Wrap;
+        form.Children.Add(optimizationDetail);
+        vanilla.Click += (_, _) => { optimizeProfile = false; DrawEdition(); };
+        modified.Click += (_, _) => { optimizeProfile = true; DrawEdition(); };
         if (profile is null) groups.Visibility = versionControls.Visibility = Visibility.Collapsed;
 
         var drop = Button("", Tr("ChooseRelease"), Panel, 8);
@@ -547,8 +600,25 @@ internal sealed partial class HubWindow : Window
             dropList.SelectedItem = selected;
             DrawDropdown();
         }
+        void DrawEdition()
+        {
+            bool supported = PerformancePatch.Supports(selected?.Tag);
+            bool useModified = supported && optimizeProfile;
+            modified.IsEnabled = supported;
+            StyleEdition(vanilla, !useModified);
+            StyleEdition(modified, useModified);
+            optimizationDetail.Text = Tr(supported ? "PerformanceDetail" : "PerformanceUnavailable");
+        }
+        void StyleEdition(Button button, bool active)
+        {
+            button.Background = active ? Raised : Panel;
+            button.Foreground = active ? Accent : Ink;
+            button.BorderBrush = active ? Accent : BorderColor;
+            AutomationProperties.SetItemStatus(button, active ? Tr("Selected") : "");
+        }
         void DrawDropdown()
         {
+            DrawEdition();
             userPicker.ShowFamily(selected?.Group);
             var line = new DockPanel();
             var chevron = IconShape("chevron", 14, Muted);
@@ -585,7 +655,7 @@ internal sealed partial class HubWindow : Window
         primaryActions.Children.Add(save);
         cancel.Click += (_, _) => Navigate(Page.Profiles);
         bool ready = profile is not null;
-        save.IsEnabled = ready;
+        var refreshSave = GuardOperation(save, () => ready);
         bool loading = false;
         retry.Click += async (_, _) => await LoadLiveCatalog();
         if (profile is null) page.Loaded += async (_, _) => await LoadLiveCatalog();
@@ -595,7 +665,7 @@ internal sealed partial class HubWindow : Window
             if (loading) return;
             loading = true;
             ready = false;
-            save.IsEnabled = false;
+            refreshSave();
             retry.Visibility = Visibility.Collapsed;
             connectionText.Visibility = Visibility.Collapsed;
             versionLoading.Visibility = Visibility.Visible;
@@ -608,7 +678,7 @@ internal sealed partial class HubWindow : Window
                 BuildTabs();
                 groups.Visibility = versionControls.Visibility = Visibility.Visible;
                 ready = true;
-                save.IsEnabled = true;
+                refreshSave();
                 connectionText.Text = Tr("InternetRequired");
             }
             catch (Exception) when (!lifetime.IsCancellationRequested)
@@ -628,15 +698,25 @@ internal sealed partial class HubWindow : Window
 
         save.Click += async (_, _) =>
         {
-            if (!ready || currentBuild is not null) return;
+            if (!ready || OperationInProgress) return;
             string trimmed = name.Text.Trim();
             if (trimmed.Length == 0) { validation.Text = Tr("EnterProfileName"); name.Focus(); return; }
             if (selected is null) { validation.Text = Tr("SelectVersion"); return; }
+            if (profile is not null && storage.State.Profiles.FirstOrDefault(item => item.Id == profile.Id) != profile)
+            {
+                validation.Text = Tr("ProfileChangedDuringEdit");
+                return;
+            }
             var id = profile?.Id ?? Guid.NewGuid();
             var release = selected;
-            string? file = useDefault ? null : profile?.ImageFile;
-            var next = new Profile(id, trimmed, description.Text.Trim(), release.Tag, file, userPicker.Selected);
-            if (profile is not null && (next.Tag != profile.Tag || next.UserId != profile.UserId) && builder.ProfileRunning(profile))
+            var original = profile;
+            var submittedImage = chosen;
+            bool submittedDefault = useDefault;
+            string? file = submittedDefault ? null : original?.ImageFile;
+            var next = new Profile(id, trimmed, description.Text.Trim(), release.Tag, file, userPicker.Selected,
+                PerformancePatch.Supports(release.Tag) && optimizeProfile);
+            if (profile is not null && (next.Tag != profile.Tag || next.UserId != profile.UserId ||
+                next.Optimized != profile.Optimized) && builder.ProfileRunning(profile))
             {
                 validation.Text = Tr("ProfileInUse");
                 return;
@@ -645,6 +725,7 @@ internal sealed partial class HubWindow : Window
             int? buildStep = null;
             Button? cancelButton = null;
             bool saved = false;
+            bool keepEditing = false;
             try
             {
                 bool needsFiles = builder.FindBuild(next) is not { } existing
@@ -653,8 +734,8 @@ internal sealed partial class HubWindow : Window
                 {
                     if (builder.ProfileRunning(next))
                     { validation.Text = Tr("CloseGameToRebuild"); return; }
-                    currentBuild = cancelSource;
-                    form.IsEnabled = false;
+                    SetBuild(cancelSource);
+                    if (original is null) form.IsEnabled = false;
                     validation.Text = "";
                     buildStep = 2;
                     cancelButton = ActionButton(Tr("Cancel"), () => cancelSource.Cancel());
@@ -669,25 +750,36 @@ internal sealed partial class HubWindow : Window
                     await Task.Run(() => builder.BuildAsync(next, release, progress, cancelSource.Token), cancelSource.Token);
                     cancelSource.Token.ThrowIfCancellationRequested();
                 }
-                if (chosen is not null)
+                if (submittedImage is not null)
                 {
                     file = $"image-{Guid.NewGuid():N}.png";
                     Directory.CreateDirectory(paths.ProfileDirectory(id));
                     var encoder = new PngBitmapEncoder();
-                    encoder.Frames.Add(BitmapFrame.Create(chosen));
+                    encoder.Frames.Add(BitmapFrame.Create(submittedImage));
                     using var stream = File.Create(Path.Combine(paths.ProfileDirectory(id), file));
                     encoder.Save(stream);
                 }
-                storage.SaveProfile(next with { ImageFile = file }, release.Group);
+                var committed = next with { ImageFile = file };
+                storage.SaveProfile(committed, release.Group);
                 saved = true;
-                if (profile?.ImageFile is not null && profile.ImageFile != file)
-                    TryDeleteImage(paths.Image(profile));
-                Notice(profile is null ? Tr("ProfileCreated", next.Name) : Tr("ProfileSaved", next.Name));
+                if (original?.ImageFile is not null && original.ImageFile != file)
+                    TryDeleteImage(paths.Image(original));
+                if (original is not null)
+                {
+                    bool sameImage = ReferenceEquals(chosen, submittedImage) && useDefault == submittedDefault;
+                    keepEditing = !sameImage || name.Text.Trim() != next.Name ||
+                        description.Text.Trim() != next.Description || selected?.Tag != next.Tag ||
+                        userPicker.Selected != next.UserId ||
+                        (PerformancePatch.Supports(selected?.Tag) && optimizeProfile) != next.Optimized;
+                    profile = committed;
+                    if (sameImage) chosen = null;
+                }
+                Notice(original is null ? Tr("ProfileCreated", next.Name) : Tr("ProfileSaved", next.Name));
             }
             catch (OperationCanceledException) { Notice(Tr("PreparationCancelled", release.Tag)); }
             catch (Exception ex)
             {
-                if (file is not null && file != profile?.ImageFile)
+                if (file is not null && file != original?.ImageFile)
                     TryDeleteImage(Path.Combine(paths.ProfileDirectory(id), file));
                 validation.Text = Tr("ProfileSaveFailed", ex.Message);
                 string log = paths.BuildLog(release.Tag);
@@ -696,9 +788,9 @@ internal sealed partial class HubWindow : Window
             }
             finally
             {
-                currentBuild = null;
+                if (currentBuild == cancelSource) SetBuild(null);
                 form.IsEnabled = true;
-                if (!saved && profile is null)
+                if (!saved && original is null)
                 {
                     try
                     {
@@ -709,7 +801,8 @@ internal sealed partial class HubWindow : Window
                     catch (UnauthorizedAccessException) { }
                 }
                 if (closeRequested) Close();
-                else if (saved) Navigate(Page.Profiles);
+                else if (saved && content.Children.Contains(page) && !keepEditing) Navigate(Page.Profiles);
+                else if (saved) RefreshPage(Page.Profiles);
             }
         };
         FrameworkElement actions = primaryActions;
@@ -717,6 +810,7 @@ internal sealed partial class HubWindow : Window
         {
             var remove = Button(Label(Tr("DeleteProfile"), 13, Danger), Tr("DeleteProfile"), Transparent, 7);
             remove.MinHeight = 40;
+            GuardOperation(remove);
             remove.Click += (_, _) => DeleteProfile(profile, validation);
             var directory = ButtonWithIcon("folder", Tr("SaveFolder"), Panel, Ink, 7);
             directory.MinHeight = 40;
@@ -741,12 +835,12 @@ internal sealed partial class HubWindow : Window
         body.Children.Add(Frame(settings, Panel, BorderColor, 11));
         if (githubSession is { } session)
         {
-            AddSetting(Tr("GitHubAccount"), $"{session.Account.Login}  ·  {session.Repository}", Tr("Logout"), _ => LogoutGitHub());
-            AddSetting(Tr("GitHubSync"), Tr("SyncContents"), Tr("Sync"), async _ => await SyncGitHubAsync(true));
+            GuardOperation(AddSetting(Tr("GitHubAccount"), $"{session.Account.Login}  ·  {session.Repository}", Tr("Logout"), _ => LogoutGitHub()).Button);
+            GuardOperation(AddSetting(Tr("GitHubSync"), Tr("SyncContents"), Tr("Sync"), async _ => await SyncGitHubAsync(true)).Button);
         }
         else
         {
-            AddSetting(Tr("GitHubAccount"), Tr("ConnectSyncRepo"), Tr("GitHubLogin"), async _ => await LoginGitHubAsync());
+            GuardOperation(AddSetting(Tr("GitHubAccount"), Tr("ConnectSyncRepo"), Tr("GitHubLogin"), async _ => await LoginGitHubAsync()).Button);
         }
         var languages = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         foreach (var language in Languages)
@@ -772,15 +866,16 @@ internal sealed partial class HubWindow : Window
                 }
                 Language = XmlLanguage.GetLanguage(language.Code);
                 LanguageChanged?.Invoke();
-                statusBox.Visibility = Visibility.Collapsed;
+                if (currentBuild is null) statusBox.Visibility = Visibility.Collapsed;
                 Replace(Settings(focusLanguage: true));
             };
             languages.Children.Add(choice);
         }
         AddSettingRow(Tr("Language"), Tr("LanguageDetail"), languages);
-        AddSetting(Tr("BackgroundAnimation"), Tr("BackgroundDetail"),
+        var animation = AddSetting(Tr("BackgroundAnimation"), Tr("BackgroundDetail"),
             storage.State.AnimatedMenu ? Tr("On") : Tr("Off"), button =>
             {
+                if (OperationInProgress) return;
                 try
                 {
                     storage.SetAnimation(!storage.State.AnimatedMenu);
@@ -789,6 +884,7 @@ internal sealed partial class HubWindow : Window
                 }
                 catch (Exception ex) { Notice(ex.Message); }
             });
+        GuardOperation(animation.Button);
         var (refresh, releaseDetails) = AddSetting(Tr("GitHubReleases"), Tr("ReleaseCount", catalog.All.Count), Tr("Refresh"));
         refresh.Click += async (_, _) =>
         {
@@ -798,10 +894,14 @@ internal sealed partial class HubWindow : Window
             {
                 await RequestCatalogAsync();
                 releaseDetails.Text = Tr("ReleaseCount", catalog.All.Count);
-                Notice(Tr("ReleasesLoaded", catalog.All.Count));
+                if (currentBuild is null) Notice(Tr("ReleasesLoaded", catalog.All.Count));
             }
             catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-            catch (Exception ex) { Notice(Tr("ReleaseRefreshFailed", ex.Message)); }
+            catch (Exception ex)
+            {
+                releaseDetails.Text = Tr("ReleaseRefreshFailed", ex.Message);
+                if (currentBuild is null) Notice(releaseDetails.Text);
+            }
             finally
             {
                 finish();
@@ -813,7 +913,9 @@ internal sealed partial class HubWindow : Window
         var (delete, helpText) = AddSetting(Tr("ClearCache"), Tr("MeasuringCache"), Tr("Delete"));
         var cache = new BuildCache(paths);
         AutomationProperties.SetName(delete, Tr("ClearCache"));
-        delete.IsEnabled = false;
+        long reclaimableBytes = 0;
+        bool clearingCache = false;
+        var refreshDelete = GuardOperation(delete, () => reclaimableBytes > 0 && !clearingCache);
         var measured = BeginSettingLoad(helpText, Tr("MeasuringCache"));
         page.Loaded += async (_, _) =>
         {
@@ -830,8 +932,9 @@ internal sealed partial class HubWindow : Window
         };
         delete.Click += async (_, _) =>
         {
-            if (localOperation || currentBuild is not null) return;
-            delete.IsEnabled = false;
+            if (OperationInProgress) return;
+            clearingCache = true;
+            refreshDelete();
             delete.Content = Tr("ClearingCache");
             var cleared = BeginSettingLoad(helpText, Tr("ClearingCache"));
             try
@@ -845,16 +948,22 @@ internal sealed partial class HubWindow : Window
             catch (Exception ex)
             {
                 helpText.Text = Tr("CacheClearFailed", ex.Message);
-                delete.IsEnabled = true;
             }
-            finally { cleared(); delete.Content = Tr("Delete"); }
+            finally
+            {
+                cleared();
+                delete.Content = Tr("Delete");
+                clearingCache = false;
+                refreshDelete();
+            }
         };
         return page;
 
         void SetCacheSize(long bytes)
         {
             helpText.Text = Tr("CacheReclaimable", BuildCache.FormatSize(bytes));
-            delete.IsEnabled = bytes > 0;
+            reclaimableBytes = bytes;
+            refreshDelete();
         }
 
         Action BeginSettingLoad(TextBlock detail, string message)
@@ -904,21 +1013,23 @@ internal sealed partial class HubWindow : Window
     private async Task<T> RunLocalTaskAsync<T>(Func<Task<T>> operation)
     {
         localOperation = true;
-        content.IsEnabled = false;
+        OperationChanged?.Invoke();
         try { return await operation(); }
         finally
         {
             localOperation = false;
-            content.IsEnabled = true;
+            OperationChanged?.Invoke();
             if (closeRequested) _ = Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, (Action)Close);
         }
     }
 
     private void DeleteProfile(Profile profile, TextBlock feedback)
     {
+        if (OperationInProgress) return;
         if (launching?.Id == profile.Id || builder.ProfileRunning(profile))
         { feedback.Text = Tr("EndProfileBeforeDelete"); return; }
         if (!ConfirmDelete(Tr("DeleteProfile"), Tr("ConfirmDeleteProfile", profile.Name))) return;
+        if (OperationInProgress) return;
         try { storage.DeleteProfile(profile.Id); Navigate(Page.Profiles); }
         catch (Exception ex) { feedback.Text = Tr("ProfileDeleteFailed", ex.Message); }
     }
@@ -949,7 +1060,7 @@ internal sealed partial class HubWindow : Window
 
     private async Task PlayAsync(Profile profile)
     {
-        if (currentBuild is not null || localOperation) return;
+        if (OperationInProgress) return;
         using (var current = builder.FindRunning(profile))
         {
             if (current is not null)
@@ -963,7 +1074,7 @@ internal sealed partial class HubWindow : Window
         if (launching is not null) return;
         launching = profile;
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-        currentBuild = cancel;
+        SetBuild(cancel);
         string tag = profile.Tag;
         try
         {
@@ -1007,10 +1118,10 @@ internal sealed partial class HubWindow : Window
         }
         finally
         {
-            currentBuild = null;
+            SetBuild(null);
             launching = null;
             if (closeRequested) Close();
-            else if (currentPage == Page.Home) Navigate(Page.Home);
+            else RefreshPage(Page.Home);
         }
     }
 

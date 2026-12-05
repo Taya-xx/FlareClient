@@ -1,5 +1,6 @@
 """Build one isolated Mindustry Android package with the Launcher toolchain."""
 
+import json
 import os
 from pathlib import Path
 import platform
@@ -106,7 +107,30 @@ def sdk_tools():
     return tools, aapt2
 
 
-def build_sources(tag, package, launcher_cert, scratch):
+def apply_performance(source, tag):
+    manifest = json.loads(Path(__file__).with_name("performance.json").read_text(encoding="utf-8"))
+    if tag != manifest["Tag"]:
+        raise ValueError("Launcher optimization is unavailable for this Mindustry version.")
+    updates = {}
+    for entry in manifest["Files"]:
+        path = source / entry["Path"]
+        text = path.read_text(encoding="utf-8")
+        for edit in entry["Edits"]:
+            find = "\n".join(edit["Find"])
+            if text.count(find) != 1:
+                raise ValueError("Unexpected Mindustry source for optimization: " + entry["Path"])
+            text = text.replace(find, "\n".join(edit["Replace"]))
+        updates[path] = text
+    for entry in manifest.get("Sources", []):
+        path = source / entry["Path"]
+        if path.exists() or not path.parent.is_dir():
+            raise ValueError("Unexpected Mindustry source for optimization: " + entry["Path"])
+        updates[path] = Path(__file__).with_name(entry["Asset"]).read_text(encoding="utf-8")
+    for path, text in updates.items():
+        path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def build_sources(tag, package, launcher_cert, scratch, optimized):
     archive = ROOT / "downloads" / f"source-{tag}.zip"
     fetch("https://codeload.github.com/Anuken/Mindustry/zip/refs/tags/" + urllib.parse.quote(tag, safe=""), archive)
     unpack(archive, scratch)
@@ -166,6 +190,8 @@ tasks.matching { it.name == "mergeReleaseAssets" }.configureEach {
     properties = re.sub(r"-Xmx\d+[kKmMgG]", "-Xmx2200m", properties)
     properties = properties.replace(" --illegal-access=permit", "")
     gradle_properties.write_text(properties, encoding="utf-8")
+    if optimized:
+        apply_performance(source, tag)
     patch_manifest(android, package, tag)
     patch_activity(android, launcher_cert)
     patch_packer(source)
@@ -298,7 +324,9 @@ def sign(unsigned, signed, tools, build_env):
     run(signer + ["verify", signed], env=build_env)
 
 
-def main(tag, package, cert, output):
+def main(tag, package, cert, output, optimized="false"):
+    if optimized not in ("true", "false"):
+        raise ValueError("Invalid optimization selection")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,89}", tag) or tag.endswith("."):
         raise ValueError("Invalid Mindustry release tag")
     if not re.fullmatch(re.escape(LAUNCHER) + r"\.game\.p[0-9a-f]{32}\.b[0-9a-f]{12}", package):
@@ -314,7 +342,7 @@ def main(tag, package, cert, output):
     with tempfile.TemporaryDirectory(prefix="build-", dir=ROOT) as stage:
         scratch = Path(stage)
         print("[launcher-stage] SOURCE", flush=True)
-        source = build_sources(tag, package, cert, scratch)
+        source = build_sources(tag, package, cert, scratch, optimized == "true")
         env = dict(os.environ, ANDROID_HOME=str(SDK), ANDROID_SDK_ROOT=str(SDK),
             GRADLE_USER_HOME=str(ROOT / "gradle"),
             LD_PRELOAD=os.environ["MINDUSTRY_JAVA_SHIM"],

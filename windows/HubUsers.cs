@@ -34,6 +34,8 @@ internal sealed partial class HubWindow
         var edit = UserIcon("edit", Tr("EditUserName"));
         var expand = UserIcon("collapsed", Tr("Expand", Tr("ShareItems")));
         var delete = UserIcon("trash", Tr("DeleteUser"));
+        GuardOperation(copy);
+        GuardOperation(delete);
         actions.Children.Add(copy);
         actions.Children.Add(edit);
         actions.Children.Add(expand);
@@ -62,12 +64,12 @@ internal sealed partial class HubWindow
         SetExpanded(expand, detail.Visibility == Visibility.Visible, Tr("ShareItems"));
         copy.Click += async (_, _) =>
         {
-            if (currentBuild is not null || localOperation) return;
+            if (OperationInProgress) return;
             try
             {
                 var duplicate = await RunLocalOperationAsync(() => storage.CopyUser(user.Id));
                 openUsers.Add(duplicate.Id);
-                Navigate(Page.Users);
+                RefreshPage(Page.Users);
                 Notice(Tr("UserCopied", duplicate.Name));
             }
             catch (Exception ex) { Notice(Tr("UserCopyFailed", ex.Message)); }
@@ -144,8 +146,10 @@ internal sealed partial class HubWindow
             button.VerticalAlignment = VerticalAlignment.Center;
             button.BorderThickness = new(0);
             switches.Add((button, parts, label));
+            GuardOperation(button);
             button.Click += (_, _) =>
             {
+                if (OperationInProgress) return;
                 if (SharedSessions.UserPending(paths, user.Id))
                 {
                     Notice(Tr("StopBeforeChangingShares"));
@@ -190,7 +194,7 @@ internal sealed partial class HubWindow
     private void EditUser(SharedUser? user)
     {
         var page = UserPageStack(user is null ? Tr("NewUser") : Tr("UserSettings"), out var body, 740);
-        Replace(page);
+        Replace(page, editor: true);
         var input = Input(user?.Name ?? "", Tr("UserName"), 60);
         body.Children.Add(FieldLabel(Tr("UserNameRequired")));
         body.Children.Add(input);
@@ -231,6 +235,7 @@ internal sealed partial class HubWindow
         body.Children.Add(validation);
         var cancel = Button(Tr("Cancel"), Tr("Cancel"), Panel, 8);
         var save = ButtonWithIcon(user is null ? "plus" : "check", user is null ? Tr("Create") : Tr("Save"), Green, GreenInk, 8);
+        GuardOperation(save);
         var buttons = new WrapPanel();
         buttons.Children.Add(cancel);
         buttons.Children.Add(save);
@@ -242,6 +247,7 @@ internal sealed partial class HubWindow
         cancel.Click += (_, _) => Navigate(Page.Users);
         save.Click += (_, _) =>
         {
+            if (OperationInProgress) return;
             string name = input.Text.Trim();
             if (name.Length == 0) { validation.Text = Tr("EnterUserName"); input.Focus(); return; }
             try
@@ -269,12 +275,14 @@ internal sealed partial class HubWindow
 
     private void DeleteUser(SharedUser user)
     {
+        if (OperationInProgress) return;
         if (SharedSessions.UserPending(paths, user.Id))
         {
             Notice(Tr("StopBeforeDeletingUser"));
             return;
         }
         if (!ConfirmDelete(Tr("DeleteUser"), Tr("ConfirmDeleteUser", user.Name))) return;
+        if (OperationInProgress) return;
         try
         {
             storage.DeleteUser(user.Id);

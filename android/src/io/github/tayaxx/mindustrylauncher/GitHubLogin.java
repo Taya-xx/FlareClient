@@ -72,28 +72,32 @@ final class GitHubLogin {
         showCode();
         task = worker.submit(() -> {
             try {
-                String token = cloud.secret(TOKEN);
-                if (token.isEmpty()) {
+                String credential = cloud.secret(TOKEN);
+                if (credential.isEmpty()) {
                     JSONObject device = new JSONObject(cloud.secret(DEVICE));
-                    try { token = cloud.waitToken(device.getString("client"), device); }
+                    try { credential = cloud.waitCredential(device.getString("client"), device); }
                     catch (InterruptedException cancelled) { throw cancelled; }
                     catch (Exception error) { clear(id); throw error; }
                     synchronized (cloud.prefs) {
                         if (Thread.currentThread().isInterrupted() || !id.equals(session())) return;
-                        cloud.putSecret(cloud.prefs.edit(), TOKEN, token).remove(DEVICE).remove(DEVICE + "-iv").remove(CODE).commit();
+                        cloud.putSecret(cloud.prefs.edit(), TOKEN, credential).remove(DEVICE).remove(DEVICE + "-iv").remove(CODE).commit();
                     }
                 }
+                String token = Cloud.accessToken(credential);
                 JSONObject account = cloud.user(token);
                 List<String> repositories = cloud.repositories(token);
-                String access = token;
+                String pendingCredential = credential;
                 activity.runOnUiThread(() -> {
                     if (!alive() || !id.equals(session())) return;
                     task = null;
                     dismiss();
-                    if (resumed) showRepositories(id, access, account, repositories);
+                    if (resumed) showRepositories(id, pendingCredential, account, repositories);
                 });
             } catch (InterruptedException cancelled) { Thread.currentThread().interrupt(); }
-            catch (Exception error) { failure(id, error); }
+            catch (Exception error) {
+                if (LauncherMessage.is(error, R.string.github_reauth)) clear(id);
+                failure(id, error);
+            }
         });
     }
 
@@ -114,7 +118,7 @@ final class GitHubLogin {
         });
     }
 
-    private void showRepositories(String id, String token, JSONObject account, List<String> names) {
+    private void showRepositories(String id, String credential, JSONObject account, List<String> names) {
         if (names.isEmpty()) {
             new AlertDialog.Builder(activity).setTitle(activity.getString(R.string.choose_repository))
                 .setMessage(activity.getString(R.string.no_repository))
@@ -126,10 +130,13 @@ final class GitHubLogin {
                 dismiss();
                 task = worker.submit(() -> {
                     try {
-                        cloud.connect(token, account, names.get(index));
+                        cloud.connect(credential, account, names.get(index));
                         clear(id);
                         activity.runOnUiThread(() -> { if (alive()) { task = null; connected.run(); } });
-                    } catch (Exception error) { failure(id, error); }
+                    } catch (Exception error) {
+                        if (LauncherMessage.is(error, R.string.github_reauth)) clear(id);
+                        failure(id, error);
+                    }
                 });
             }).setNegativeButton(activity.getString(R.string.later), (d, w) -> dismiss()).create();
         dialog.setOnCancelListener(d -> dismiss());

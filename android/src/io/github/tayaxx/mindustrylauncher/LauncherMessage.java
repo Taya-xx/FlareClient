@@ -12,6 +12,10 @@ final class LauncherMessage extends IOException {
         this.arguments = arguments;
     }
 
+    static boolean is(Throwable error, int resource) {
+        return error instanceof LauncherMessage && ((LauncherMessage)error).resource == resource;
+    }
+
     static String display(Context context, Throwable error) {
         if (error instanceof LauncherMessage) {
             LauncherMessage message = (LauncherMessage)error;

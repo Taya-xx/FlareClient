@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import java.io.*;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.zip.*;
 import org.json.JSONObject;
@@ -15,6 +16,7 @@ import org.json.JSONObject;
 final class GameStorage {
     private static final String EXISTING_GAME_LOCK = "게임이 실행 중입니다. 게임을 닫은 뒤 저장을 동기화해 주세요.";
     static final String PLAY = "io.github.tayaxx.mindustrylauncher.PLAY";
+    static final int LAUNCHER_MODS = 1 << 18;
     final Context context;
     final Cloud cloud;
     final SharedPreferences prefs;
@@ -29,9 +31,17 @@ final class GameStorage {
         return UUID.fromString(profile.getString("Id")).toString().replace("-", "");
     }
 
-    static String packageName(String id, String tag) throws Exception {
+    static boolean supportsOptimization(String tag) { return "v160.8".equals(tag); }
+
+    static String packageName(JSONObject profile) throws Exception {
+        return packageName(id(profile), profile.getString("Tag"), profile.optBoolean("Optimized"));
+    }
+
+    private static String packageName(String id, String tag, boolean optimized) throws Exception {
         if (!id.matches("[0-9a-f]{32}") || !Cloud.validTag(tag)) throw new LauncherMessage(R.string.invalid_profile_version);
-        return "io.github.tayaxx.mindustrylauncher.game.p" + id + ".b" + Cloud.hash(Cloud.utf(tag)).substring(0, 12);
+        if (optimized && !supportsOptimization(tag)) throw new LauncherMessage(R.string.performance_unavailable);
+        String build = optimized ? tag + "\nperformance:7" : tag;
+        return "io.github.tayaxx.mindustrylauncher.game.p" + id + ".b" + Cloud.hash(Cloud.utf(build)).substring(0, 12);
     }
 
     static String family(String tag, String name) {
@@ -66,8 +76,9 @@ final class GameStorage {
             int overlay = flags & initialized(user);
             filterInto(readLocal(userPath(user)), game, overlay);
         }
-        exchange(packageName(id, tag), "import", game);
-        prefs.edit().putString("session-id", id).putString("session-version", tag)
+        String app = packageName(profile);
+        exchange(app, "import", game);
+        prefs.edit().putString("session-id", id).putString("session-version", tag).putString("session-package", app)
             .putString("session-user", user).putInt("session-shares", flags).commit();
     }
 
@@ -77,7 +88,9 @@ final class GameStorage {
         String tag = prefs.getString("session-version", "");
         String user = prefs.getString("session-user", "");
         int flags = prefs.getInt("session-shares", 0);
-        Map<String, byte[]> game = exchange(packageName(id, tag), "export", null);
+        String app = prefs.getString("session-package", "");
+        if (app.isEmpty()) app = packageName(id, tag, false);
+        Map<String, byte[]> game = exchange(app, "export", null);
         File privateFiles = profilePath(id, tag);
         if (flags != 0) {
             var shared = readLocal(userPath(user));
@@ -91,12 +104,143 @@ final class GameStorage {
     }
 
     void cancelSession() {
-        prefs.edit().remove("session-id").remove("session-version").remove("session-user").remove("session-shares").commit();
+        prefs.edit().remove("session-id").remove("session-version").remove("session-package").remove("session-user").remove("session-shares").commit();
     }
 
+    void saveUser(JSONObject user, boolean editing, Map<String, String> families) throws Exception {
+        String id = id(user);
+        File record = new File(userRoot(id), "user.json");
+        if (editing) {
+            JSONObject prior = userRecord(record);
+            int removed = prior.getInt("Shares") & ~user.getInt("Shares");
+            if (removed != 0) preserveShares(prior, linkedProfiles(id), removed, families);
+        }
+        Cloud.write(record, Cloud.utf(user.toString()));
+    }
+
+    void deleteUser(JSONObject user, Map<String, String> families) throws Exception {
+        String id = id(user);
+        File root = userRoot(id);
+        JSONObject prior = userRecord(new File(root, "user.json"));
+        var linked = linkedProfiles(id);
+        preserveShares(prior, linked, prior.getInt("Shares"), families);
+
+        for (var entry : linked.entrySet()) {
+            entry.getValue().put("UserId", JSONObject.NULL);
+            Cloud.write(entry.getKey(), Cloud.utf(entry.getValue().toString()));
+        }
+        // Remove the record and its files from the sync workspace in one move.
+        File retired = new File(root.getParentFile(), ".removed-" + UUID.randomUUID());
+        Files.move(root.toPath(), retired.toPath(), StandardCopyOption.ATOMIC_MOVE);
+        RuntimeTools.clear(retired.toPath());
+    }
+
+    private static JSONObject userRecord(File record) throws Exception {
+        if (!record.isFile()) throw new LauncherMessage(R.string.unknown_user);
+        return new JSONObject(Cloud.text(Files.readAllBytes(record.toPath())));
+    }
+
+    private Map<File, JSONObject> linkedProfiles(String user) throws Exception {
+        var linked = new LinkedHashMap<File, JSONObject>();
+        File profiles = new File(cloud.workspace, "profiles");
+        if (!profiles.exists()) return linked;
+        try (var folders = Files.newDirectoryStream(profiles.toPath())) {
+            for (var folder : folders) {
+                if (!folder.getFileName().toString().matches("[0-9a-f]{32}")) continue;
+                File record = folder.resolve("profile.json").toFile();
+                if (!record.isFile()) continue;
+                JSONObject profile = new JSONObject(Cloud.text(Files.readAllBytes(record.toPath())));
+                if (!profile.isNull("UserId") && UUID.fromString(profile.getString("UserId")).toString()
+                    .replace("-", "").equals(user)) linked.put(record, profile);
+            }
+        }
+        return linked;
+    }
+
+    private void preserveShares(JSONObject user, Map<File, JSONObject> linked, int removed,
+        Map<String, String> families) throws Exception {
+        String id = id(user);
+        String activeProfile = prefs.getString("session-id", "");
+        if (id.equals(prefs.getString("session-user", ""))) collect();
+        else if (!activeProfile.isEmpty()) {
+            for (JSONObject profile : linked.values()) {
+                if (activeProfile.equals(id(profile))) { collect(); break; }
+            }
+        }
+        if (removed == 0 || linked.isEmpty()) return;
+        int parts = initialized(id) & removed;
+        if (parts == 0) return;
+
+        var shared = readLocal(userPath(id));
+        var settings = includesSettings(parts) ? readSettings(shared) : Collections.<String, byte[]>emptyMap();
+        File sharedPrefs = new File(userRoot(id), "prefs/io.anuke.moment");
+        for (var entry : linked.entrySet()) {
+            JSONObject profile = entry.getValue();
+            Set<String> tags = new LinkedHashSet<>();
+            tags.add(profile.getString("Tag"));
+            File versions = new File(entry.getKey().getParentFile(), "versions");
+            if (versions.exists()) try (var folders = Files.newDirectoryStream(versions.toPath())) {
+                for (var version : folders)
+                    if (Files.isDirectory(version) && !Files.isSymbolicLink(version)) tags.add(version.getFileName().toString());
+            }
+            for (String tag : tags) {
+                if (!Cloud.validTag(tag) || !user.getString("Family").equals(families.getOrDefault(tag, family(tag, "")))) continue;
+                File root = profilePath(id(profile), tag);
+                var before = readLocal(root);
+                var next = new TreeMap<>(before);
+                copyFiles(shared, next, parts);
+                if (includesSettings(parts)) {
+                    int legacy = legacySettingsBuild(tag);
+                    if (legacy != 0)
+                        mergeArc(settings, arc(next.get("io.anuke.mindustry")), next, "io.anuke.mindustry", parts, legacy >= 57);
+                    if (legacy == 0 || next.containsKey("settings.bin") || next.containsKey("settings_backup.bin")) {
+                        if (mergeArc(settings, readSettings(next), next, "settings.bin", parts, true))
+                            next.keySet().removeIf(key -> key.equals("settings_backup.bin") || key.startsWith("settings_backups/"));
+                    }
+                    File prefs = new File(root.getParentFile(), "prefs/io.anuke.moment");
+                    mergePreferences(sharedPrefs, prefs, parts);
+                }
+                writeTree(root, before, next);
+            }
+        }
+    }
+
+    private static int legacySettingsBuild(String tag) {
+        var match = java.util.regex.Pattern.compile("(?i)^v?(4[1-9]|5[0-9]|6[0-3])(?![0-9])").matcher(tag);
+        return match.find() ? Integer.parseInt(match.group(1)) : 0;
+    }
+
+    private static void mergePreferences(File source, File target, int parts) throws Exception {
+        if (!source.isFile() && !target.isFile()) return;
+        Properties incoming = readPreferences(source), local = readPreferences(target);
+        boolean changed = false;
+        for (String key : local.stringPropertyNames()) {
+            if ((setting(key) & parts) == 0) continue;
+            local.remove(key);
+            changed = true;
+        }
+        for (String key : incoming.stringPropertyNames()) {
+            if ((setting(key) & parts) == 0) continue;
+            local.setProperty(key, incoming.getProperty(key));
+            changed = true;
+        }
+        if (!changed) return;
+        if (local.isEmpty()) { Files.deleteIfExists(target.toPath()); return; }
+        var output = new ByteArrayOutputStream();
+        local.storeToXML(output, null);
+        Cloud.write(target, output.toByteArray());
+    }
+
+    private static Properties readPreferences(File file) throws Exception {
+        var values = new Properties();
+        if (file.isFile()) try (var input = Files.newInputStream(file.toPath())) { values.loadFromXML(input); }
+        return values;
+    }
+
+    private File userRoot(String id) { return new File(cloud.workspace, "users/" + id); }
     private File profilePath(String id, String tag) { return new File(cloud.workspace, "profiles/" + id + "/versions/" + tag + "/game"); }
-    private File userPath(String id) { return new File(cloud.workspace, "users/" + id + "/game"); }
-    private File marker(String id) { return new File(cloud.workspace, "users/" + id + "/initialized.json"); }
+    private File userPath(String id) { return new File(userRoot(id), "game"); }
+    private File marker(String id) { return new File(userRoot(id), "initialized.json"); }
     private int initialized(String id) throws Exception {
         File file = marker(id);
         return file.isFile() ? new JSONObject(Cloud.text(Files.readAllBytes(file.toPath()))).optInt("Parts") : 0;
@@ -150,16 +294,52 @@ final class GameStorage {
     }
 
     private static void filterInto(Map<String, byte[]> source, Map<String, byte[]> target, int flags) throws Exception {
+        if (flags == 0) return;
+        copyFiles(source, target, flags);
+        if (includesSettings(flags))
+            mergeArc(arc(source.get("settings.bin")), arc(target.get("settings.bin")), target, "settings.bin", flags, true);
+    }
+
+    private static void copyFiles(Map<String, byte[]> source, Map<String, byte[]> target, int flags) {
         target.keySet().removeIf(name -> (part(name) & flags) != 0);
         for (Map.Entry<String, byte[]> file : source.entrySet())
             if ((part(file.getKey()) & flags) != 0) target.put(file.getKey(), file.getValue());
-        if ((flags & ~((1 << 7) | (1 << 9) | (1 << 11) | (1 << 15))) == 0) return;
-        Map<String, byte[]> from = arc(source.get("settings.bin")), to = arc(target.get("settings.bin"));
-        to.keySet().removeIf(key -> (setting(key) & flags) != 0);
-        for (Map.Entry<String, byte[]> entry : from.entrySet())
-            if ((setting(entry.getKey()) & flags) != 0) to.put(entry.getKey(), entry.getValue());
-        if (to.isEmpty()) target.remove("settings.bin");
-        else target.put("settings.bin", arcBytes(to));
+    }
+
+    private static boolean includesSettings(int parts) {
+        return (parts & ~((1 << 7) | (1 << 9) | (1 << 11) | (1 << 15))) != 0;
+    }
+
+    private static boolean mergeArc(Map<String, byte[]> from, Map<String, byte[]> to, Map<String, byte[]> target,
+        String file, int flags, boolean supportsBinary) throws Exception {
+        boolean changed = to.entrySet().removeIf(entry -> (setting(entry.getKey()) & flags) != 0 &&
+            (supportsBinary || entry.getValue()[0] != 5));
+        for (var entry : from.entrySet()) {
+            String key = entry.getKey();
+            if ((setting(key) & flags) == 0 || !supportsBinary &&
+                (entry.getValue()[0] == 5 || to.containsKey(key))) continue;
+            to.put(key, entry.getValue());
+            changed = true;
+        }
+        if (changed) target.put(file, arcBytes(to));
+        return changed;
+    }
+
+    private static Map<String, byte[]> readSettings(Map<String, byte[]> game) throws Exception {
+        var candidates = new ArrayList<String>();
+        candidates.add("settings.bin");
+        candidates.add("settings_backup.bin");
+        game.keySet().stream().filter(key -> key.startsWith("settings_backups/"))
+            .sorted(Comparator.reverseOrder()).forEach(candidates::add);
+        Exception error = null;
+        for (String file : candidates) {
+            byte[] data = game.get(file);
+            if (data == null) continue;
+            try { return arc(data); }
+            catch (IOException invalid) { error = invalid; }
+        }
+        if (error != null) throw error;
+        return new TreeMap<>();
     }
 
     private static int part(String name) {
@@ -179,6 +359,7 @@ final class GameStorage {
 
     private static int setting(String value) {
         String name = value.toLowerCase(Locale.ROOT);
+        if (name.startsWith("launcher-mod-")) return LAUNCHER_MODS;
         if (one(name, "uuid usid name color playername ip lastdirectory lastbuild lastbuildstring lastversion playerinfo player-info steamid modcrashdisable lastmod has-mods launchid")
             || prefix(name, "uuid-", "usid-", "banned", "ip-bans", "subnet-bans")) return 0;
         if (name.equals("unlocks") || name.endsWith("-unlocked") || prefix(name, "unlock-", "unlocked-")) return 1 << 1;
@@ -272,10 +453,15 @@ final class GameStorage {
     }
 
     private static void writeTree(File root, Map<String, byte[]> next) throws Exception {
-        for (String old : readLocal(root).keySet())
+        writeTree(root, readLocal(root), next);
+    }
+
+    private static void writeTree(File root, Map<String, byte[]> before, Map<String, byte[]> next) throws Exception {
+        for (var entry : next.entrySet())
+            if (!Arrays.equals(before.get(entry.getKey()), entry.getValue()))
+                Cloud.write(new File(root, entry.getKey()), entry.getValue());
+        for (String old : before.keySet())
             if (!next.containsKey(old)) Files.deleteIfExists(new File(root, old).toPath());
-        for (Map.Entry<String, byte[]> entry : next.entrySet())
-            Cloud.write(new File(root, entry.getKey()), entry.getValue());
     }
 
     private static byte[] packGame(Map<String, byte[]> values) throws Exception {

@@ -27,14 +27,8 @@ internal static partial class SyncArchive
             data[prefix + "profile.json"] = JsonSerializer.SerializeToUtf8Bytes(profile with { ImageFile = null });
             if (profile.ImageFile is not null && File.Exists(paths.Image(profile)))
                 data[prefix + "image"] = ReadLocal(paths.Image(profile));
-            string versions = Path.Combine(paths.ProfileDirectory(profile.Id), "Versions");
-            if (!Directory.Exists(versions)) continue;
-            foreach (string folder in Directory.EnumerateDirectories(versions))
+            foreach (string tag in paths.SavedTags(profile.Id))
             {
-                string key = Path.GetFileName(folder);
-                if (key.Length < 12) continue;
-                string tag = key[..^11];
-                if (!ReleaseCatalog.ValidTag(tag) || HubPaths.TagKey(tag) != key) continue;
                 var record = profile with { Tag = tag };
                 var game = GameDataPaths.ForProfile(record, builder.GameDirectory(record), Path.Combine(builder.GameRuntime(record), "home"));
                 AddTree(data, $"{prefix}versions/{tag}/game/", game.Files, PortableFile);
