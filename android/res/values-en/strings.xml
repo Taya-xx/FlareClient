@@ -63,7 +63,7 @@
     <string name="build_interrupted">Restart the interrupted build.</string>
     <string name="build_busy">Another build is in progress.</string>
     <string name="build_failed">Android build failed (%1$d).</string>
-    <string name="update_title">Mindustry Launcher update</string>
+    <string name="update_title">Flare Client update</string>
     <string name="update_permission">Allow this app to install packages to apply the update.</string>
     <string name="open_settings">Open settings</string>
     <string name="update_installer_failed">Could not open the Launcher update installer.</string>

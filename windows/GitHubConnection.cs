@@ -18,7 +18,8 @@ internal sealed record GitHubFile(byte[]? Bytes, string? Sha);
 
 internal sealed class GitHubConnection(HubPaths paths)
 {
-    internal const string DistributionRepository = "Taya-xx/MindustryLauncher";
+    internal const string DistributionRepository = "Taya-xx/FlareClient";
+    private const string PreviousDistributionRepository = "Taya-xx/MindustryLauncher";
     private const string DeviceScope = "read:user repo";
     private static readonly HttpClient Web = new() { Timeout = TimeSpan.FromSeconds(90) };
     private string SessionPath => Path.Combine(paths.Data, "GitHub", "connection.bin");
@@ -132,7 +133,7 @@ internal sealed class GitHubConnection(HubPaths paths)
                 string name = repo.GetProperty("full_name").GetString()!;
                 if (repo.GetProperty("private").GetBoolean() && !repo.GetProperty("archived").GetBoolean() &&
                     repo.TryGetProperty("permissions", out var permissions) && permissions.GetProperty("push").GetBoolean() &&
-                    !name.Equals(DistributionRepository, StringComparison.OrdinalIgnoreCase))
+                    !IsDistributionRepository(name))
                     repositories.Add(name);
             }
             if (json.RootElement.GetArrayLength() < 100) return repositories;
@@ -171,8 +172,8 @@ internal sealed class GitHubConnection(HubPaths paths)
     {
         if (archive.Length > SyncArchive.Limit) throw new IOException(Tr("CompressedSyncTooLarge"));
         object body = sha is null
-            ? new { message = "Sync Mindustry Launcher data", content = Convert.ToBase64String(archive) }
-            : new { message = "Sync Mindustry Launcher data", content = Convert.ToBase64String(archive), sha };
+            ? new { message = "Sync Flare Client data", content = Convert.ToBase64String(archive) }
+            : new { message = "Sync Flare Client data", content = Convert.ToBase64String(archive), sha };
         using var response = await SendAsync($"repos/{RepositoryPath(session.Repository)}/contents/{path}", session.Token,
             verb: HttpMethod.Put, body: body, cancellation: token);
         if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity) return false;
@@ -214,12 +215,16 @@ internal sealed class GitHubConnection(HubPaths paths)
         });
     }
 
+    private static bool IsDistributionRepository(string name) =>
+        name.Equals(DistributionRepository, StringComparison.OrdinalIgnoreCase) ||
+        name.Equals(PreviousDistributionRepository, StringComparison.OrdinalIgnoreCase);
+
     private static string RepositoryPath(string value)
     {
         var parts = value.Split('/');
         if (parts.Length != 2 || parts.Any(part => part.Length == 0 || part is "." or ".." ||
             part.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_' or '.'))) ||
-            value.Equals(DistributionRepository, StringComparison.OrdinalIgnoreCase))
+            IsDistributionRepository(value))
             throw new IOException(Tr("SeparateSyncRepo"));
         return string.Join('/', parts.Select(Uri.EscapeDataString));
     }

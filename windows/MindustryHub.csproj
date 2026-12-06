@@ -10,11 +10,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>Mindustry Launcher</AssemblyName>
+    <AssemblyTitle>Flare Client</AssemblyTitle>
+    <Product>Flare Client</Product>
     <ApplicationIcon>Assets/icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <DefaultItemExcludes>$(DefaultItemExcludes);Checker/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Assets/launcher-icon.png" LogicalName="Hub.Art.launcher-icon.png" />
     <EmbeddedResource Include="Assets/logo.png;Assets/icon.png;Assets/flare.png;Assets/flare-shadow.png;Assets/flare-soft-shadow.png;Assets/darksand1.png;Assets/darksand2.png;Assets/darksand3.png;Assets/dune-wall1.png;Assets/dune-wall2.png;Assets/dune-wall-large.png;Assets/ore-coal1.png;Assets/ore-coal2.png;Assets/ore-coal3.png;Assets/basalt-boulder1.png;Assets/basalt-boulder2.png" LogicalName="Hub.Art.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets/releases.json" LogicalName="Hub.Releases" />
     <EmbeddedResource Include="Assets/github-client-id.txt" LogicalName="Launcher.GitHubClient" Condition="Exists('Assets/github-client-id.txt')" />

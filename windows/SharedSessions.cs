@@ -7,7 +7,7 @@ using static Hub.HubText;
 
 internal static class SharedSessions
 {
-    private sealed record LaunchRequest(Guid ProfileId, string Tag, Guid UserId, bool Optimized = false);
+    private sealed record LaunchRequest(Guid ProfileId, string Tag, Guid UserId, bool Optimized = false, bool Steam = false);
     private sealed record LaunchResult(int Pid, string? Error);
     private sealed record Journal(Profile Profile, SharedUser User, long PreparedUtc);
     private sealed record Initialized(SharePart Parts);
@@ -140,12 +140,13 @@ internal static class SharedSessions
         return true;
     }
 
-    internal static async Task<Process> LaunchAsync(HubPaths paths, Profile profile, SharedUser user, CancellationToken token)
+    internal static async Task<Process> LaunchAsync(HubPaths paths, Profile profile, SharedUser user, CancellationToken token,
+        bool steam = false)
     {
         token.ThrowIfCancellationRequested();
         Guid id = Guid.NewGuid();
         string request = paths.ShareRequest(id);
-        AtomicJson.Write(Path.Combine(request, "request.json"), new LaunchRequest(profile.Id, profile.Tag, user.Id, profile.Optimized));
+        AtomicJson.Write(Path.Combine(request, "request.json"), new LaunchRequest(profile.Id, profile.Tag, user.Id, profile.Optimized, steam));
         var start = new ProcessStartInfo(Environment.ProcessPath ?? throw new IOException(Tr("LauncherPathMissing")))
         {
             UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = paths.Root
@@ -209,7 +210,7 @@ internal static class SharedSessions
                 throw new IOException(Tr("NoSharedContent"));
 
             var builder = new SourceBuilder(paths);
-            var build = builder.FindBuild(profile) ?? throw new IOException(Tr("ProfileGameMissing"));
+            var build = builder.FindBuild(profile, request.Steam) ?? throw new IOException(Tr("ProfileGameMissing"));
             RecoverAll(paths, builder, userRoot);
             string session = "Run-" + requestId.ToString("N");
             string active = Path.Combine(userRoot, session);

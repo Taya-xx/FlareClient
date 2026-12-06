@@ -7,6 +7,8 @@ internal sealed record LauncherLanguage(string Code, string DisplayName);
 
 internal static class HubText
 {
+    internal const string AppName = "Flare Client";
+
     private static readonly LauncherLanguage Korean = new("ko", "한국어");
     private static readonly LauncherLanguage English = new("en", "English");
     private static readonly LauncherLanguage Chinese = new("zh-CN", "简体中文");
@@ -86,10 +88,20 @@ internal static class HubText
         ["DescriptionOptional"] = ("설명 (선택)", "Description (optional)", "说明（可选）"),
         ["GameEdition"] = ("게임 유형", "Game edition", "游戏版本类型"),
         ["VanillaEdition"] = ("바닐라", "Vanilla", "原版"),
-        ["LauncherEdition"] = ("런처수정", "Launcher-modified", "启动器修改版"),
+        ["LauncherEdition"] = ("플레어 빌드", "Flare Build", "Flare 构建版"),
         ["LauncherMods"] = ("런처 모드", "Launcher Mods", "启动器模组"),
-        ["PerformanceDetail"] = ("런처수정에는 인게임 메뉴 변경과 최적화가 포함됩니다.", "The launcher-modified edition adds a custom in-game menu and performance improvements.", "启动器修改版包含自定义游戏主菜单和性能优化。"),
-        ["PerformanceUnavailable"] = ("런처수정은 현재 v160.8에서 사용할 수 있습니다.", "The launcher-modified edition is currently available for v160.8.", "目前只有 v160.8 支持启动器修改版。"),
+        ["PerformanceDetail"] = ("플레어 빌드에는 인게임 메뉴 변경과 최적화가 포함됩니다.", "Flare Build includes a custom in-game menu and performance improvements.", "Flare 构建版包含自定义游戏主菜单和性能优化。"),
+        ["PerformanceUnavailable"] = ("플레어 빌드는 현재 v160.8에서 사용할 수 있습니다.", "Flare Build is currently available for v160.8.", "Flare 构建版目前支持 v160.8。"),
+        ["SteamConnection"] = ("Steam 연결", "Steam connection", "Steam 关联"),
+        ["SteamConnect"] = ("연결", "Connect", "关联"),
+        ["SteamDisconnect"] = ("연결 해제", "Disconnect", "取消关联"),
+        ["SteamConnectDetail"] = ("Mindustry를 보유한 Steam 계정으로 플레어 빌드를 연결합니다.", "Connect Flare Build to a Steam account that owns Mindustry.", "将 Flare 构建版与拥有 Mindustry 的 Steam 账号关联。"),
+        ["SteamConnected"] = ("연결됨 · 플레어 빌드에서 Steam 기능을 사용합니다.", "Connected. Steam features are enabled in Flare Build.", "已关联。Flare 构建版可使用 Steam 功能。"),
+        ["SteamDisconnected"] = ("Steam 연결을 해제했습니다.", "Disconnected from Steam.", "已取消 Steam 关联。"),
+        ["SteamOpening"] = ("Steam을 여는 중입니다. 로그인하면 계속합니다.", "Opening Steam. Sign in to continue.", "正在打开 Steam。请登录后继续。"),
+        ["SteamConnectionCanceled"] = ("Steam 연결을 취소했습니다.", "Steam connection canceled.", "已取消连接 Steam。"),
+        ["SteamMissing"] = ("이 컴퓨터에 Steam을 먼저 설치해 주세요.", "Install Steam on this computer first.", "请先在此电脑上安装 Steam。"),
+        ["SteamSignInRequired"] = ("Steam을 실행하고 Mindustry를 보유한 계정으로 로그인해 주세요.", "Open Steam and sign in to an account that owns Mindustry.", "请启动 Steam，并登录拥有 Mindustry 的账号。"),
         ["PerformanceSourceMismatch"] = ("최적화를 적용할 소스가 예상과 다릅니다. {0}", "The source for this optimization does not match the expected version. {0}", "无法应用性能优化，源代码与预期版本不一致。{0}"),
         ["VersionRequired"] = ("버전 *", "Version *", "版本 *"),
         ["ChooseRelease"] = ("릴리스 선택", "Choose a release", "选择发布版本"),
@@ -167,7 +179,7 @@ internal static class HubText
         ["FinishBeforeSync"] = ("게임이나 공유 저장이 끝난 뒤 동기화해 주세요.", "Close the game and wait for shared saves before syncing.", "请退出游戏并等待共享存档处理完成，再进行同步。"),
         ["RemoteChanged"] = ("다른 기기에서 저장 데이터가 바뀌었습니다. 잠시 후 다시 동기화해 주세요.", "Saved data changed on another device. Try syncing again shortly.", "存档数据已在其他设备上更改，请稍后重试。"),
         ["SyncComplete"] = ("GitHub 데이터 동기화가 끝났습니다.", "GitHub sync complete.", "GitHub 数据同步完成。"),
-        ["AlreadyRunning"] = ("이 폴더의 Mindustry Launcher가 이미 실행 중입니다.", "Mindustry Launcher is already running from this folder.", "此文件夹中的 Mindustry Launcher 已在运行。"),
+        ["AlreadyRunning"] = ("이 폴더의 Flare Client가 이미 실행 중입니다.", "Flare Client is already running from this folder.", "此文件夹中的 Flare Client 已在运行。"),
         ["Language"] = ("언어", "Language", "语言"),
         ["Restore"] = ("복원", "Restore", "还原"),
         ["Classic"] = ("클래식", "Classic", "经典版"),
@@ -210,11 +222,11 @@ internal static class HubText
         ["PrivateReposFor"] = ("{0}의 비공개 저장소", "Private repositories for {0}", "{0} 的私有仓库"),
         ["SyncConflicts"] = ("동기화 충돌 {0}개에 이 기기의 변경을 적용했습니다.", "Resolved {0} sync conflict(s) using this device's changes.", "已使用此设备的更改解决 {0} 个同步冲突。"),
         ["SyncFailed"] = ("GitHub 동기화 실패 · {0}", "GitHub sync failed · {0}", "GitHub 同步失败 · {0}"),
-        ["DownloadingUpdate"] = ("Mindustry Launcher v{0} 다운로드 중…", "Downloading Mindustry Launcher v{0}…", "正在下载 Mindustry Launcher v{0}…"),
+        ["DownloadingUpdate"] = ("Flare Client v{0} 다운로드 중…", "Downloading Flare Client v{0}…", "正在下载 Flare Client v{0}…"),
         ["LauncherVersion"] = ("런처 버전", "Launcher version", "启动器版本"),
         ["CheckLauncherUpdate"] = ("업데이트 확인", "Check for updates", "检查更新"),
         ["CheckingLauncherUpdate"] = ("런처 업데이트 확인 중…", "Checking for launcher updates…", "正在检查启动器更新…"),
-        ["LauncherUpToDate"] = ("Mindustry Launcher v{0}은 최신 버전입니다.", "Mindustry Launcher v{0} is up to date.", "Mindustry Launcher v{0} 已是最新版本。"),
+        ["LauncherUpToDate"] = ("Flare Client v{0}은 최신 버전입니다.", "Flare Client v{0} is up to date.", "Flare Client v{0} 已是最新版本。"),
         ["UpdateReleaseUnreadable"] = ("GitHub에서 런처 업데이트 정보를 확인하지 못했습니다.", "Could not read the launcher update information from GitHub.", "无法从 GitHub 获取启动器更新信息。"),
         ["UpdateFailed"] = ("Launcher 업데이트를 적용할 수 없습니다 · {0}", "Could not apply the launcher update · {0}", "无法应用启动器更新 · {0}"),
         ["ReleaseVersionMismatch"] = ("릴리스와 프로필의 버전이 다릅니다.", "The release and profile versions differ.", "发布版本与启动配置的版本不一致。"),

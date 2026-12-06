@@ -1,4 +1,4 @@
-# Mindustry Launcher
+# Flare Client
 
 **한국어** · [English](README.en.md) · [简体中文](README.zh-CN.md)
 
@@ -22,7 +22,9 @@ Android 9 이상인 64비트 ARM 또는 x86_64 기기에서 Launcher APK를 설�
 
 ## 윈도우
 
-.NET 10 SDK와 Windows x64가 필요합니다.
+Windows x64에서 실행합니다. 소스에서 런처를 빌드할 때는 .NET 10 SDK가 필요합니다.
+
+Steam에서 Mindustry를 보유하고 있다면 **설정 → Steam 연결**에서 연결한 뒤 **플레어 빌드** 프로필을 실행하세요. v160.8을 Steam 지원으로 빌드하며, Steam이 꺼져 있으면 런처가 Steam을 열고 로그인을 기다립니다. 바닐라 프로필은 일반 빌드를 사용합니다.
 
 ## 정보
 

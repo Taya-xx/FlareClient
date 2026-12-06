@@ -63,7 +63,7 @@
     <string name="build_interrupted">请重新开始已中断的构建。</string>
     <string name="build_busy">正在进行其他构建。</string>
     <string name="build_failed">Android 构建失败（%1$d）。</string>
-    <string name="update_title">更新 Mindustry Launcher</string>
+    <string name="update_title">更新 Flare Client</string>
     <string name="update_permission">请允许此应用安装应用，以完成更新。</string>
     <string name="open_settings">打开设置</string>
     <string name="update_installer_failed">无法打开启动器的更新安装界面。</string>

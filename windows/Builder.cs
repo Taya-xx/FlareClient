@@ -10,7 +10,8 @@ namespace Hub;
 
 using static Hub.HubText;
 
-public sealed record BuiltGame(string Tag, string JarHash, int Java, int Revision, int OptimizationRevision = 0);
+public sealed record BuiltGame(string Tag, string JarHash, int Java, int Revision, int OptimizationRevision = 0,
+    bool SteamSupport = false);
 public sealed record BuildProgress(string Message, int Percent);
 
 public sealed class SourceBuilder(HubPaths paths)
@@ -19,26 +20,29 @@ public sealed class SourceBuilder(HubPaths paths)
     private const string GradleMain = "org.gradle.launcher.GradleMain";
     private static readonly SemaphoreSlim BuildGate = new(1);
 
-    public async Task<BuiltGame> BuildAsync(Profile profile, Release release, IProgress<BuildProgress> progress, CancellationToken token)
+    public async Task<BuiltGame> BuildAsync(Profile profile, Release release, IProgress<BuildProgress> progress,
+        CancellationToken token, bool steam = false)
     {
         if (profile.Tag != release.Tag) throw new ArgumentException(Tr("ReleaseVersionMismatch"));
         if (profile.Optimized && !PerformancePatch.Supports(profile.Tag))
             throw new InvalidOperationException(Tr("PerformanceUnavailable"));
+        steam &= profile.Optimized;
         await BuildGate.WaitAsync(token).ConfigureAwait(false);
         try
         {
-            if (FindBuild(profile) is { } cached) return cached;
-            return await CompileAsync(profile, release, progress, token).ConfigureAwait(false);
+            if (FindBuild(profile, steam) is { } cached) return cached;
+            return await CompileAsync(profile, release, progress, token, steam).ConfigureAwait(false);
         }
         finally { BuildGate.Release(); }
     }
 
-    private async Task<BuiltGame> CompileAsync(Profile profile, Release release, IProgress<BuildProgress> progress, CancellationToken token)
+    private async Task<BuiltGame> CompileAsync(Profile profile, Release release, IProgress<BuildProgress> progress,
+        CancellationToken token, bool steam)
     {
         string tag = release.Tag;
         string key = HubPaths.TagKey(tag);
         string stage = Path.Combine(paths.BuildWork, $"{key}-{profile.Id.ToString("N")[..8]}");
-        string build = paths.BuildDirectory(profile);
+        string build = paths.BuildDirectory(profile, steam);
         Clean(stage);
         Directory.CreateDirectory(stage);
         Directory.CreateDirectory(paths.Logs);
@@ -68,6 +72,11 @@ public sealed class SourceBuilder(HubPaths paths)
             string jdk = await GetJdkAsync(java, token).ConfigureAwait(false);
             string gradleHome = await GetGradleAsync(gradle, token).ConfigureAwait(false);
             await AdaptBuildAsync(source, release, gradle, log, token).ConfigureAwait(false);
+            if (steam)
+            {
+                AdaptSteamBuild(source);
+                await log.WriteLineAsync("Steam support enabled.");
+            }
             if (gradle.Major <= 8)
             {
                 string? arcRevision = ReadArcRevision(source);
@@ -83,6 +92,7 @@ public sealed class SourceBuilder(HubPaths paths)
             var start = GradleStart(source, jdk, gradleHome, gradle, Path.Combine(stage, "runtime"));
             string task = Directory.Exists(Path.Combine(source, "desktop")) ? ":desktop:dist" : "dist";
             foreach (var arg in new[] { task, $"-Pbuildversion={tag.TrimStart('v', 'V')}", "-Prelease" }) start.ArgumentList.Add(arg);
+            if (steam) start.ArgumentList.Add("-PversionModifier=steam");
             progress.Report(new(Tr("BuildingDesktop"), 45));
             int exit = await RunGradleAsync(start, log, progress, token).ConfigureAwait(false);
             if (exit != 0) throw new IOException(Tr("GradleBuildFailed", exit));
@@ -98,7 +108,7 @@ public sealed class SourceBuilder(HubPaths paths)
             string completed = Directory.CreateDirectory(Path.Combine(stage, "Completed")).FullName;
             string result = Path.Combine(completed, "Mindustry.jar");
             File.Move(jar, result);
-            var receipt = new BuiltGame(tag, HashFile(result), java, Revision, PerformancePatch.Revision(profile));
+            var receipt = new BuiltGame(tag, HashFile(result), java, Revision, PerformancePatch.Revision(profile), steam);
             AtomicJson.Write(Path.Combine(completed, "build.json"), receipt);
             Clean(build);
             Directory.Move(completed, build);
@@ -129,17 +139,19 @@ public sealed class SourceBuilder(HubPaths paths)
 
     internal (Process Process, string Directory) LaunchGame(Profile profile, BuiltGame built, string game, string runtime, CancellationToken token)
     {
-        if (built.Tag != profile.Tag || built.OptimizationRevision != PerformancePatch.Revision(profile))
+        if (built.Tag != profile.Tag || built.OptimizationRevision != PerformancePatch.Revision(profile) ||
+            (built.SteamSupport && !profile.Optimized))
             throw new ArgumentException(Tr("BuildVersionMismatch"));
         string version = paths.ProfileVersion(profile.Id, profile.Tag);
         Directory.CreateDirectory(game);
         string tool = JdkDirectory(built.Java);
         if (!File.Exists(Path.Combine(tool, "bin", "javaw.exe")))
             throw new IOException(Tr("JavaMissing"));
-        string jar = Path.Combine(paths.BuildDirectory(profile), "Mindustry.jar");
+        string jar = Path.Combine(paths.BuildDirectory(profile, built.SteamSupport), "Mindustry.jar");
         if (!HashFile(jar).Equals(built.JarHash, StringComparison.OrdinalIgnoreCase))
             throw new IOException(Tr("GameFilesChanged"));
-        var start = CreateJavaStart(tool, game, runtime, true);
+        string workingDirectory = built.SteamSupport ? SteamConnection.PrepareLaunchDirectory(runtime) : game;
+        var start = CreateJavaStart(tool, workingDirectory, runtime, true);
         start.Environment["MINDUSTRY_DATA_DIR"] = game;
         if (profile.Optimized)
             start.ArgumentList.Add($"-Dmindustry.launcher.version={Math.Max(1, LauncherUpdate.Version)}");
@@ -221,17 +233,18 @@ public sealed class SourceBuilder(HubPaths paths)
         return false;
     }
 
-    public BuiltGame? FindBuild(Profile profile)
+    public BuiltGame? FindBuild(Profile profile, bool steam = false)
     {
-        string root = paths.BuildDirectory(profile);
+        steam &= profile.Optimized;
+        string root = paths.BuildDirectory(profile, steam);
         var result = AtomicJson.Read<BuiltGame>(Path.Combine(root, "build.json"));
         return result is { Revision: Revision } && result.Tag == profile.Tag
-            && result.OptimizationRevision == PerformancePatch.Revision(profile)
+            && result.OptimizationRevision == PerformancePatch.Revision(profile) && result.SteamSupport == steam
             && File.Exists(Path.Combine(root, "Mindustry.jar"))
             ? result : null;
     }
 
-    public void RemoveBuild(Profile profile) => Clean(paths.BuildDirectory(profile));
+    public void RemoveBuild(Profile profile, bool steam = false) => Clean(paths.BuildDirectory(profile, steam));
 
     private async Task<string> GetJdkAsync(int java, CancellationToken token)
     {
@@ -353,6 +366,35 @@ public sealed class SourceBuilder(HubPaths paths)
         if (gradle.Major >= 8 || gradle >= new Version(7, 3)) return Math.Max(minimum, 17);
         if (gradle.Major == 7) return Math.Max(minimum, 16);
         return minimum;
+    }
+
+    private static void AdaptSteamBuild(string source)
+    {
+        Edit("core/src/mindustry/Vars.java",
+            "if(steam || Version.isSteam){",
+            "if((steam || Version.isSteam) && System.getenv(\"MINDUSTRY_DATA_DIR\") == null){");
+        Edit("desktop/src/mindustry/desktop/DesktopLauncher.java",
+            "Version.isSteam ? \"saves\" : (System.getenv(\"MINDUSTRY_DATA_DIR\") == null ? OS.getAppDataDirectoryString(appName) : System.getenv(\"MINDUSTRY_DATA_DIR\"))",
+            "System.getenv(\"MINDUSTRY_DATA_DIR\") != null ? System.getenv(\"MINDUSTRY_DATA_DIR\") : Version.isSteam ? \"saves\" : OS.getAppDataDirectoryString(appName)");
+        Edit("desktop/src/mindustry/desktop/DesktopLauncher.java",
+            "if(SteamAPI.restartAppIfNecessary(SVars.steamID)){",
+            "if(System.getenv(\"MINDUSTRY_DATA_DIR\") == null && SteamAPI.restartAppIfNecessary(SVars.steamID)){");
+        Edit("desktop/src/mindustry/desktop/DesktopLauncher.java",
+            "loadError = true;\n                    Log.err(\"Steam client not running.\");",
+            "logSteamError(new IllegalStateException(\"SteamAPI_Init returned false.\"));");
+        Edit("desktop/src/mindustry/desktop/DesktopLauncher.java",
+            "Vars.steam = true;",
+            "Vars.steam = true;\n                    Log.info(\"Steam services initialized.\");");
+
+        void Edit(string relative, string original, string replacement)
+        {
+            string path = Path.Combine(source, relative);
+            string content = File.ReadAllText(path).ReplaceLineEndings("\n");
+            int first = content.IndexOf(original, StringComparison.Ordinal);
+            if (first < 0 || content.IndexOf(original, first + original.Length, StringComparison.Ordinal) >= 0)
+                throw new IOException(Tr("PerformanceSourceMismatch", relative));
+            File.WriteAllText(path, content.Replace(original, replacement, StringComparison.Ordinal));
+        }
     }
 
     private static async Task AdaptBuildAsync(string source, Release release, Version gradle, StreamWriter log, CancellationToken token)

@@ -22,7 +22,8 @@ import org.json.*;
 
 final class Cloud {
     static final int LIMIT = 48 * 1024 * 1024;
-    static final String RELEASE = "Taya-xx/MindustryLauncher";
+    static final String RELEASE = "Taya-xx/FlareClient";
+    private static final String PREVIOUS_RELEASE = "Taya-xx/MindustryLauncher";
     static final String FILE = ".mindustry-launcher/data-v1.zip";
     final Context context;
     final File workspace;
@@ -101,7 +102,7 @@ final class Cloud {
                 JSONObject access = repo.optJSONObject("permissions");
                 String name = repo.getString("full_name");
                 if (repo.optBoolean("private") && !repo.optBoolean("archived") && access != null &&
-                    access.optBoolean("push") && !name.equalsIgnoreCase(RELEASE)) names.add(name);
+                    access.optBoolean("push") && !isDistributionRepository(name)) names.add(name);
             }
             if (list.length() < 100) return names;
         }
@@ -243,7 +244,7 @@ final class Cloud {
                 if (selected != null) merged.put(key, selected);
             }
             if (!same(merged, remote)) {
-                JSONObject body = new JSONObject().put("message", "Sync Mindustry Launcher data").put("content", b64(pack(merged)));
+                JSONObject body = new JSONObject().put("message", "Sync Flare Client data").put("content", b64(pack(merged)));
                 if (sha != null) body.put("sha", sha);
                 Reply update = api(path, token, null, body);
                 if (update.status == 409 || update.status == 422) continue;
@@ -264,8 +265,12 @@ final class Cloud {
         throw new LauncherMessage(R.string.sync_remote_changed);
     }
 
+    private static boolean isDistributionRepository(String name) {
+        return name.equalsIgnoreCase(RELEASE) || name.equalsIgnoreCase(PREVIOUS_RELEASE);
+    }
+
     private void verifyRepository(String repo, String token) throws Exception {
-        if (repo.equalsIgnoreCase(RELEASE) || !repo.matches("[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+") || repo.endsWith("/..") || repo.endsWith("/."))
+        if (isDistributionRepository(repo) || !repo.matches("[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+") || repo.endsWith("/..") || repo.endsWith("/."))
             throw new LauncherMessage(R.string.sync_distinct);
         Reply result = api("repos/" + repo, token, null, null);
         result.check();

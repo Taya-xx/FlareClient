@@ -42,20 +42,21 @@ final class LauncherMenu extends WidgetGroup{
     private static final int buttonWidth = 230, buttonHeight = 70, columnGap = 72, rowGap = 38;
     private static final float gridWidth = 2f * buttonWidth + columnGap, gridHeight = 3f * buttonHeight + 2f * rowGap;
     private static final int backSlot = 4;
+    private static final String creditPrefix = "Flare Client V";
     private static final Color gold = Color.valueOf("ffc421"), hoverGold = Color.valueOf("ffdb68");
 
     private final Seq<MenuButton> main, customButtons;
     private final MenuButton back;
     private final Tile[] tiles = new Tile[6];
     private final Label credit;
-    private final ImageButton extras, console;
+    private final ImageButton extras, console, workshop;
     private final float platformScale;
     private Seq<MenuButton> page;
     private int scalePercent = menuScalePercent();
     private float scale;
 
     LauncherMenu(Seq<MenuButton> desktop, Seq<MenuButton> customButtons){
-        this.main = desktop.select(button -> button != null);
+        this.main = desktop.select(button -> button != null && !button.text.equals("@workshop"));
         int modsIndex = main.indexOf(button -> button.text.equals("@mods"));
         MenuButton modsMenu = main.get(modsIndex);
         main.set(modsIndex, new MenuButton(modsMenu.text, modsMenu.icon,
@@ -77,7 +78,7 @@ final class LauncherMenu extends WidgetGroup{
         }
         characters.append(text(back)).append('…');
         Font regularFont = systemFont(characters.toString(), false);
-        Font creditFont = systemFont("Mindustry Launcher V0123456789", true);
+        Font creditFont = systemFont(creditPrefix + "0123456789", true);
         credit = new Label(launcherCaption(), new LabelStyle(creditFont, Color.white));
         credit.setAlignment(Align.left);
         credit.touchable = Touchable.disabled;
@@ -103,6 +104,13 @@ final class LauncherMenu extends WidgetGroup{
         console.visible(() -> mobile && !ui.consolefrag.shown() && Core.settings.getBool("console"));
         addChild(console);
 
+        workshop = new ImageButton(resizableIcon(Icon.steam), Styles.clearNonei);
+        workshop.name = "launcher workshop";
+        workshop.clicked(platform::openWorkshop);
+        workshop.visible(() -> page == main && steam);
+        ui.addDescTooltip(workshop, "@workshop");
+        addChild(workshop);
+
         show(main);
         update(() -> {
             int currentScale = menuScalePercent();
@@ -119,8 +127,7 @@ final class LauncherMenu extends WidgetGroup{
 
     private static String launcherCaption(){
         String version = System.getProperty("mindustry.launcher.version", "1");
-        return version.matches("[vV]?[1-9][0-9]{0,9}") ? "Mindustry Launcher V" + version.replaceFirst("^[vV]", "")
-            : "Mindustry Launcher V1";
+        return creditPrefix + (version.matches("[vV]?[1-9][0-9]{0,9}") ? version.replaceFirst("^[vV]", "") : "1");
     }
 
     private static int menuScalePercent(){
@@ -170,6 +177,8 @@ final class LauncherMenu extends WidgetGroup{
         console.setBounds(extras.x - 49f * scale, extras.y, extras.getWidth(), extras.getHeight());
         extras.getImageCell().size(28f * scale / Scl.scl());
         console.getImageCell().size(28f * scale / Scl.scl());
+        workshop.setBounds(console.x, console.y, console.getWidth(), console.getHeight());
+        workshop.getImageCell().size(28f * scale / Scl.scl());
 
         float tileWidth = Math.round(buttonWidth * scale), tileHeight = Math.round(buttonHeight * scale);
         float fittedHeight = 3f * tileHeight + 2f * rowGap * scale;

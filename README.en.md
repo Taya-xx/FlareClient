@@ -1,8 +1,8 @@
-# Mindustry Launcher
+# Flare Client
 
 [한국어](README.md) · **English** · [简体中文](README.zh-CN.md)
 
-Mindustry Launcher manages profiles for different versions of Mindustry on Windows and Android. It builds the desktop game on Windows and the game APK directly on your Android phone.
+Flare Client manages profiles for different versions of Mindustry on Windows and Android. It builds the desktop game on Windows and the game APK directly on your Android phone.
 
 ## How to set up
 
@@ -22,7 +22,9 @@ Install the launcher APK on a 64-bit ARM or x86_64 device running Android 9 or l
 
 ## Windows
 
-Requires the .NET 10 SDK and Windows x64.
+Runs on Windows x64. Building the launcher from source requires the .NET 10 SDK.
+
+If you own Mindustry on Steam, connect under **Settings → Steam connection**, then play a **Flare Build** profile. The launcher builds v160.8 with Steam support. If Steam is closed, the launcher opens it and waits for you to sign in. Vanilla profiles use the standard build.
 
 ## Info
 

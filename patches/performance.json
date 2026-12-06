@@ -1,6 +1,6 @@
 {
   "Tag": "v160.8",
-  "Revision": 10,
+  "Revision": 12,
   "Files": [
     {
       "Path": "core/assets/bundles/bundle.properties",
@@ -14,7 +14,7 @@
             "name.token.shoot = shoot",
             "name.token.ui = UI",
             "",
-            "# Mindustry Launcher",
+            "# Flare Client",
             "launcher.mods.title = Launcher Mods",
             "launcher.mods.game = Game Mods",
             "launcher.mods.off = Off",
@@ -55,7 +55,7 @@
             "name.token.shoot = Shoot",
             "name.token.ui = UI",
             "",
-            "# Mindustry Launcher",
+            "# Flare Client",
             "launcher.mods.title = 런처 모드",
             "launcher.mods.game = 게임 모드",
             "launcher.mods.off = 끔",
@@ -96,7 +96,7 @@
             "name.token.shoot = 射击",
             "name.token.ui = UI",
             "",
-            "# Mindustry Launcher",
+            "# Flare Client",
             "launcher.mods.title = 启动器模组",
             "launcher.mods.game = 游戏模组",
             "launcher.mods.off = 关",
@@ -451,7 +451,7 @@
           "Replace": [
             "        parent.fill((x, y, w, h) -> renderer.render());",
             "",
-            "        if(!steam && !becontrol.active()){",
+            "        if(!becontrol.active()){",
             "            prepareDesktopButtons();",
             "            parent.addChild(new LauncherMenu(desktopButtons, customButtons));",
             "            buildLogo(parent);",

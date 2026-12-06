@@ -33,6 +33,7 @@ internal sealed partial class HubWindow : Window
     private static readonly Brush Danger = Art.Brush("#FFAAA7");
     private static readonly Brush Transparent = Brushes.Transparent;
     private static readonly BitmapImage Logo = Art.Load("logo.png");
+    private static readonly BitmapImage LauncherIcon = Art.Load("launcher-icon.png");
     private static readonly BitmapImage DefaultImage = Art.Load("icon.png");
     private readonly HubPaths paths;
     private readonly HubStorage storage;
@@ -67,8 +68,8 @@ internal sealed partial class HubWindow : Window
         catalog = new(paths.Catalog);
         builder = new(paths);
         github = new(paths);
-        Title = LauncherUpdate.Version > 0 ? $"Mindustry Launcher v{LauncherUpdate.Version}" : "Mindustry Launcher";
-        Icon = DefaultImage;
+        Title = LauncherUpdate.Version > 0 ? $"{AppName} v{LauncherUpdate.Version}" : AppName;
+        Icon = LauncherIcon;
         Width = 1110;
         Height = 740;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -171,7 +172,7 @@ internal sealed partial class HubWindow : Window
         close.Click += (_, _) => Close();
         DockPanel.SetDock(controls, Dock.Right);
         bar.Children.Add(controls);
-        var brand = Row(new Image { Source = DefaultImage, Width = 19, Height = 19, Margin = new(17, 0, 9, 0) },
+        var brand = Row(new Image { Source = LauncherIcon, Width = 19, Height = 19, Margin = new(17, 0, 9, 0) },
             Label(Title, 13, Ink, FontWeights.SemiBold));
         brand.VerticalAlignment = VerticalAlignment.Center;
         bar.Children.Add(brand);
@@ -728,8 +729,9 @@ internal sealed partial class HubWindow : Window
             bool keepEditing = false;
             try
             {
-                bool needsFiles = builder.FindBuild(next) is not { } existing
-                    || SourceBuilder.HashFile(Path.Combine(paths.BuildDirectory(next), "Mindustry.jar")) != existing.JarHash;
+                bool steam = SteamConnection.UseFor(paths, next);
+                bool needsFiles = builder.FindBuild(next, steam) is not { } existing
+                    || SourceBuilder.HashFile(Path.Combine(paths.BuildDirectory(next, steam), "Mindustry.jar")) != existing.JarHash;
                 if (needsFiles)
                 {
                     if (builder.ProfileRunning(next))
@@ -746,8 +748,8 @@ internal sealed partial class HubWindow : Window
                         buildStep = step.Percent;
                         Notice(Tr("BuildStep", release.Tag, step.Message), cancelButton, buildStep);
                     });
-                    if (builder.FindBuild(next) is not null) builder.RemoveBuild(next);
-                    await Task.Run(() => builder.BuildAsync(next, release, progress, cancelSource.Token), cancelSource.Token);
+                    if (builder.FindBuild(next, steam) is not null) builder.RemoveBuild(next, steam);
+                    await Task.Run(() => builder.BuildAsync(next, release, progress, cancelSource.Token, steam), cancelSource.Token);
                     cancelSource.Token.ThrowIfCancellationRequested();
                 }
                 if (submittedImage is not null)
@@ -842,9 +844,41 @@ internal sealed partial class HubWindow : Window
         {
             GuardOperation(AddSetting(Tr("GitHubAccount"), Tr("ConnectSyncRepo"), Tr("GitHubLogin"), async _ => await LoginGitHubAsync()).Button);
         }
+        bool steamLinked = SteamConnection.IsLinked(paths);
+        var (steamButton, _) = AddSetting(Tr("SteamConnection"), Tr(steamLinked ? "SteamConnected" : "SteamConnectDetail"),
+            Tr(steamLinked ? "SteamDisconnect" : "SteamConnect"));
+        GuardOperation(steamButton);
+        steamButton.Click += async (_, _) =>
+        {
+            if (OperationInProgress) return;
+            using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+            try
+            {
+                bool connect = !SteamConnection.IsLinked(paths);
+                if (connect && !SteamConnection.SignedIn())
+                    Notice(Tr("SteamOpening"), ActionButton(Tr("Cancel"), cancel.Cancel));
+                await RunLocalTaskAsync(async () =>
+                {
+                    if (connect) await SteamConnection.EnsureSignInAsync(cancel.Token);
+                    cancel.Token.ThrowIfCancellationRequested();
+                    SteamConnection.SetLinked(paths, connect);
+                    return connect;
+                });
+                RefreshPage(Page.Settings);
+                Notice(Tr(connect ? "SteamConnected" : "SteamDisconnected"));
+            }
+            catch (OperationCanceledException)
+            {
+                if (!lifetime.IsCancellationRequested) Notice(Tr("SteamConnectionCanceled"));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+            {
+                Notice(ex.Message);
+            }
+        };
         if (LauncherUpdate.Version > 0)
         {
-            var (check, _) = AddSetting(Tr("LauncherVersion"), $"Mindustry Launcher v{LauncherUpdate.Version}", Tr("CheckLauncherUpdate"));
+            var (check, _) = AddSetting(Tr("LauncherVersion"), Title, Tr("CheckLauncherUpdate"));
             GuardOperation(check);
             check.Click += async (_, _) => await CheckReleaseAsync(manual: true);
         }
@@ -1084,6 +1118,7 @@ internal sealed partial class HubWindow : Window
         string tag = profile.Tag;
         try
         {
+            bool steam = SteamConnection.UseFor(paths, profile);
             var release = catalog.All.FirstOrDefault(item => item.Tag == tag) ?? new Release(tag, null, default, false);
             SharedUser? user = null;
             if (profile.UserId is Guid userId)
@@ -1092,7 +1127,7 @@ internal sealed partial class HubWindow : Window
                     ?? throw new IOException(Tr("LinkedUserMissing"));
                 if (user.Family != release.Group) throw new IOException(Tr("VersionFamilyMismatch"));
             }
-            var result = builder.FindBuild(profile);
+            var result = builder.FindBuild(profile, steam);
             if (result is null)
             {
                 var stop = ActionButton(Tr("Cancel"), cancel.Cancel);
@@ -1101,13 +1136,18 @@ internal sealed partial class HubWindow : Window
                 {
                     if (currentBuild == cancel) Notice(Tr("BuildStep", tag, step.Message), stop, step.Percent);
                 });
-                result = await builder.BuildAsync(profile, release, progress, cancel.Token);
+                result = await builder.BuildAsync(profile, release, progress, cancel.Token, steam);
+            }
+            if (steam && !SteamConnection.SignedIn())
+            {
+                Notice(Tr("SteamOpening"), ActionButton(Tr("Cancel"), cancel.Cancel));
+                await SteamConnection.EnsureSignInAsync(cancel.Token);
             }
             bool sharing = user is not null &&
                 (user.Shares != SharePart.None || ToolInstall.HasUserContent(paths.UserDirectory(user.Id)));
             Notice(sharing ? Tr("PrepareSharedSaves", tag) : Tr("Launching", tag), null, sharing ? 35 : 100);
             using var process = sharing
-                ? await SharedSessions.LaunchAsync(paths, profile, user!, cancel.Token)
+                ? await SharedSessions.LaunchAsync(paths, profile, user!, cancel.Token, steam)
                 : (await Task.Run(() => builder.LaunchAsync(profile, result, cancel.Token), cancel.Token)).Process;
             await WaitForGameAsync(process, cancel.Token);
             SafeSetLast(profile.Id);

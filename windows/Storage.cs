@@ -105,6 +105,7 @@ public sealed record HubState(List<Profile> Profiles, Guid? LastPlayed, bool Ani
 
 public sealed class HubPaths(string root)
 {
+    internal const string SteamBuildFolder = "Build-Optimized-Steam";
     public string Root { get; } = Path.GetFullPath(root);
     public string Data => Path.Combine(Root, "Data");
     public string State => Path.Combine(Data, "profiles.json");
@@ -130,8 +131,8 @@ public sealed class HubPaths(string root)
     }
     public string UserDirectory(Guid id) => Path.Combine(Data, "Users", id.ToString("N"));
     public string ShareRequest(Guid id) => Path.Combine(Data, "Sharing", id.ToString("N"));
-    public string BuildDirectory(Profile profile) =>
-        Path.Combine(ProfileVersion(profile.Id, profile.Tag), profile.Optimized ? "Build-Optimized" : "Build");
+    public string BuildDirectory(Profile profile, bool steam = false) =>
+        Path.Combine(ProfileVersion(profile.Id, profile.Tag), !profile.Optimized ? "Build" : steam ? SteamBuildFolder : "Build-Optimized");
     public string BuildLog(string tag) => Path.Combine(Logs, $"{TagKey(tag)}.log");
     public string Image(Profile profile) => Path.Combine(ProfileDirectory(profile.Id), profile.ImageFile!);
     public Mutex CreateMutex() => new(false, $@"Local\MindustryHub-{Hash(Root.ToUpperInvariant())}");

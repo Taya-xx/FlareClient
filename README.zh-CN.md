@@ -1,8 +1,8 @@
-# Mindustry Launcher
+# Flare Client
 
 [한국어](README.md) · [English](README.en.md) · **简体中文**
 
-Mindustry Launcher 是一款适用于 Windows 和 Android 的启动器，可为不同版本的 Mindustry 管理独立的启动配置。Windows 版在电脑上构建桌面版游戏，Android 版直接在手机上构建游戏 APK。
+Flare Client 是一款适用于 Windows 和 Android 的启动器，可为不同版本的 Mindustry 管理独立的启动配置。Windows 版在电脑上构建桌面版游戏，Android 版直接在手机上构建游戏 APK。
 
 ## 配置方法
 
@@ -22,7 +22,9 @@ Mindustry Launcher 是一款适用于 Windows 和 Android 的启动器，可为�
 
 ## Windows
 
-需要 .NET 10 SDK 和 64 位 Windows。
+支持 64 位 Windows。从源代码构建启动器需要 .NET 10 SDK。
+
+如果你的 Steam 账号拥有 Mindustry，请在**设置 → Steam 关联**中完成关联，再启动 **Flare 构建版**的启动配置。启动器会构建支持 Steam 的 v160.8 版本。如果 Steam 尚未运行，启动器会打开 Steam 并等待你登录。原版启动配置使用常规构建。
 
 ## 项目信息
 

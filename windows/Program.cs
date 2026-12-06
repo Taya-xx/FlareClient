@@ -23,7 +23,7 @@ public static class Program
         if (!owns)
         {
             Initialize(paths, saveDefault: false);
-            MessageBox.Show(Tr("AlreadyRunning"), "Mindustry Launcher");
+            MessageBox.Show(Tr("AlreadyRunning"), AppName);
             return;
         }
         try
@@ -36,7 +36,7 @@ public static class Program
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Mindustry Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, AppName, MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally { mutex.ReleaseMutex(); }
     }

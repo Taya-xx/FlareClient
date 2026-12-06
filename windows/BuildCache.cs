@@ -86,7 +86,7 @@ internal sealed class BuildCache(HubPaths paths)
                 foreach (string version in Directory.EnumerateDirectories(versions))
                 {
                     if (!RealDirectory(version)) return null;
-                    foreach (string folder in new[] { "Build", "Build-Optimized" })
+                    foreach (string folder in new[] { "Build", "Build-Optimized", HubPaths.SteamBuildFolder })
                     {
                         string build = Path.Combine(version, folder);
                         if (Directory.Exists(build) && !RealDirectory(build)) return null;

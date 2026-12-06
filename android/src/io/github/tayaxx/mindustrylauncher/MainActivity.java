@@ -517,7 +517,7 @@ public final class MainActivity extends Activity {
         });
         Button export = makeButton(getString(R.string.export), false, () -> {
             Intent destination = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip")
-                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "Mindustry-Launcher-Data.zip");
+                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "Flare-Client-Data.zip");
             startActivityForResult(destination, EXPORT_DATA);
         });
         setting(settings, getString(R.string.data_title), getString(R.string.export_detail), export);

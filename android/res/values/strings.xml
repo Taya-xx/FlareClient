@@ -63,7 +63,8 @@
     <string name="build_interrupted">중단된 빌드를 다시 시작해 주세요.</string>
     <string name="build_busy">다른 빌드가 진행 중입니다.</string>
     <string name="build_failed">Android 빌드가 실패했습니다 (%1$d).</string>
-    <string name="update_title">Mindustry Launcher 업데이트</string>
+    <string name="app_name" translatable="false">Flare Client</string>
+    <string name="update_title">Flare Client 업데이트</string>
     <string name="update_permission">새 버전을 설치하려면 이 앱의 설치 권한을 허용해 주세요.</string>
     <string name="open_settings">설정 열기</string>
     <string name="update_installer_failed">Launcher 업데이트 설치 화면을 열 수 없습니다.</string>
