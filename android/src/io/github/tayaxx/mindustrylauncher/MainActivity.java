@@ -882,10 +882,12 @@ public final class MainActivity extends Activity {
         String[] groups = getResources().getStringArray(R.array.share_groups);
         String[] options = getResources().getStringArray(R.array.share_options);
         int[] starts = {0, 1, 3, 7, 9, 11, 14, 18};
+        Map<View, Integer> shareCards = new LinkedHashMap<>();
         for (int i = 0; i < groups.length; i++) {
             int first = starts[i], end = starts[i + 1];
             int groupMask = ((1 << end) - 1) ^ ((1 << first) - 1);
             LinearLayout box = card();
+            shareCards.put(box, groupMask);
             LinearLayout title = row();
             title.setGravity(Gravity.CENTER_VERTICAL);
             title.addView(label(groups[i], 15, TEXT, true), new LinearLayout.LayoutParams(0, -2, 1));
@@ -942,13 +944,37 @@ public final class MainActivity extends Activity {
             }
             update.run();
         }
+        LinearLayout launcherMods = card();
+        String launcherModsLabel = getString(R.string.launcher_mod_sharing);
+        Switch launcherModsSwitch = shareSwitch(launcherModsLabel);
+        launcherModsSwitch.setText(launcherModsLabel);
+        launcherModsSwitch.setTextColor(TEXT);
+        launcherModsSwitch.setChecked((shares[0] & GameStorage.LAUNCHER_MODS) != 0);
+        launcherModsSwitch.setOnCheckedChangeListener((view, checked) ->
+            shares[0] = checked ? shares[0] | GameStorage.LAUNCHER_MODS : shares[0] & ~GameStorage.LAUNCHER_MODS);
+        launcherMods.addView(launcherModsSwitch);
+        shareCards.put(launcherMods, GameStorage.LAUNCHER_MODS);
+        Consumer<String> updateAvailability = selected -> {
+            int supported = GameStorage.supportedShares(selected);
+            shareCards.forEach((card, mask) -> card.setVisibility((supported & mask) == mask ? View.VISIBLE : View.GONE));
+        };
+        updateAvailability.accept(family == null ? prior.optString("Family") : "v8");
+        if (family != null) {
+            family.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                    updateAvailability.accept(familyIds.get(position));
+                }
+                public void onNothingSelected(AdapterView<?> parent) {}
+            });
+        }
         Button save = makeButton(getString(prior == null ? R.string.create : R.string.save), true, () -> {
             String title = name.getText().toString().trim();
             if (title.isEmpty()) { toast(getString(R.string.user_required)); return; }
             try {
                 String id = prior == null ? UUID.randomUUID().toString() : prior.getString("Id");
                 String selected = family == null ? prior.getString("Family") : familyIds.get(family.getSelectedItemPosition());
-                JSONObject user = new JSONObject().put("Id", id).put("Name", title).put("Family", selected).put("Shares", shares[0]);
+                int mask = prior == null ? shares[0] & GameStorage.supportedShares(selected) : shares[0];
+                JSONObject user = new JSONObject().put("Id", id).put("Name", title).put("Family", selected).put("Shares", mask);
                 Map<String, String> versions = new HashMap<>(families);
                 changeUser(name, () -> games.saveUser(user, prior != null, versions));
             } catch (Exception ex) { toast(LauncherMessage.display(this, ex)); }

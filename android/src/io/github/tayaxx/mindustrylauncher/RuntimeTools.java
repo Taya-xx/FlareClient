@@ -21,7 +21,8 @@ final class RuntimeTools {
         File tools = prepare(context, base);
         File scripts = new File(base, "scripts");
         Files.createDirectories(scripts.toPath());
-        for (String asset : new String[]{"on-device-build.py", "LauncherSaveProvider.java", "performance.json", "LauncherMenu.java", "LauncherMods.java"}) {
+        for (String asset : new String[]{"on-device-build.py", "LauncherSaveProvider.java", "performance.json", "LauncherMenu.java",
+            "LauncherMods.java", "LauncherSquads.java"}) {
             try (InputStream stream = context.getAssets().open(asset)) {
                 Files.copy(stream, new File(scripts, asset).toPath(), StandardCopyOption.REPLACE_EXISTING);
             }

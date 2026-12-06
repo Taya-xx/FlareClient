@@ -17,6 +17,8 @@ final class GameStorage {
     private static final String EXISTING_GAME_LOCK = "게임이 실행 중입니다. 게임을 닫은 뒤 저장을 동기화해 주세요.";
     static final String PLAY = "io.github.tayaxx.mindustrylauncher.PLAY";
     static final int LAUNCHER_MODS = 1 << 18;
+    // Classic does not support campaign, research, mods, or schematics.
+    private static final int LATER_SHARES = 7 | (15 << 7);
     final Context context;
     final Cloud cloud;
     final SharedPreferences prefs;
@@ -33,6 +35,11 @@ final class GameStorage {
 
     static boolean supportsOptimization(String tag) { return "v160.8".equals(tag); }
 
+    static int supportedShares(String family) {
+        if ("Classic".equals(family)) return ~(LAUNCHER_MODS | LATER_SHARES);
+        return "v8".equals(family) ? -1 : ~LAUNCHER_MODS;
+    }
+
     static String packageName(JSONObject profile) throws Exception {
         return packageName(id(profile), profile.getString("Tag"), profile.optBoolean("Optimized"));
     }
@@ -40,7 +47,7 @@ final class GameStorage {
     private static String packageName(String id, String tag, boolean optimized) throws Exception {
         if (!id.matches("[0-9a-f]{32}") || !Cloud.validTag(tag)) throw new LauncherMessage(R.string.invalid_profile_version);
         if (optimized && !supportsOptimization(tag)) throw new LauncherMessage(R.string.performance_unavailable);
-        String build = optimized ? tag + "\nperformance:7" : tag;
+        String build = optimized ? tag + "\nperformance:10" : tag;
         return "io.github.tayaxx.mindustrylauncher.game.p" + id + ".b" + Cloud.hash(Cloud.utf(build)).substring(0, 12);
     }
 

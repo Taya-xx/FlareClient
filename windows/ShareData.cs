@@ -69,7 +69,8 @@ internal static class ShareData
         new("CustomGame", [new("CustomMaps", SharePart.CustomMaps), new("CustomRules", SharePart.CustomRules),
             new("CustomSaves", SharePart.CustomSaves)]),
         new("OtherData", [new("FavoriteServers", SharePart.Servers), new("Screenshots", SharePart.Screenshots),
-            new("EditorSettings", SharePart.EditorOptions), new("Records", SharePart.Records)])
+            new("EditorSettings", SharePart.EditorOptions), new("Records", SharePart.Records)]),
+        new("LauncherMods", [new("LauncherMods", SharePart.LauncherMods)])
     ];
 
     private static readonly HashSet<string> AudioKeys = new(StringComparer.OrdinalIgnoreCase)
@@ -92,7 +93,8 @@ internal static class ShareData
 
     internal static bool IncludesSettings(SharePart parts) => (parts & ~FileOnly) != 0;
     internal static IEnumerable<ShareGroup> GroupsFor(string family) =>
-        Groups.Where(group => family != "Classic" || (group.Parts & LaterFeatures) == 0);
+        Groups.Where(group => (family != "Classic" || (group.Parts & LaterFeatures) == 0) &&
+            (group.Parts != SharePart.LauncherMods || family == "v8"));
 
     internal static SharePart FilePart(string relative)
     {

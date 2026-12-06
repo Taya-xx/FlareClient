@@ -178,4 +178,5 @@
         <item>Custom game</item>
         <item>Other data</item>
     </string-array>
+    <string name="launcher_mod_sharing">Launcher Mods</string>
 </resources>

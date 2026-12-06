@@ -1,7 +1,130 @@
 {
   "Tag": "v160.8",
-  "Revision": 7,
+  "Revision": 10,
   "Files": [
+    {
+      "Path": "core/assets/bundles/bundle.properties",
+      "Edits": [
+        {
+          "Find": [
+            "name.token.shoot = shoot",
+            "name.token.ui = UI"
+          ],
+          "Replace": [
+            "name.token.shoot = shoot",
+            "name.token.ui = UI",
+            "",
+            "# Mindustry Launcher",
+            "launcher.mods.title = Launcher Mods",
+            "launcher.mods.game = Game Mods",
+            "launcher.mods.off = Off",
+            "launcher.mods.on = On",
+            "launcher.mods.optimization.name = Optimization",
+            "launcher.mods.optimization.description = Reduces computation and rendering load when zoomed out.",
+            "launcher.mods.optimization.settings = Optimization Settings",
+            "launcher.mods.optimization.calculation = Computation",
+            "launcher.mods.optimization.visual = Rendering",
+            "launcher.mods.optimization.singleplayer = Single-player only",
+            "launcher.mods.optimization.viewport-cache = Reuse viewport bounds",
+            "launcher.mods.optimization.battery-totals = Cache battery totals",
+            "launcher.mods.optimization.save-metadata = Reuse save metadata",
+            "launcher.mods.optimization.conveyor-items = Conveyor items",
+            "launcher.mods.optimization.stack-conveyor-items = Plastanium conveyor items",
+            "launcher.mods.optimization.projectiles = Projectiles and trails",
+            "launcher.mods.optimization.block-effects = Block and production effects",
+            "launcher.mods.optimization.shield-animation = Shield animation",
+            "launcher.mods.squads.name = Improved Squads",
+            "launcher.mods.squads.description = Save selected units as a squad and select them again together.",
+            "launcher.mods.squads.settings = Squad Settings",
+            "launcher.mods.squads.counts = Show counts by unit type",
+            "launcher.mods.squads.add = Add Squad",
+            "launcher.mods.squads.remove = Remove Squad"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/assets/bundles/bundle_ko.properties",
+      "Edits": [
+        {
+          "Find": [
+            "name.token.shoot = Shoot",
+            "name.token.ui = UI"
+          ],
+          "Replace": [
+            "name.token.shoot = Shoot",
+            "name.token.ui = UI",
+            "",
+            "# Mindustry Launcher",
+            "launcher.mods.title = 런처 모드",
+            "launcher.mods.game = 게임 모드",
+            "launcher.mods.off = 끔",
+            "launcher.mods.on = 켬",
+            "launcher.mods.optimization.name = 최적화",
+            "launcher.mods.optimization.description = 계산량과 줌아웃 시의 그리기 부하를 줄입니다.",
+            "launcher.mods.optimization.settings = 최적화 설정",
+            "launcher.mods.optimization.calculation = 계산 최적화",
+            "launcher.mods.optimization.visual = 시각 최적화",
+            "launcher.mods.optimization.singleplayer = 싱글플레이에서만 적용",
+            "launcher.mods.optimization.viewport-cache = 화면 범위 계산 재사용",
+            "launcher.mods.optimization.battery-totals = 배터리 용량·충전량 집계",
+            "launcher.mods.optimization.save-metadata = 저장 정보 재읽기 생략",
+            "launcher.mods.optimization.conveyor-items = 컨베이어 자원",
+            "launcher.mods.optimization.stack-conveyor-items = 플라스터늄 컨베이어 자원",
+            "launcher.mods.optimization.projectiles = 포탄·탄도 효과",
+            "launcher.mods.optimization.block-effects = 블록 작동·생산 효과",
+            "launcher.mods.optimization.shield-animation = 보호막 일렁임",
+            "launcher.mods.squads.name = 개선된 부대",
+            "launcher.mods.squads.description = 선택한 유닛을 부대로 등록하고 다시 선택합니다.",
+            "launcher.mods.squads.settings = 개선된 부대 설정",
+            "launcher.mods.squads.counts = 기체별 수량 표시",
+            "launcher.mods.squads.add = 부대 추가",
+            "launcher.mods.squads.remove = 부대 삭제"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/assets/bundles/bundle_zh_CN.properties",
+      "Edits": [
+        {
+          "Find": [
+            "name.token.shoot = 射击",
+            "name.token.ui = UI"
+          ],
+          "Replace": [
+            "name.token.shoot = 射击",
+            "name.token.ui = UI",
+            "",
+            "# Mindustry Launcher",
+            "launcher.mods.title = 启动器模组",
+            "launcher.mods.game = 游戏模组",
+            "launcher.mods.off = 关",
+            "launcher.mods.on = 开",
+            "launcher.mods.optimization.name = 性能优化",
+            "launcher.mods.optimization.description = 减少计算开销，并减轻缩小视野时的渲染负担。",
+            "launcher.mods.optimization.settings = 性能优化设置",
+            "launcher.mods.optimization.calculation = 计算优化",
+            "launcher.mods.optimization.visual = 渲染优化",
+            "launcher.mods.optimization.singleplayer = 仅在单人游戏中生效",
+            "launcher.mods.optimization.viewport-cache = 复用视野范围",
+            "launcher.mods.optimization.battery-totals = 缓存电池总容量和总电量",
+            "launcher.mods.optimization.save-metadata = 复用存档信息",
+            "launcher.mods.optimization.conveyor-items = 传送带上的物品",
+            "launcher.mods.optimization.stack-conveyor-items = 塑钢传送带上的物品",
+            "launcher.mods.optimization.projectiles = 弹丸与弹道特效",
+            "launcher.mods.optimization.block-effects = 方块运行和生产特效",
+            "launcher.mods.optimization.shield-animation = 护盾动画",
+            "launcher.mods.squads.name = 小队管理",
+            "launcher.mods.squads.description = 将选中的单位编成小队，之后可一键选中整支小队。",
+            "launcher.mods.squads.settings = 小队设置",
+            "launcher.mods.squads.counts = 显示各类单位的数量",
+            "launcher.mods.squads.add = 添加小队",
+            "launcher.mods.squads.remove = 删除小队"
+          ]
+        }
+      ]
+    },
     {
       "Path": "core/src/mindustry/graphics/BlockRenderer.java",
       "Edits": [
@@ -55,7 +178,7 @@
           "Replace": [
             "        // Reuse a slightly wider viewport while panning at the furthest zoom.",
             "        // Keep the exact viewport in multiplayer, with fog, and in the editor.",
-            "        int padding = !Lod.l2 && !state.rules.fog && !state.isEditor()",
+            "        int padding = LauncherMods.Detail.viewport.active() && !Lod.l2 && !state.rules.fog && !state.isEditor()",
             "            && !net.active() && !netClient.isConnecting() ? 6 : 0;",
             "        var bounds = camera.bounds(Tmp.r3).grow(tilesize * 2f);",
             "        boolean sameView = padding == 0 ? avgx == lastCamX && avgy == lastCamY",
@@ -94,7 +217,7 @@
             "            Draw.rect(regions[blendbits][frame], x, y, tilesize * blendsclx, tilesize * blendscly, rotation * 90);",
             "",
             "            // Keep the animated belt at every zoom and hide sub-pixel item sprites in distant views.",
-            "            if(mindustry.graphics.LauncherMods.distant()) return;",
+            "            if(mindustry.graphics.LauncherMods.Detail.conveyors.hiddenAtDistance()) return;",
             "            Draw.z(Layer.block - 0.1f);"
           ]
         },
@@ -239,7 +362,12 @@
             "            meta = SaveIO.getMeta(file);"
           ],
           "Replace": [
-            "            meta = SaveIO.saveWithMetadata(file);"
+            "            if(mindustry.graphics.LauncherMods.Detail.saves.active()){",
+            "                meta = SaveIO.saveWithMetadata(file);",
+            "            }else{",
+            "                SaveIO.save(file);",
+            "                meta = SaveIO.getMeta(file);",
+            "            }"
           ]
         }
       ]
@@ -269,7 +397,7 @@
           ],
           "Replace": [
             "        // Keep the original virtual calls for specialized graphs.",
-            "        boolean standardGraph = getClass() == PowerGraph.class;",
+            "        boolean standardGraph = getClass() == PowerGraph.class && mindustry.graphics.LauncherMods.Detail.battery.active();",
             "        if(standardGraph){",
             "            updateBatteryTotals();",
             "        }else{",
@@ -497,7 +625,7 @@
             "",
             "        Lod.update();",
             "        LauncherMods.updateZoomDetail();",
-            "        animateShields = animateWater && !LauncherMods.distant();",
+            "        animateShields = animateWater && !LauncherMods.Detail.shields.hiddenAtDistance();",
             "",
             "        if(state.isMenu()){"
           ]
@@ -517,7 +645,7 @@
           "Replace": [
             "    @Override",
             "    public void draw(){",
-            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        if(mindustry.graphics.LauncherMods.Detail.projectiles.hiddenAtDistance()) return;",
             "        Draw.z(type.layer);",
             ""
           ]
@@ -765,7 +893,7 @@
           "Replace": [
             "",
             "                    if(Mathf.chance(0.06 * used)){",
-            "                        mindustry.graphics.LauncherMods.visibleEffect(coolEffect).at(x + Mathf.range(size * tilesize / 2f), y + Mathf.range(size * tilesize / 2f));",
+            "                        mindustry.graphics.LauncherMods.visibleProjectileEffect(coolEffect).at(x + Mathf.range(size * tilesize / 2f), y + Mathf.range(size * tilesize / 2f));",
             "                    }",
             "                }else{"
           ]
@@ -788,9 +916,9 @@
           "Replace": [
             "                    Tmp.v1.trns(rotation, shootLength);",
             "",
-            "                    mindustry.graphics.LauncherMods.visibleEffect(beamEffect).at(x + Tmp.v1.x, y + Tmp.v1.y, rotation, color, new Vec2().set(target));",
-            "                    mindustry.graphics.LauncherMods.visibleEffect(shootEffect).at(x + Tmp.v1.x, y + Tmp.v1.y, rotation, color);",
-            "                    mindustry.graphics.LauncherMods.visibleEffect(hitEffect).at(target.x, target.y, color);",
+            "                    mindustry.graphics.LauncherMods.visibleProjectileEffect(beamEffect).at(x + Tmp.v1.x, y + Tmp.v1.y, rotation, color, new Vec2().set(target));",
+            "                    mindustry.graphics.LauncherMods.visibleProjectileEffect(shootEffect).at(x + Tmp.v1.x, y + Tmp.v1.y, rotation, color);",
+            "                    mindustry.graphics.LauncherMods.visibleProjectileEffect(hitEffect).at(target.x, target.y, color);",
             "                    shootSound.at(x + Tmp.v1.x, y + Tmp.v1.y, Mathf.random(0.9f, 1.1f));",
             "                    reloadCounter = 0;"
           ]
@@ -853,7 +981,7 @@
           "Replace": [
             "            if(shoot.firstShotDelay > 0){",
             "                chargeSound.at(bulletX, bulletY, Mathf.random(soundPitchMin, soundPitchMax));",
-            "                mindustry.graphics.LauncherMods.visibleEffect(type.chargeEffect).at(bulletX, bulletY, rotation);",
+            "                mindustry.graphics.LauncherMods.visibleProjectileEffect(type.chargeEffect).at(bulletX, bulletY, rotation);",
             "            }",
             ""
           ]
@@ -873,11 +1001,11 @@
           "Replace": [
             "            handleBullet(type.create(this, team, bulletX, bulletY, shootAngle, -1f, (1f - velocityRnd) + Mathf.random(velocityRnd) + extraVelocity, lifeScl, null, mover, targetPos.x, targetPos.y), xOffset, yOffset, shootAngle - rotation);",
             "",
-            "            mindustry.graphics.LauncherMods.visibleEffect((shootEffect == null ? type.shootEffect : shootEffect)).at(bulletX, bulletY, rotation + angleOffset, type.hitColor);",
-            "            mindustry.graphics.LauncherMods.visibleEffect((smokeEffect == null ? type.smokeEffect : smokeEffect)).at(bulletX, bulletY, rotation + angleOffset, type.hitColor);",
+            "            mindustry.graphics.LauncherMods.visibleProjectileEffect((shootEffect == null ? type.shootEffect : shootEffect)).at(bulletX, bulletY, rotation + angleOffset, type.hitColor);",
+            "            mindustry.graphics.LauncherMods.visibleProjectileEffect((smokeEffect == null ? type.smokeEffect : smokeEffect)).at(bulletX, bulletY, rotation + angleOffset, type.hitColor);",
             "            (type.shootSound != Sounds.none ? type.shootSound : shootSound).at(bulletX, bulletY, Mathf.random(soundPitchMin, soundPitchMax), shootSoundVolume);",
             "",
-            "            mindustry.graphics.LauncherMods.visibleEffect(ammoUseEffect).at(",
+            "            mindustry.graphics.LauncherMods.visibleProjectileEffect(ammoUseEffect).at(",
             "                x - Angles.trnsx(rotation, ammoEjectBack),",
             "                y - Angles.trnsy(rotation, ammoEjectBack),"
           ]
@@ -899,8 +1027,8 @@
           "Replace": [
             "                angle, totalUsed/2f, bulletSpeed * timeScale, bulletLifetime / timeScale, data);",
             "",
-            "            mindustry.graphics.LauncherMods.visibleEffect(shootEffect).at(x + Angles.trnsx(angle, translation), y + Angles.trnsy(angle, translation), angle);",
-            "            mindustry.graphics.LauncherMods.visibleEffect(smokeEffect).at(x + Angles.trnsx(angle, translation), y + Angles.trnsy(angle, translation), angle);",
+            "            mindustry.graphics.LauncherMods.visibleProjectileEffect(shootEffect).at(x + Angles.trnsx(angle, translation), y + Angles.trnsy(angle, translation), angle);",
+            "            mindustry.graphics.LauncherMods.visibleProjectileEffect(smokeEffect).at(x + Angles.trnsx(angle, translation), y + Angles.trnsy(angle, translation), angle);",
             "",
             "            Effect.shake(shake, shake, this);"
           ]
@@ -916,7 +1044,7 @@
           "Replace": [
             "",
             "            Effect.shake(shake, shake, this);",
-            "            mindustry.graphics.LauncherMods.visibleEffect(receiveEffect).at(bullet);",
+            "            mindustry.graphics.LauncherMods.visibleProjectileEffect(receiveEffect).at(bullet);",
             "            receiveSound.at(x, y, 1f + Mathf.range(0.2f), shootSoundVolume);",
             ""
           ]
@@ -936,7 +1064,7 @@
           "Replace": [
             "        @Override",
             "        public void draw(){",
-            "            if(mindustry.graphics.LauncherMods.distant()) return;",
+            "            if(mindustry.graphics.LauncherMods.Detail.stackConveyors.hiddenAtDistance()) return;",
             "            Draw.z(Layer.block - 0.1f);",
             ""
           ]
@@ -1044,7 +1172,7 @@
           "Replace": [
             "                var other = lastOther;",
             "                float cx = Angles.trnsx(other.turretRotation, length), cy = Angles.trnsy(other.turretRotation, length);",
-            "                mindustry.graphics.LauncherMods.visibleEffect(receiveEffect).at(x - cx/2f, y - cy/2f, turretRotation);",
+            "                mindustry.graphics.LauncherMods.visibleProjectileEffect(receiveEffect).at(x - cx/2f, y - cy/2f, turretRotation);",
             "                reloadCounter = 1f;",
             "                Effect.shake(shake, shake, this);"
           ]
@@ -1065,12 +1193,12 @@
           "Replace": [
             "",
             "                                //effects",
-            "                                mindustry.graphics.LauncherMods.visibleEffect(shootEffect).at(x + cx, y + cy, turretRotation);",
-            "                                mindustry.graphics.LauncherMods.visibleEffect(smokeEffect).at(x, y, turretRotation);",
+            "                                mindustry.graphics.LauncherMods.visibleProjectileEffect(shootEffect).at(x + cx, y + cy, turretRotation);",
+            "                                mindustry.graphics.LauncherMods.visibleProjectileEffect(smokeEffect).at(x, y, turretRotation);",
             "",
             "                                Effect.shake(shake, shake, this);",
             "                                shootSound.at(x, y, Mathf.random(0.9f, 1.1f), shootSoundVolume);",
-            "                                mindustry.graphics.LauncherMods.visibleEffect(transferEffect).at(x + cx, y + cy, turretRotation, new PayloadMassDriverData(x + cx, y + cy, other.x - cx, other.y - cy, payload));",
+            "                                mindustry.graphics.LauncherMods.visibleProjectileEffect(transferEffect).at(x + cx, y + cy, turretRotation, new PayloadMassDriverData(x + cx, y + cy, other.x - cx, other.y - cy, payload));",
             "                                Payload pay = payload;",
             "                                other.recPayload = payload;"
           ]
@@ -1541,7 +1669,7 @@
           "Replace": [
             "",
             "    public void hit(Bullet b, float x, float y, boolean createFrags){",
-            "        mindustry.graphics.LauncherMods.visibleEffect(hitEffect).at(x, y, b.rotation(), hitColor);",
+            "        mindustry.graphics.LauncherMods.visibleProjectileEffect(hitEffect).at(x, y, b.rotation(), hitColor);",
             "        hitSound.at(x, y, hitSoundPitch + Mathf.range(hitSoundPitchRange), hitSoundVolume);",
             "",
             "        Effect.shake(hitShake, hitShake, b);",
@@ -1577,7 +1705,7 @@
             "            createUnits(b, b.x, b.y);",
             "        }",
             "",
-            "        mindustry.graphics.LauncherMods.visibleEffect(despawnEffect).at(b.x, b.y, b.rotation(), hitColor);",
+            "        mindustry.graphics.LauncherMods.visibleProjectileEffect(despawnEffect).at(b.x, b.y, b.rotation(), hitColor);",
             "        despawnSound.at(b, 1f + Mathf.range(hitSoundPitchRange));",
             "",
             "        Effect.shake(despawnShake, despawnShake, b);",
@@ -1585,7 +1713,7 @@
             "",
             "    /** Called when the bullet is removed for any reason. */",
             "    public void removed(Bullet b){",
-            "        if(trailLength > 0 && b.trail != null && b.trail.size() > 0 && !mindustry.graphics.LauncherMods.distant()){",
+            "        if(trailLength > 0 && b.trail != null && b.trail.size() > 0 && !mindustry.graphics.LauncherMods.Detail.projectiles.hiddenAtDistance()){",
             "            Fx.trailFade.at(b.x, b.y, trailWidth, trailColor, b.trail.copy());",
             "        }",
             "",
@@ -1621,7 +1749,7 @@
             "                }else{",
             "                    Tmp.v1.setZero();",
             "                }",
-            "                mindustry.graphics.LauncherMods.visibleEffect(trailEffect).at(b.x + Tmp.v1.x, b.y + Tmp.v1.y, trailRotation ? b.rotation() : trailParam, trailColor);",
+            "                mindustry.graphics.LauncherMods.visibleProjectileEffect(trailEffect).at(b.x + Tmp.v1.x, b.y + Tmp.v1.y, trailRotation ? b.rotation() : trailParam, trailColor);",
             "            }",
             "        }",
             "",
@@ -1632,7 +1760,7 @@
             "                }else{",
             "                    Tmp.v1.setZero();",
             "                }",
-            "                mindustry.graphics.LauncherMods.visibleEffect(trailEffect).at(b.x + Tmp.v1.x, b.y + Tmp.v1.y, trailRotation ? b.rotation() : trailParam, trailColor);",
+            "                mindustry.graphics.LauncherMods.visibleProjectileEffect(trailEffect).at(b.x + Tmp.v1.x, b.y + Tmp.v1.y, trailRotation ? b.rotation() : trailParam, trailColor);",
             "            }",
             "        }"
           ]
@@ -1652,7 +1780,7 @@
           "Replace": [
             "    @Override",
             "    public void draw(Building build){",
-            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        if(mindustry.graphics.LauncherMods.Detail.blocks.hiddenAtDistance()) return;",
             "        if(build.warmup() > 0f){",
             "            float a = alpha * build.warmup();"
           ]
@@ -1672,7 +1800,7 @@
           "Replace": [
             "    @Override",
             "    public void draw(Building build){",
-            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        if(mindustry.graphics.LauncherMods.Detail.blocks.hiddenAtDistance()) return;",
             "",
             "        if(build.warmup() > 0f && color.a > 0.001f){"
           ]
@@ -1692,7 +1820,7 @@
           "Replace": [
             "    @Override",
             "    public void draw(Building build){",
-            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        if(mindustry.graphics.LauncherMods.Detail.blocks.hiddenAtDistance()) return;",
             "        if(build.warmup() <= 0.001f) return;",
             ""
           ]
@@ -1712,7 +1840,7 @@
           "Replace": [
             "    @Override",
             "    public void draw(Building build){",
-            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        if(mindustry.graphics.LauncherMods.Detail.blocks.hiddenAtDistance()) return;",
             "",
             "        if(build.warmup() > 0f && flameColor.a > 0.001f){"
           ]
@@ -1732,7 +1860,7 @@
           "Replace": [
             "    @Override",
             "    public void drawLight(Building build){",
-            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        if(mindustry.graphics.LauncherMods.Detail.blocks.hiddenAtDistance()) return;",
             "        Drawf.light(build.x, build.y, (110f + Mathf.absin(5, 5f)) * build.warmup(), Tmp.c1.set(plasma2).lerp(plasma1, Mathf.absin(7f, 0.2f)), 0.8f * build.warmup());",
             "    }"
           ]
@@ -1747,7 +1875,7 @@
           "Replace": [
             "    @Override",
             "    public void draw(Building build){",
-            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        if(mindustry.graphics.LauncherMods.Detail.blocks.hiddenAtDistance()) return;",
             "        Draw.blend(Blending.additive);",
             "        for(int i = 0; i < regions.length; i++){"
           ]
@@ -1767,7 +1895,7 @@
           "Replace": [
             "    @Override",
             "    public void draw(Building build){",
-            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        if(mindustry.graphics.LauncherMods.Detail.blocks.hiddenAtDistance()) return;",
             "        float pz = Draw.z();",
             "        if(layer > 0) Draw.z(layer);"
           ]
@@ -1789,7 +1917,7 @@
             "            Draw.rect(top, build.x, build.y);",
             "",
             "            float flameAlpha = ((1f - g) + Mathf.absin(Time.time, 8f, g) + Mathf.random(r) - r) * build.warmup();",
-            "            if(mindustry.graphics.LauncherMods.distant()){",
+            "            if(mindustry.graphics.LauncherMods.Detail.blocks.hiddenAtDistance()){",
             "                Draw.color();",
             "                return;",
             "            }",
@@ -1808,9 +1936,127 @@
           "Replace": [
             "    @Override",
             "    public void drawLight(Building build){",
-            "        if(mindustry.graphics.LauncherMods.distant()) return;",
+            "        if(mindustry.graphics.LauncherMods.Detail.blocks.hiddenAtDistance()) return;",
             "        Drawf.light(build.x + flameX, build.y + flameY, (lightRadius + Mathf.absin(lightSinScl, lightSinMag)) * build.warmup() * build.block.size, flameColor, lightAlpha);",
             "    }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/Vars.java",
+      "Edits": [
+        {
+          "Find": [
+            "        settings.setAutosave(false);",
+            "        settings.load();"
+          ],
+          "Replace": [
+            "        settings.setAutosave(false);",
+            "        settings.load();",
+            "        mindustry.graphics.LauncherMods.loadSettings();"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/fragments/PlacementFragment.java",
+      "Edits": [
+        {
+          "Find": [
+            "    Runnable rebuildCommand;"
+          ],
+          "Replace": [
+            "    Runnable rebuildCommand;",
+            "    final LauncherSquads launcherSquads = new LauncherSquads();"
+          ]
+        },
+        {
+          "Find": [
+            "        Events.on(WorldLoadEvent.class, event -> {",
+            "            Core.app.post(() -> {"
+          ],
+          "Replace": [
+            "        Events.on(WorldLoadEvent.class, event -> {",
+            "            launcherSquads.clear();",
+            "            Core.app.post(() -> {"
+          ]
+        },
+        {
+          "Find": [
+            "        Events.on(ResetEvent.class, event -> {",
+            "            selectedBlocks.clear();"
+          ],
+          "Replace": [
+            "        Events.on(ResetEvent.class, event -> {",
+            "            selectedBlocks.clear();",
+            "            launcherSquads.clear();"
+          ]
+        },
+        {
+          "Find": [
+            "                    commandTable.touchable = Touchable.enabled;"
+          ],
+          "Replace": [
+            "                    commandTable.touchable = Touchable.enabled;",
+            "                    launcherSquads.attach(commandTable);"
+          ]
+        },
+        {
+          "Find": [
+            "                        int[][] countBox = new int[1][0];"
+          ],
+          "Replace": [
+            "                        int[][] countBox = new int[1][0];",
+            "                        boolean[] squadsWereEnabled = {mindustry.graphics.LauncherMods.squadsEnabled()};"
+          ]
+        },
+        {
+          "Find": [
+            "                                //list commands",
+            "                                if(commands.size > 1){"
+          ],
+          "Replace": [
+            "                                //list commands",
+            "                                if(commands.size > 1 || mindustry.graphics.LauncherMods.squadsEnabled()){"
+          ]
+        },
+        {
+          "Find": [
+            "                                        for(var command : commands){",
+            "                                            coms.button(Icon.icons.get(command.icon, Icon.cancel), Styles.clearNoneTogglei, () -> {"
+          ],
+          "Replace": [
+            "                                        if(commands.size > 1) for(var command : commands){",
+            "                                            coms.button(Icon.icons.get(command.icon, Icon.cancel), Styles.clearNoneTogglei, () -> {"
+          ]
+        },
+        {
+          "Find": [
+            "                                            if(++scol % 6 == 0) coms.row();",
+            "                                        }",
+            "",
+            "                                    }).fillX().padTop(4f).left();"
+          ],
+          "Replace": [
+            "                                            if(++scol % 6 == 0) coms.row();",
+            "                                        }",
+            "                                        if(mindustry.graphics.LauncherMods.squadsEnabled()) launcherSquads.addButton(coms);",
+            "",
+            "                                    }).fillX().padTop(4f).left();"
+          ]
+        },
+        {
+          "Find": [
+            "                                if(!usedCommands.equals(availableCommands) || !usedStances.equals(availableStances) || !prevActiveTypes.equals(activeTypes)){",
+            "                                    rebuildCommand.run();"
+          ],
+          "Replace": [
+            "                                boolean squadsEnabled = mindustry.graphics.LauncherMods.squadsEnabled();",
+            "                                if(squadsWereEnabled[0] != squadsEnabled || !usedCommands.equals(availableCommands) ||",
+            "                                    !usedStances.equals(availableStances) || !prevActiveTypes.equals(activeTypes)){",
+            "                                    squadsWereEnabled[0] = squadsEnabled;",
+            "                                    rebuildCommand.run();"
           ]
         }
       ]
@@ -1824,6 +2070,10 @@
     {
       "Path": "core/src/mindustry/graphics/LauncherMods.java",
       "Asset": "LauncherMods.java"
+    },
+    {
+      "Path": "core/src/mindustry/ui/fragments/LauncherSquads.java",
+      "Asset": "LauncherSquads.java"
     }
   ]
 }

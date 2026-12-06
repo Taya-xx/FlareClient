@@ -10,31 +10,44 @@ using static Hub.HubText;
 
 internal sealed class FlyingMenu : FrameworkElement
 {
-    private const int Columns = 100, Rows = 50, Tile = 16;
+    private const int Columns = 100, Rows = 50, Tile = 32, WorldTile = 8;
+    private const double PixelsPerWorldUnit = (double)Tile / WorldTile;
+    private const double FlareSize = 48, SoftShadowSize = FlareSize * 1.6;
+    private const double StartTick = 340, FlightSpeed = 2.7, FlightAngle = 45;
+    private static readonly double Diagonal = Math.Sqrt(.5);
+    private static readonly Brush EngineOuter = Art.Brush("#FFD37F");
+    private static readonly Brush MenuShade = Art.Brush("#4D000000");
     private static readonly Rect MapBounds = new(0, 0, Columns * Tile, Rows * Tile);
     private static readonly Lazy<ImageSource> Terrain = new(GenerateTerrain);
     private readonly ImageSource flare = Art.Load("flare.png");
     private readonly ImageSource shadow = Art.Load("flare-shadow.png");
+    private readonly ImageSource softShadow = Art.Load("flare-soft-shadow.png");
     private readonly Stopwatch time = new();
-    private readonly Flight[] flights;
     private readonly bool animated;
     private TimeSpan lastFrame;
     private bool rendering;
 
-    private sealed record Flight(double X, double Y, double Speed, double Phase, double Size);
+    // Mindustry v160.8 MenuRenderer's seeded offsets, with a fixed Flare count and starting tick.
+    private static readonly double[] FlightOffsets =
+    [
+        -340.575043, -296.103424, -407.179230, -177.540771, -329.108704, -436.797913,
+        145.895065, -69.758240, 216.780777, -88.637177, 402.663361, 293.993896,
+        -208.209869, -395.660583, -345.256104, 147.231155, -18.190563, 103.382706,
+        109.898087, 150.006775, 460.588684
+    ];
+    private static readonly double[] FlightWrapOffsets =
+    [
+        222.948761, 112.610611, 42.925625, 448.210480, 185.765717, 358.306702,
+        156.442734, 295.231171, 483.737579, 269.121857, 304.449646, 483.298370,
+        312.848633, 390.657288, 367.723877, 28.144777, 22.952616, 493.411377
+    ];
 
     public FlyingMenu(bool animated)
     {
         this.animated = animated;
         IsHitTestVisible = false;
         ClipToBounds = true;
-        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor);
-        var random = new Random(47831);
-        flights = Enumerable.Range(0, 18).Select((_, i) => new Flight(
-            (i % 6 + random.NextDouble()) * MapBounds.Width / 6,
-            (i / 6 + random.NextDouble()) * MapBounds.Height / 3,
-            37 + random.NextDouble() * 16, random.NextDouble() * 2 * Math.PI,
-            44 + random.NextDouble() * 4)).ToArray();
+        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.Linear);
         Loaded += (_, _) => UpdateRendering();
         Unloaded += (_, _) => StopRendering();
         IsVisibleChanged += (_, _) => UpdateRendering();
@@ -64,7 +77,7 @@ internal sealed class FlyingMenu : FrameworkElement
     private void Frame(object? sender, EventArgs e)
     {
         TimeSpan now = ((RenderingEventArgs)e).RenderingTime;
-        if (lastFrame != TimeSpan.MinValue && now - lastFrame < TimeSpan.FromMilliseconds(24)) return;
+        if (now == lastFrame) return;
         lastFrame = now;
         InvalidateVisual();
     }
@@ -78,37 +91,41 @@ internal sealed class FlyingMenu : FrameworkElement
             (viewport.Height - MapBounds.Height * zoom) / 2));
         dc.PushTransform(new ScaleTransform(zoom, zoom));
         dc.DrawImage(Terrain.Value, MapBounds);
-        double seconds = time.Elapsed.TotalSeconds;
-        foreach (Flight flight in flights)
+        double elapsedTicks = time.Elapsed.TotalSeconds * 60;
+        double ticks = StartTick + elapsedTicks;
+        double travel = ticks * FlightSpeed * Diagonal;
+        double radius = (2.5 + AbsSin(elapsedTicks, 2, .625)) * PixelsPerWorldUnit;
+        double engineOffset = 5.75 * Diagonal * PixelsPerWorldUnit;
+        double innerOffset = radius * Diagonal / 4;
+        for (int i = 0; i < FlightWrapOffsets.Length; i++)
         {
-            double x = Wrap(flight.X + seconds * flight.Speed, MapBounds.Width, 66);
-            double y = Wrap(flight.Y - seconds * flight.Speed + 3 * Math.Sin(seconds * 3.4 + flight.Phase),
-                MapBounds.Height, 66);
-            DrawUnit(dc, shadow, x + 13, y + 16, flight.Size);
-            double engineX = x - 13, engineY = y + 13;
-            double pulse = Math.Sin(seconds * 12 + flight.Phase);
-            dc.DrawEllipse(Art.EngineHalo, null, new Point(engineX - 2, engineY + 2), 8 + pulse, 8 + pulse);
-            dc.DrawEllipse(Art.EngineOuter, null, new Point(engineX, engineY), 5 + pulse * .9, 5 + pulse * .9);
-            dc.DrawEllipse(Art.EngineInner, null, new Point(engineX + 1, engineY - 1), 2.1, 2.1);
-            DrawUnit(dc, flare, x, y, flight.Size);
+            double worldX = (FlightOffsets[i] + travel + AbsSin(ticks + FlightOffsets[i + 2], 10, 3.4) - 100)
+                % ((Columns + 1) * WorldTile + FlightWrapOffsets[i]);
+            double worldY = (FlightOffsets[i + 1] + travel + AbsSin(ticks + FlightOffsets[i + 3], 10, 3.4) - 100)
+                % ((Rows + 1) * WorldTile);
+            double x = worldX * PixelsPerWorldUnit + Tile / 2d;
+            double y = MapBounds.Height - worldY * PixelsPerWorldUnit - Tile / 2d;
+            DrawUnit(dc, shadow, x - 12 * PixelsPerWorldUnit, y + 13 * PixelsPerWorldUnit, FlareSize);
+            DrawUnit(dc, softShadow, x, y, SoftShadowSize);
+            double engineX = x - engineOffset, engineY = y + engineOffset;
+            dc.DrawEllipse(EngineOuter, null, new Point(engineX, engineY), radius, radius);
+            dc.DrawEllipse(Brushes.White, null, new Point(engineX + innerOffset, engineY - innerOffset), radius / 2, radius / 2);
+            DrawUnit(dc, flare, x, y, FlareSize);
         }
         dc.Pop();
         dc.Pop();
-        dc.DrawRectangle(Art.MenuShade, null, viewport);
+        dc.DrawRectangle(MenuShade, null, viewport);
     }
 
     private static void DrawUnit(DrawingContext dc, ImageSource image, double x, double y, double size)
     {
-        dc.PushTransform(new RotateTransform(45, x, y));
+        dc.PushTransform(new RotateTransform(FlightAngle, x, y));
         dc.DrawImage(image, new Rect(x - size / 2, y - size / 2, size, size));
         dc.Pop();
     }
 
-    private static double Wrap(double value, double span, double padding)
-    {
-        double width = span + 2 * padding;
-        return ((value + padding) % width + width) % width - padding;
-    }
+    private static double AbsSin(double time, double scale, double magnitude) =>
+        (Math.Sin(time / (2 * scale)) + 1) * magnitude / 2;
 
     private static ImageSource GenerateTerrain()
     {
@@ -137,7 +154,7 @@ internal sealed class FlyingMenu : FrameworkElement
             for (int y = 0; y < Rows; y++)
             for (int x = 0; x < Columns; x++)
                 if (cliffs[x, y])
-                    dc.DrawRectangle(Art.WallShadow, null, new Rect(x * Tile + 5, y * Tile + 5, Tile, Tile));
+                    dc.DrawRectangle(Brushes.Black, null, new Rect(x * Tile, y * Tile, Tile, Tile));
             for (int y = 0; y < Rows; y++)
             for (int x = 0; x < Columns; x++)
             {
@@ -189,12 +206,6 @@ internal sealed class FlyingMenu : FrameworkElement
 
 internal static class Art
 {
-    public static readonly Brush EngineHalo = Brush("#40FF9E46");
-    public static readonly Brush EngineOuter = Brush("#DBFFA854");
-    public static readonly Brush EngineInner = Brush("#FFFFE5A5");
-    public static readonly Brush WallShadow = Brush("#9C121218");
-    public static readonly Brush MenuShade = Shade();
-
     public static BitmapImage Load(string name)
     {
         using var stream = typeof(Art).Assembly.GetManifestResourceStream($"Hub.Art.{name}")
@@ -211,22 +222,6 @@ internal static class Art
     public static SolidColorBrush Brush(string color)
     {
         var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
-        brush.Freeze();
-        return brush;
-    }
-
-    private static Brush Shade()
-    {
-        var brush = new LinearGradientBrush
-        {
-            StartPoint = new Point(.5, 0), EndPoint = new Point(.5, 1),
-            GradientStops =
-            [
-                new((Color)ColorConverter.ConvertFromString("#2C090A0E"), 0),
-                new((Color)ColorConverter.ConvertFromString("#58090A0E"), .52),
-                new((Color)ColorConverter.ConvertFromString("#41090A0E"), 1)
-            ]
-        };
         brush.Freeze();
         return brush;
     }

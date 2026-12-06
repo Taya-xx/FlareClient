@@ -193,7 +193,7 @@ tasks.matching { it.name == "mergeReleaseAssets" }.configureEach {
     if optimized:
         apply_performance(source, tag)
     patch_manifest(android, package, tag)
-    patch_activity(android, launcher_cert)
+    patch_activity(android, launcher_cert, optimized)
     patch_packer(source)
     return source
 
@@ -267,7 +267,7 @@ def patch_manifest(android, package, tag):
     document.write(path, encoding="utf-8", xml_declaration=True)
 
 
-def patch_activity(android, launcher_cert):
+def patch_activity(android, launcher_cert, optimized):
     destination = android / "src" / "mindustry" / "android"
     launcher = destination / "AndroidLauncher.java"
     content = launcher.read_text(encoding="utf-8")
@@ -275,6 +275,16 @@ def patch_activity(android, launcher_cert):
         "LauncherSaveProvider.gameDir(this).getAbsolutePath()", content, count=1)
     if count != 1:
         raise RuntimeError("This tag uses an unsupported Android save-directory layout.")
+    if optimized:
+        anchor = "        super.onCreate(savedInstanceState);"
+        if content.count(anchor) != 1:
+            raise RuntimeError("This tag uses a different Android initialization path.")
+        content = content.replace(anchor, f"""{anchor}
+        try {{
+            String version = getPackageManager().getPackageInfo("{LAUNCHER}", 0).versionName;
+            if(version != null) System.setProperty("mindustry.launcher.version", version);
+        }} catch(android.content.pm.PackageManager.NameNotFoundException ignored) {{
+        }}""")
     # This isolated package receives its data from the Launcher. The upstream migration copies
     # Android's entire files directory and would copy the new save directory into itself.
     content = re.sub(r'(?ms)^            if\(!Core\.files\.local\("files_moved"\)\.exists\(\)\)\{.*?^            \}\s*$',

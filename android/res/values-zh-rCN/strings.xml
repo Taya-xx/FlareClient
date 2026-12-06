@@ -178,4 +178,5 @@
         <item>自定义游戏</item>
         <item>其他数据</item>
     </string-array>
+    <string name="launcher_mod_sharing">启动器模组</string>
 </resources>

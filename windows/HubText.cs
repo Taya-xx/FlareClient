@@ -87,6 +87,7 @@ internal static class HubText
         ["GameEdition"] = ("게임 유형", "Game edition", "游戏版本类型"),
         ["VanillaEdition"] = ("바닐라", "Vanilla", "原版"),
         ["LauncherEdition"] = ("런처수정", "Launcher-modified", "启动器修改版"),
+        ["LauncherMods"] = ("런처 모드", "Launcher Mods", "启动器模组"),
         ["PerformanceDetail"] = ("런처수정에는 인게임 메뉴 변경과 최적화가 포함됩니다.", "The launcher-modified edition adds a custom in-game menu and performance improvements.", "启动器修改版包含自定义游戏主菜单和性能优化。"),
         ["PerformanceUnavailable"] = ("런처수정은 현재 v160.8에서 사용할 수 있습니다.", "The launcher-modified edition is currently available for v160.8.", "目前只有 v160.8 支持启动器修改版。"),
         ["PerformanceSourceMismatch"] = ("최적화를 적용할 소스가 예상과 다릅니다. {0}", "The source for this optimization does not match the expected version. {0}", "无法应用性能优化，源代码与预期版本不一致。{0}"),
