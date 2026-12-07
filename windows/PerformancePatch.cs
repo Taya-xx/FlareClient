@@ -10,7 +10,8 @@ internal static class PerformancePatch
     private sealed record Edit(string[] Find, string[] Replace);
     private sealed record SourceFile(string Path, Edit[] Edits);
     private sealed record SourceAsset(string Path, string Asset);
-    private sealed record Manifest(string Tag, int Revision, SourceFile[] Files, SourceAsset[]? Sources);
+    private sealed record Manifest(string Tag, int Revision, SourceFile[] Files, SourceAsset[]? Sources,
+        SourceFile[]? WindowsFiles, SourceAsset[]? WindowsSources);
 
     private static readonly Lazy<Manifest> Bundle = new(() =>
     {
@@ -28,7 +29,7 @@ internal static class PerformancePatch
         var bundle = Bundle.Value;
         if (tag != bundle.Tag) throw new InvalidOperationException(Tr("PerformanceUnavailable"));
         var updated = new Dictionary<string, string>();
-        foreach (var file in bundle.Files)
+        foreach (var file in bundle.Files.Concat(bundle.WindowsFiles ?? []))
         {
             string path = Path.Combine(source, file.Path);
             if (!File.Exists(path)) throw new InvalidDataException(Tr("PerformanceSourceMismatch", file.Path));
@@ -43,7 +44,7 @@ internal static class PerformancePatch
             }
             updated.Add(path, text);
         }
-        foreach (var file in bundle.Sources ?? [])
+        foreach (var file in (bundle.Sources ?? []).Concat(bundle.WindowsSources ?? []))
         {
             string path = Path.Combine(source, file.Path);
             if (File.Exists(path) || !Directory.Exists(Path.GetDirectoryName(path)))

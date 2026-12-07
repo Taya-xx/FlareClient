@@ -91,9 +91,9 @@
     <string name="github_credential_save_failed">无法保存 GitHub 凭据。</string>
     <string name="game_edition">游戏版本类型</string>
     <string name="vanilla_edition">原版</string>
-    <string name="launcher_edition">启动器修改版</string>
-    <string name="performance_detail">启动器修改版包含自定义游戏主菜单和性能优化。</string>
-    <string name="performance_unavailable">目前只有 v160.8 支持启动器修改版。</string>
+    <string name="launcher_edition">Flare 构建版</string>
+    <string name="performance_detail">Flare 构建版包含自定义游戏主菜单和性能优化。</string>
+    <string name="performance_unavailable">Flare 构建版目前支持 v160.8。</string>
     <string name="sync_done">同步完成</string>
     <string name="sync_conflicts">已使用此设备的更改解决 %1$d 个同步冲突。</string>
     <string name="sync_pending">等待同步 · %1$s</string>

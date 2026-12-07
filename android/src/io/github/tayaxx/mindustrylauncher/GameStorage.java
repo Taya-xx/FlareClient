@@ -47,7 +47,7 @@ final class GameStorage {
     private static String packageName(String id, String tag, boolean optimized) throws Exception {
         if (!id.matches("[0-9a-f]{32}") || !Cloud.validTag(tag)) throw new LauncherMessage(R.string.invalid_profile_version);
         if (optimized && !supportsOptimization(tag)) throw new LauncherMessage(R.string.performance_unavailable);
-        String build = optimized ? tag + "\nperformance:12" : tag;
+        String build = optimized ? tag + "\nperformance:13" : tag;
         return "io.github.tayaxx.mindustrylauncher.game.p" + id + ".b" + Cloud.hash(Cloud.utf(build)).substring(0, 12);
     }
 

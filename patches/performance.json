@@ -1,7 +1,56 @@
 {
   "Tag": "v160.8",
-  "Revision": 12,
+  "Revision": 13,
   "Files": [
+    {
+      "Path": "core/src/mindustry/graphics/MenuRenderer.java",
+      "Edits": [
+        {
+          "Find": [
+            "    private int flyers = Mathf.chance(0.2) ? Mathf.random(35) : Mathf.random(15);"
+          ],
+          "Replace": [
+            "    private final int flyers = Mathf.chance(0.2) ? Mathf.random(6, 35) : Mathf.random(6, 15);"
+          ]
+        },
+        {
+          "Find": [
+            "        float tw = width * tilesize * 1f + tilesize;",
+            "        float th = height * tilesize * 1f + tilesize;",
+            "        float range = 500f;",
+            "        float offset = -100f;",
+            "",
+            "        for(int i = 0; i < flyers; i++){",
+            "            Tmp.v1.trns(flyerRot, time * (flyerType.speed));",
+            "",
+            "            cons.get(",
+            "            (Mathf.randomSeedRange(i, range) + Tmp.v1.x + Mathf.absin(time + Mathf.randomSeedRange(i + 2, 500), 10f, 3.4f) + offset) % (tw + Mathf.randomSeed(i + 5, 0, 500)),",
+            "            (Mathf.randomSeedRange(i + 1, range) + Tmp.v1.y + Mathf.absin(time + Mathf.randomSeedRange(i + 3, 500), 10f, 3.4f) + offset) % th",
+            "            );",
+            "        }"
+          ],
+          "Replace": [
+            "        if(camera.width <= 0f || camera.height <= 0f) return;",
+          "",
+          "        // Spread flight paths across the visible part of the map, with room to wrap off-screen.",
+            "        float margin = Math.min(tilesize * 3f, Math.min(camera.width, camera.height) / 8f);",
+            "        float spanX = camera.width + 2f * margin, spanY = camera.height + 2f * margin;",
+            "        float left = camera.position.x - spanX / 2f, bottom = camera.position.y - spanY / 2f;",
+            "        Tmp.v1.trns(flyerRot, time * flyerType.speed);",
+            "        float driftX = Tmp.v1.x, driftY = Tmp.v1.y;",
+            "",
+            "        for(int i = 0; i < flyers; i++){",
+            "            float phaseX = (i + 0.5f) / flyers;",
+            "            int row = i / 2 + (i % 2) * ((flyers + 1) / 2);",
+            "            float phaseY = (row + 0.5f) / flyers;",
+            "            float x = phaseX * spanX + driftX + Mathf.randomSeedRange(i, margin / 2f);",
+            "            float y = phaseY * spanY + driftY + Mathf.absin(time + i * 17f, 10f, margin / 4f);",
+            "            cons.get(left + Mathf.mod(x, spanX), bottom + Mathf.mod(y, spanY));",
+            "        }"
+          ]
+        }
+      ]
+    },
     {
       "Path": "core/assets/bundles/bundle.properties",
       "Edits": [
@@ -2062,6 +2111,97 @@
       ]
     }
   ],
+  "WindowsFiles": [
+    {
+      "Path": "build.gradle",
+      "Edits": [
+        {
+          "Find": [
+            "        implementation arcModule(\"backends:backend-sdl\")"
+          ],
+          "Replace": [
+            "        implementation arcModule(\"backends:backend-sdl\")",
+            "        implementation \"net.java.dev.jna:jna-platform:5.18.1\""
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/core/Platform.java",
+      "Edits": [
+        {
+          "Find": [
+            "public interface Platform{"
+          ],
+          "Replace": [
+            "public interface Platform{",
+            "",
+            "    default boolean setFullscreen(boolean fullscreen){",
+            "        return Core.graphics.setFullscreen(fullscreen);",
+            "    }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/core/Control.java",
+      "Edits": [
+        {
+          "Find": [
+            "            graphics.setFullscreen(!full);",
+            "            settings.put(\"fullscreen\", !full);"
+          ],
+          "Replace": [
+            "            if(platform.setFullscreen(!full)) settings.put(\"fullscreen\", !full);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/SettingsMenuDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "            graphics.checkPref(\"fullscreen\", false, b -> Core.graphics.setFullscreen(b));"
+          ],
+          "Replace": [
+            "            graphics.checkPref(\"fullscreen\", false, fullscreen -> {",
+            "                if(!platform.setFullscreen(fullscreen)) Core.settings.put(\"fullscreen\", !fullscreen);",
+            "            });"
+          ]
+        },
+        {
+          "Find": [
+            "                Core.app.post(() -> Core.graphics.setFullscreen(true));"
+          ],
+          "Replace": [
+            "                Core.app.post(() -> {",
+            "                    if(!platform.setFullscreen(true)) Core.settings.put(\"fullscreen\", false);",
+            "                });"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "desktop/src/mindustry/desktop/DesktopLauncher.java",
+      "Edits": [
+        {
+          "Find": [
+            "    Throwable steamError;"
+          ],
+          "Replace": [
+            "    Throwable steamError;",
+            "",
+            "    @Override",
+            "    public boolean setFullscreen(boolean fullscreen){",
+            "        return OS.isWindows ? WindowsBorderlessWindow.setFullscreen(fullscreen) : Core.graphics.setFullscreen(fullscreen);",
+            "    }"
+          ]
+        }
+      ]
+    }
+  ],
+  "WindowsSources": [{ "Path": "desktop/src/mindustry/desktop/WindowsBorderlessWindow.java", "Asset": "WindowsBorderlessWindow.java" }],
   "Sources": [
     {
       "Path": "core/src/mindustry/ui/fragments/LauncherMenu.java",

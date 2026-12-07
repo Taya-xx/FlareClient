@@ -91,9 +91,9 @@
     <string name="github_credential_save_failed">Could not save GitHub credentials.</string>
     <string name="game_edition">Game edition</string>
     <string name="vanilla_edition">Vanilla</string>
-    <string name="launcher_edition">Launcher-modified</string>
-    <string name="performance_detail">The launcher-modified edition adds a custom in-game menu and performance improvements.</string>
-    <string name="performance_unavailable">The launcher-modified edition is currently available for v160.8.</string>
+    <string name="launcher_edition">Flare Build</string>
+    <string name="performance_detail">Flare Build includes a custom in-game menu and performance improvements.</string>
+    <string name="performance_unavailable">Flare Build is currently available for v160.8.</string>
     <string name="sync_done">Sync complete</string>
     <string name="sync_conflicts">Applied this device’s changes to sync conflicts (%1$d).</string>
     <string name="sync_pending">Sync pending · %1$s</string>

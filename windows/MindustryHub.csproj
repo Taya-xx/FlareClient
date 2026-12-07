@@ -23,6 +23,7 @@
     <EmbeddedResource Include="Assets/github-client-id.txt" LogicalName="Launcher.GitHubClient" Condition="Exists('Assets/github-client-id.txt')" />
     <EmbeddedResource Include="InstallUpdate.ps1" LogicalName="Launcher.InstallUpdate" />
     <EmbeddedResource Include="../patches/performance.json" LogicalName="Launcher.PerformancePatch" />
+    <EmbeddedResource Include="WindowsBorderlessWindow.java" LogicalName="Launcher.PerformanceSource.WindowsBorderlessWindow.java" />
     <EmbeddedResource Include="../patches/LauncherMenu.java" LogicalName="Launcher.PerformanceSource.LauncherMenu.java" />
     <EmbeddedResource Include="../patches/LauncherMods.java" LogicalName="Launcher.PerformanceSource.LauncherMods.java" />
     <EmbeddedResource Include="../patches/LauncherSquads.java" LogicalName="Launcher.PerformanceSource.LauncherSquads.java" />
