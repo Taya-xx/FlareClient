@@ -2,6 +2,8 @@
 
 **한국어** · [English](README.en.md) · [简体中文](README.zh-CN.md)
 
+[Flare Client 공식 다운로드 페이지](https://taya-xx.github.io/FlareClientWeb/)
+
 Mindustry를 버전별 프로필로 관리하는 Windows·Android 런처입니다. Windows에서는 데스크톱 빌드를, Android에서는 휴대폰 안에서 게임 APK 빌드를 실행합니다.
 
 ## 첫 실행 준비
