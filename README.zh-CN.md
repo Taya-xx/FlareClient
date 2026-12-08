@@ -29,3 +29,5 @@ Flare Client 是一款适用于 Windows 和 Android 的启动器，可为不同�
 ## 项目信息
 
 游戏原作、标志和精灵图来自 [Mindustry](https://github.com/Anuken/Mindustry)。源代码采用 [GPL-3.0](LICENSE) 许可证。
+
+[Flare Client 版权声明（英文）](NOTICE.md)

@@ -42,6 +42,7 @@ public sealed class SourceBuilder(HubPaths paths)
         string tag = release.Tag;
         string key = HubPaths.TagKey(tag);
         string stage = Path.Combine(paths.BuildWork, $"{key}-{profile.Id.ToString("N")[..8]}");
+        string cache = Path.Combine(paths.BuildWork, "projects", key);
         string build = paths.BuildDirectory(profile, steam);
         Clean(stage);
         Directory.CreateDirectory(stage);
@@ -51,12 +52,7 @@ public sealed class SourceBuilder(HubPaths paths)
         {
             log = new(paths.BuildLog(tag), false) { AutoFlush = true };
             await log.WriteLineAsync($"{tag} | {DateTimeOffset.Now:O} | GitHub source tag");
-            progress.Report(new(Tr("FetchingSource"), 8));
-            string sourceZip = Path.Combine(stage, "source.zip");
-            await DownloadAsync($"https://codeload.github.com/Anuken/Mindustry/zip/refs/tags/{Uri.EscapeDataString(tag)}",
-                sourceZip, token).ConfigureAwait(false);
-            string source = Extract(sourceZip, Path.Combine(stage, "src"), token);
-            File.Delete(sourceZip);
+            string source = await PrepareSourceAsync(tag, stage, cache, progress, log, token).ConfigureAwait(false);
             if (profile.Optimized)
             {
                 PerformancePatch.Apply(source, tag);
@@ -89,12 +85,23 @@ public sealed class SourceBuilder(HubPaths paths)
             }
             token.ThrowIfCancellationRequested();
 
-            var start = GradleStart(source, jdk, gradleHome, gradle, Path.Combine(stage, "runtime"));
-            string task = Directory.Exists(Path.Combine(source, "desktop")) ? ":desktop:dist" : "dist";
-            foreach (var arg in new[] { task, $"-Pbuildversion={tag.TrimStart('v', 'V')}", "-Prelease" }) start.ArgumentList.Add(arg);
-            if (steam) start.ArgumentList.Add("-PversionModifier=steam");
-            progress.Report(new(Tr("BuildingDesktop"), 45));
-            int exit = await RunGradleAsync(start, log, progress, token).ConfigureAwait(false);
+            string prepared = source;
+            string variant = steam ? "steam" : profile.Optimized ? "flare" : "vanilla";
+            var workspace = new BuildWorkspace(paths.BuildWork, Path.Combine(cache, variant));
+            bool warm = workspace.Warm;
+            var changes = workspace.Refresh(prepared, token);
+            await log.WriteLineAsync($"Source files changed: {changes.Updated}, removed: {changes.Removed}");
+            source = workspace.Source;
+            int exit = await CompileProjectAsync(source, workspace.Runtime, jdk, gradleHome, gradle,
+                tag, steam, log, progress, token).ConfigureAwait(false);
+            if (exit != 0 && warm)
+            {
+                await log.WriteLineAsync("Retrying with a clean project workspace.");
+                workspace.Reset();
+                workspace.Refresh(prepared, token);
+                exit = await CompileProjectAsync(source, workspace.Runtime, jdk, gradleHome, gradle,
+                    tag, steam, log, progress, token).ConfigureAwait(false);
+            }
             if (exit != 0) throw new IOException(Tr("GradleBuildFailed", exit));
 
             string output = Path.Combine(source, "desktop", "build", "libs");
@@ -107,7 +114,7 @@ public sealed class SourceBuilder(HubPaths paths)
             Directory.CreateDirectory(Path.GetDirectoryName(build)!);
             string completed = Directory.CreateDirectory(Path.Combine(stage, "Completed")).FullName;
             string result = Path.Combine(completed, "Mindustry.jar");
-            File.Move(jar, result);
+            File.Copy(jar, result);
             var receipt = new BuiltGame(tag, HashFile(result), java, Revision, PerformancePatch.Revision(profile), steam);
             AtomicJson.Write(Path.Combine(completed, "build.json"), receipt);
             Clean(build);
@@ -127,6 +134,46 @@ public sealed class SourceBuilder(HubPaths paths)
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
+    }
+
+    private static async Task<string> PrepareSourceAsync(string tag, string stage, string cache,
+        IProgress<BuildProgress> progress, StreamWriter log, CancellationToken token)
+    {
+        string archive = Path.Combine(cache, "source.zip");
+        string unpacked = Path.Combine(stage, "src");
+        if (File.Exists(archive))
+        {
+            try
+            {
+                string source = Extract(archive, unpacked, token);
+                await log.WriteLineAsync("Using cached Mindustry source archive: " + tag);
+                return source;
+            }
+            catch (InvalidDataException)
+            {
+                Clean(unpacked);
+                File.Delete(archive);
+            }
+        }
+        progress.Report(new(Tr("FetchingSource"), 8));
+        string download = Path.Combine(stage, "source.zip");
+        await DownloadAsync($"https://codeload.github.com/Anuken/Mindustry/zip/refs/tags/{Uri.EscapeDataString(tag)}",
+            download, token).ConfigureAwait(false);
+        string extracted = Extract(download, unpacked, token);
+        Directory.CreateDirectory(cache);
+        File.Move(download, archive);
+        return extracted;
+    }
+
+    private Task<int> CompileProjectAsync(string source, string runtime, string jdk, string gradleHome, Version gradle,
+        string tag, bool steam, StreamWriter log, IProgress<BuildProgress> progress, CancellationToken token)
+    {
+        var start = GradleStart(source, jdk, gradleHome, gradle, runtime);
+        string task = Directory.Exists(Path.Combine(source, "desktop")) ? ":desktop:dist" : "dist";
+        foreach (var arg in new[] { task, $"-Pbuildversion={tag.TrimStart('v', 'V')}", "-Prelease" }) start.ArgumentList.Add(arg);
+        if (steam) start.ArgumentList.Add("-PversionModifier=steam");
+        progress.Report(new(Tr("BuildingDesktop"), 45));
+        return RunGradleAsync(start, log, progress, token);
     }
 
     public Task<(Process Process, string Directory)> LaunchAsync(Profile profile, BuiltGame built, CancellationToken token)
@@ -370,9 +417,6 @@ public sealed class SourceBuilder(HubPaths paths)
 
     private static void AdaptSteamBuild(string source)
     {
-        Edit("core/src/mindustry/Vars.java",
-            "if(steam || Version.isSteam){",
-            "if((steam || Version.isSteam) && System.getenv(\"MINDUSTRY_DATA_DIR\") == null){");
         Edit("desktop/src/mindustry/desktop/DesktopLauncher.java",
             "Version.isSteam ? \"saves\" : (System.getenv(\"MINDUSTRY_DATA_DIR\") == null ? OS.getAppDataDirectoryString(appName) : System.getenv(\"MINDUSTRY_DATA_DIR\"))",
             "System.getenv(\"MINDUSTRY_DATA_DIR\") != null ? System.getenv(\"MINDUSTRY_DATA_DIR\") : Version.isSteam ? \"saves\" : OS.getAppDataDirectoryString(appName)");

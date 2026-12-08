@@ -29,3 +29,5 @@ Steam에서 Mindustry를 보유하고 있다면 **설정 → Steam 연결**에�
 ## 정보
 
 게임 원본과 로고·스프라이트는 [Mindustry](https://github.com/Anuken/Mindustry)에서 가져왔습니다. 소스 코드는 [GPL-3.0](LICENSE)으로 제공됩니다.
+
+[Flare Client 저작권 고지](NOTICE.md)

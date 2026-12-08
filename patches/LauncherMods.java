@@ -9,15 +9,22 @@ import arc.util.Align;
 import mindustry.content.Fx;
 import mindustry.entities.Effect;
 import mindustry.entities.effect.SoundEffect;
+import mindustry.game.FlareInvasions;
 import mindustry.gen.Icon;
 import mindustry.gen.Tex;
 import mindustry.ui.Styles;
 import mindustry.ui.dialogs.BaseDialog;
 
+import static mindustry.Vars.mobile;
+
 public final class LauncherMods{
     private static final Toggle optimization = new Toggle("optimization");
     private static final Toggle squads = new Toggle("squads");
     private static final Toggle squadCounts = new Toggle("squad-counts");
+    private static final Toggle campaign = new Toggle("campaign", false);
+    private static final Toggle campaignMining = new Toggle("campaign-mining");
+    private static final Toggle campaignInvasions = new Toggle("campaign-invasions");
+    private static final Toggle originalMenu = new Toggle("original-menu", false);
     private static boolean distant;
 
     private LauncherMods(){}
@@ -57,6 +64,10 @@ public final class LauncherMods{
         optimization.load();
         squads.load();
         squadCounts.load();
+        campaign.load();
+        campaignMining.load();
+        campaignInvasions.load();
+        originalMenu.load();
         for(var detail : Detail.values()) detail.toggle.load();
     }
 
@@ -70,6 +81,18 @@ public final class LauncherMods{
 
     public static boolean squadCountsEnabled(){
         return squadCounts.enabled;
+    }
+
+    public static boolean campaignMiningEnabled(){
+        return campaign.enabled && campaignMining.enabled;
+    }
+
+    public static boolean campaignInvasionsEnabled(){
+        return campaign.enabled && campaignInvasions.enabled;
+    }
+
+    public static boolean originalMenuEnabled(){
+        return !mobile && originalMenu.enabled;
     }
 
     /** Substitutes a no-op effect without changing the caller's evaluation of its arguments. */
@@ -102,6 +125,15 @@ public final class LauncherMods{
                 cards.add(card(text("squads.name"),
                     text("squads.description"),
                     squads, LauncherMods::showSquadSettings, cardWidth)).width(cardWidth).left().top();
+                cards.row();
+                cards.add(card(text("campaign.name"), text("campaign.description"),
+                    campaign, LauncherMods::showCampaignSettings, cardWidth)).width(cardWidth).left().top().padTop(12f);
+                if(!mobile){
+                    if(twoCards) cards.add().width(12f);
+                    else cards.row();
+                    cards.add(card(text("original-menu.name"), text("original-menu.description"),
+                        originalMenu, null, cardWidth)).width(cardWidth).left().top().padTop(12f);
+                }
             }).width(width).growY().get().setScrollingDisabled(true, false);
         };
         dialog.resized(layout);
@@ -121,7 +153,9 @@ public final class LauncherMods{
             actions.button(text("off"), Styles.flatTogglet, () -> toggle.set(false)).checked(button -> !toggle.enabled).size(43f, 38f);
             actions.button(text("on"), Styles.flatTogglet, () -> toggle.set(true)).checked(button -> toggle.enabled).size(43f, 38f);
             actions.add().growX();
-            actions.button(Icon.settings, Styles.clearNonei, settings).size(43f, 38f).tooltip(Core.bundle.get("settings"));
+            if(settings != null){
+                actions.button(Icon.settings, Styles.clearNonei, settings).size(43f, 38f).tooltip(Core.bundle.get("settings"));
+            }
         }).growX().padTop(7f);
         return card;
     }
@@ -167,6 +201,16 @@ public final class LauncherMods{
         dialog.show();
     }
 
+    private static void showCampaignSettings(){
+        var dialog = new BaseDialog(text("campaign.settings"));
+        float width = Math.min(350f, availableWidth());
+        addOption(dialog.cont, text("campaign.mining"), campaignMining, width);
+        if(FlareInvasions.available()) addOption(dialog.cont, text("campaign.invasions"), campaignInvasions, width);
+        dialog.cont.add(text("optimization.singleplayer")).color(Color.lightGray).left().row();
+        dialog.addCloseButton();
+        dialog.show();
+    }
+
     private static void heading(Table side, String title){
         side.top().left();
         side.add(title, Pal.accent).left().padBottom(8f).row();
@@ -188,14 +232,21 @@ public final class LauncherMods{
 
     private static final class Toggle{
         final String key;
-        boolean enabled = true;
+        final boolean defaultValue;
+        boolean enabled;
 
         Toggle(String key){
+            this(key, true);
+        }
+
+        Toggle(String key, boolean defaultValue){
             this.key = "launcher-mod-" + key;
+            this.defaultValue = defaultValue;
+            enabled = defaultValue;
         }
 
         void load(){
-            enabled = Core.settings.getBool(key, true);
+            enabled = Core.settings.getBool(key, defaultValue);
         }
 
         void set(boolean value){

@@ -1,7 +1,106 @@
 {
   "Tag": "v160.8",
-  "Revision": 13,
+  "Revision": 19,
   "Files": [
+    {
+      "Path": "core/src/mindustry/game/SectorInfo.java",
+      "Edits": [
+        {
+          "Find": [
+            "    public ObjectMap<Item, ExportStat> rawProduction = new ObjectMap<>();"
+          ],
+          "Replace": [
+            "    public ObjectMap<Item, ExportStat> rawProduction = new ObjectMap<>();",
+            "    public @Nullable FlareCampaign.Mining flareMining;"
+          ]
+        },
+        {
+          "Find": [
+            "        sector.saveInfo();",
+            "",
+            "        if(sector.planet.generator != null){"
+          ],
+          "Replace": [
+            "        FlareCampaign.snapshot(this);",
+            "        sector.saveInfo();",
+            "",
+            "        if(sector.planet.generator != null){"
+          ]
+        },
+        {
+          "Find": [
+            "            //refresh core items",
+            "            for(Item item : content.items()){"
+          ],
+          "Replace": [
+            "            var flareSample = FlareCampaign.beginSample(this);",
+            "            //refresh core items",
+            "            for(Item item : content.items()){",
+            "                if(flareSample != null) updateDelta(item, flareSample.deliveries, flareSample.delivered);"
+          ]
+        },
+        {
+          "Find": [
+            "            Arrays.fill(coreDeltas, 0);",
+            "            Arrays.fill(productionDeltas, 0);"
+          ],
+          "Replace": [
+            "            FlareCampaign.endSample(flareSample, valueWindow);",
+            "            Arrays.fill(coreDeltas, 0);",
+            "            Arrays.fill(productionDeltas, 0);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/game/Universe.java",
+      "Edits": [
+        {
+          "Find": [
+            "                            //add production, making sure that it's capped",
+            "                            sector.info.production.each((item, stat) -> sector.info.items.add(item, Math.min((int)(stat.mean * newSecondsPassed), sector.info.storageCapacity - sector.info.items.get(item))));"
+          ],
+          "Replace": [
+            "                            //add production, making sure that it's capped",
+            "                            if(!FlareCampaign.runIdleProduction(sector, newSecondsPassed)){",
+            "                                sector.info.production.each((item, stat) -> sector.info.items.add(item, Math.min((int)(stat.mean * newSecondsPassed), sector.info.storageCapacity - sector.info.items.get(item))));",
+            "                            }"
+          ]
+        },
+        {
+          "Find": [
+            "                turnCounter = 0;",
+            "                runTurn();"
+          ],
+          "Replace": [
+            "                turnCounter = 0;",
+            "                if(!FlareInvasionWorker.running()) runTurn();"
+          ]
+        },
+        {
+          "Find": [
+            "                        if(sector.planet.campaignRules.sectorInvasion && sector.info.minutesCaptured > invasionGracePeriod && sector.info.hasSpawns){"
+          ],
+          "Replace": [
+            "                        if((planet.campaignRules.sectorInvasion || FlareInvasions.allowInvasions(planet)) && sector.info.minutesCaptured > invasionGracePeriod && sector.info.hasSpawns){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/storage/CoreBlock.java",
+      "Edits": [
+        {
+          "Find": [
+            "                    state.rules.sector.info.handleCoreItem(item, amount);"
+          ],
+          "Replace": [
+            "                    state.rules.sector.info.handleCoreItem(item, amount);",
+            "                    mindustry.game.FlareCampaign.recordDelivery(state.rules.sector.info, source, item, amount);"
+          ]
+        }
+      ]
+    },
     {
       "Path": "core/src/mindustry/graphics/MenuRenderer.java",
       "Edits": [
@@ -31,8 +130,8 @@
           ],
           "Replace": [
             "        if(camera.width <= 0f || camera.height <= 0f) return;",
-          "",
-          "        // Spread flight paths across the visible part of the map, with room to wrap off-screen.",
+            "",
+            "        // Spread flight paths across the visible part of the map, with room to wrap off-screen.",
             "        float margin = Math.min(tilesize * 3f, Math.min(camera.width, camera.height) / 8f);",
             "        float spanX = camera.width + 2f * margin, spanY = camera.height + 2f * margin;",
             "        float left = camera.position.x - spanX / 2f, bottom = camera.position.y - spanY / 2f;",
@@ -64,7 +163,14 @@
             "name.token.ui = UI",
             "",
             "# Flare Client",
-            "launcher.mods.title = Launcher Mods",
+            "launcher.mods.title = Flare Mods",
+            "launcher.mods.original-menu.name = Original Main Menu",
+            "launcher.mods.original-menu.description = Restores Mindustry's original menu layout. The Mods button still opens Game Mods and Flare Mods.",
+            "launcher.mods.campaign.name = Improved Campaign",
+            "launcher.mods.campaign.description = Simulates attacks on sectors you are away from and counts ordered mining toward sector production.",
+            "launcher.mods.campaign.settings = Improved Campaign Settings",
+            "launcher.mods.campaign.mining = Unit mining in inactive sectors",
+            "launcher.mods.campaign.invasions = Enemy attacks in inactive sectors",
             "launcher.mods.game = Game Mods",
             "launcher.mods.off = Off",
             "launcher.mods.on = On",
@@ -105,7 +211,14 @@
             "name.token.ui = UI",
             "",
             "# Flare Client",
-            "launcher.mods.title = 런처 모드",
+            "launcher.mods.title = 플레어 모드",
+            "launcher.mods.original-menu.name = 기본 메인 메뉴",
+            "launcher.mods.original-menu.description = Mindustry의 기본 메뉴 배치를 사용합니다. 모드에서는 게임 모드와 플레어 모드를 선택할 수 있습니다.",
+            "launcher.mods.campaign.name = 개선된 캠페인",
+            "launcher.mods.campaign.description = 자리를 비운 지역의 적 침공을 진행하고, 유닛에 내린 채굴 명령을 지역 생산에 반영합니다.",
+            "launcher.mods.campaign.settings = 개선된 캠페인 설정",
+            "launcher.mods.campaign.mining = 비활성 지역의 유닛 채굴",
+            "launcher.mods.campaign.invasions = 비활성 지역의 적 침공",
             "launcher.mods.game = 게임 모드",
             "launcher.mods.off = 끔",
             "launcher.mods.on = 켬",
@@ -146,7 +259,14 @@
             "name.token.ui = UI",
             "",
             "# Flare Client",
-            "launcher.mods.title = 启动器模组",
+            "launcher.mods.title = Flare 模组",
+            "launcher.mods.original-menu.name = 原版主菜单",
+            "launcher.mods.original-menu.description = 使用 Mindustry 的原版主菜单布局。点击「模组」后仍可选择游戏模组或 Flare 模组。",
+            "launcher.mods.campaign.name = 战役改进",
+            "launcher.mods.campaign.description = 模拟玩家离开后区块遭受的敌袭，并将已下达的采矿指令计入区块产量。",
+            "launcher.mods.campaign.settings = 战役改进设置",
+            "launcher.mods.campaign.mining = 非活动区块的单位采矿",
+            "launcher.mods.campaign.invasions = 非活动区块的敌袭",
             "launcher.mods.game = 游戏模组",
             "launcher.mods.off = 关",
             "launcher.mods.on = 开",
@@ -364,6 +484,38 @@
             "        writeStringMap(stream, result);",
             "        return result;"
           ]
+        },
+        {
+          "Find": [
+            "\"playtime\", headless ? 0 : control.saves.getTotalPlaytime(),"
+          ],
+          "Replace": [
+            "\"playtime\", headless ? FlareInvasionWorker.playerTag(\"playtime\", \"0\") : control.saves.getTotalPlaytime(),"
+          ]
+        },
+        {
+          "Find": [
+            "\"controlGroups\", headless || control == null ? \"null\" : JsonIO.write(control.input.controlGroups),"
+          ],
+          "Replace": [
+            "\"controlGroups\", headless || control == null ? FlareInvasionWorker.playerTag(\"controlGroups\", \"null\") : JsonIO.write(control.input.controlGroups),"
+          ]
+        },
+        {
+          "Find": [
+            "\"viewpos\", Tmp.v1.set(player == null ? Vec2.ZERO : player).toString(),"
+          ],
+          "Replace": [
+            "\"viewpos\", player == null ? FlareInvasionWorker.playerTag(\"viewpos\", Vec2.ZERO.toString()) : Tmp.v1.set(player).toString(),"
+          ]
+        },
+        {
+          "Find": [
+            "\"controlledType\", headless || control.input.controlledType == null ? \"null\" : control.input.controlledType.name,"
+          ],
+          "Replace": [
+            "\"controlledType\", headless ? FlareInvasionWorker.playerTag(\"controlledType\", \"null\") : control.input.controlledType == null ? \"null\" : control.input.controlledType.name,"
+          ]
         }
       ]
     },
@@ -502,10 +654,24 @@
             "",
             "        if(!becontrol.active()){",
             "            prepareDesktopButtons();",
-            "            parent.addChild(new LauncherMenu(desktopButtons, customButtons));",
-            "            buildLogo(parent);",
-            "            return;",
-            "        }"
+            "            LauncherMenu launcherMenu = new LauncherMenu(desktopButtons, customButtons);",
+            "            launcherMenu.visible(() -> !LauncherMods.originalMenuEnabled());",
+            "            parent.addChild(launcherMenu);",
+            "            if(!mobile){",
+            "                Group originalMenu = new WidgetGroup();",
+            "                originalMenu.name = \"original menu\";",
+            "                originalMenu.setFillParent(true);",
+            "                originalMenu.visible(LauncherMods::originalMenuEnabled);",
+            "                parent.addChild(originalMenu);",
+            "                buildOriginalMenu(originalMenu);",
+            "            }",
+            "        }else{",
+            "            buildOriginalMenu(parent);",
+            "        }",
+            "        buildLogo(parent);",
+            "    }",
+            "",
+            "    private void buildOriginalMenu(Group parent){"
           ]
         },
         {
@@ -513,7 +679,6 @@
             "        String versionText = ((Version.build == -1) ? \"[#fc8140aa]\" : \"[#ffffffba]\") + Version.combined();"
           ],
           "Replace": [
-            "        buildLogo(parent);",
             "    }",
             "",
             "    private void buildLogo(Group parent){",
@@ -614,7 +779,10 @@
             "                    new MenuButton(\"@about.button\", Icon.info, ui.about::show)",
             "                ),",
             "                new MenuButton(\"@editor\", Icon.terrain, () -> checkPlay(ui.maps::show)), steam ? new MenuButton(\"@workshop\", Icon.steam, platform::openWorkshop) : null,",
-            "                new MenuButton(\"@mods\", Icon.book, ui.mods::show),",
+            "                new MenuButton(\"@mods\", Icon.book, ui.mods::show,",
+            "                    new MenuButton(LauncherMods.gameModsTitle(), Icon.book, ui.mods::show),",
+            "                    new MenuButton(LauncherMods.title(), Icon.settings, LauncherMods::show)",
+            "                ),",
             "                new MenuButton(\"@settings\", Icon.settings, ui.settings::show)",
             "            );",
             "        }",
@@ -2005,6 +2173,17 @@
             "        settings.load();",
             "        mindustry.graphics.LauncherMods.loadSettings();"
           ]
+        },
+        {
+          "Find": [
+            "        if(steam || Version.isSteam){",
+            "            settings.setDataDirectory(Core.files.local(\"saves/\"));"
+          ],
+          "Replace": [
+            "        if((steam || Version.isSteam) && System.getenv(\"MINDUSTRY_DATA_DIR\") == null &&",
+            "            !mindustry.game.FlareInvasionWorker.running()){",
+            "            settings.setDataDirectory(Core.files.local(\"saves/\"));"
+          ]
         }
       ]
     },
@@ -2109,6 +2288,62 @@
           ]
         }
       ]
+    },
+    {
+      "Path": "core/src/mindustry/type/Sector.java",
+      "Edits": [
+        {
+          "Find": [
+            "        }else if(hasBase()){",
+            "            items.each((item, amount) -> info.items.add(item, Math.min(info.storageCapacity - info.items.get(item), amount)));"
+          ],
+          "Replace": [
+            "        }else if(hasBase()){",
+            "            mindustry.game.FlareInvasions.addItems(this, items);",
+            "            items.each((item, amount) -> info.items.add(item, Math.min(info.storageCapacity - info.items.get(item), amount)));"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/core/Control.java",
+      "Edits": [
+        {
+          "Find": [
+            "    void playSector(@Nullable Sector origin, Sector sector, WorldReloader reloader){",
+            "        ui.loadAnd(() -> {"
+          ],
+          "Replace": [
+            "    void playSector(@Nullable Sector origin, Sector sector, WorldReloader reloader){",
+            "        ui.loadAnd(() -> {",
+            "            FlareInvasions.beforeEnter(sector);"
+          ]
+        },
+        {
+          "Find": [
+            "    public void update(){",
+            "        //this happens on Android and nobody knows why",
+            "        if(assets == null) return;"
+          ],
+          "Replace": [
+            "    public void update(){",
+            "        //this happens on Android and nobody knows why",
+            "        if(assets == null) return;",
+            "        FlareInvasions.update();"
+          ]
+        },
+        {
+          "Find": [
+            "    public void dispose(){",
+            "        //try to save when exiting"
+          ],
+          "Replace": [
+            "    public void dispose(){",
+            "        FlareInvasions.shutdown();",
+            "        //try to save when exiting"
+          ]
+        }
+      ]
     }
   ],
   "WindowsFiles": [
@@ -2197,12 +2432,70 @@
             "        return OS.isWindows ? WindowsBorderlessWindow.setFullscreen(fullscreen) : Core.graphics.setFullscreen(fullscreen);",
             "    }"
           ]
+        },
+        {
+          "Find": [
+            "    public static void main(String[] arg){",
+            "        try{",
+            "            Version.init();"
+          ],
+          "Replace": [
+            "    public static void main(String[] arg){",
+            "        if(arg.length == 3 && arg[0].equals(\"--flare-defense\")){",
+            "            long owner = Long.parseLong(arg[2]);",
+            "            mindustry.game.FlareInvasionWorker.run(Fi.get(arg[1]), new arc.mock.MockFiles(),",
+            "                () -> ProcessHandle.of(owner).map(ProcessHandle::isAlive).orElse(false));",
+            "            System.exit(0);",
+            "            return;",
+            "        }",
+            "        mindustry.game.FlareInvasions.install(DesktopLauncher::startFlareDefense);",
+            "        try{",
+            "            Version.init();"
+          ]
+        },
+        {
+          "Find": [
+            "    static void check32Bit(){"
+          ],
+          "Replace": [
+            "    private static mindustry.game.FlareInvasions.Worker startFlareDefense(Fi directory) throws IOException{",
+            "        File javaExecutable = new File(System.getProperty(\"java.home\"), OS.isWindows ? \"bin/javaw.exe\" : \"bin/java\");",
+            "        var builder = new ProcessBuilder(javaExecutable.getPath(), \"-Dfile.encoding=UTF-8\", \"-cp\",",
+            "            System.getProperty(\"java.class.path\"), DesktopLauncher.class.getName(), \"--flare-defense\",",
+            "            directory.absolutePath(), Long.toString(ProcessHandle.current().pid()))",
+            "            .redirectErrorStream(true).redirectOutput(directory.child(\"console.log\").file());",
+            "        // The defense must load settings from its private working directory.",
+            "        builder.environment().remove(\"MINDUSTRY_DATA_DIR\");",
+            "        Process process = builder.start();",
+            "        return new mindustry.game.FlareInvasions.Worker(){",
+            "            @Override public boolean alive(){",
+            "                return process.isAlive();",
+            "            }",
+            "",
+            "            @Override public void close(){",
+            "                if(!process.isAlive()) return;",
+            "                process.destroyForcibly();",
+            "                try{",
+            "                    process.waitFor(250, java.util.concurrent.TimeUnit.MILLISECONDS);",
+            "                }catch(InterruptedException interrupted){",
+            "                    Thread.currentThread().interrupt();",
+            "                }",
+            "            }",
+            "        };",
+            "    }",
+            "",
+            "    static void check32Bit(){"
+          ]
         }
       ]
     }
   ],
   "WindowsSources": [{ "Path": "desktop/src/mindustry/desktop/WindowsBorderlessWindow.java", "Asset": "WindowsBorderlessWindow.java" }],
   "Sources": [
+    {
+      "Path": "core/src/mindustry/game/FlareCampaign.java",
+      "Asset": "FlareCampaign.java"
+    },
     {
       "Path": "core/src/mindustry/ui/fragments/LauncherMenu.java",
       "Asset": "LauncherMenu.java"
@@ -2214,6 +2507,14 @@
     {
       "Path": "core/src/mindustry/ui/fragments/LauncherSquads.java",
       "Asset": "LauncherSquads.java"
+    },
+    {
+      "Path": "core/src/mindustry/game/FlareInvasions.java",
+      "Asset": "FlareInvasions.java"
+    },
+    {
+      "Path": "core/src/mindustry/game/FlareInvasionWorker.java",
+      "Asset": "FlareInvasionWorker.java"
     }
   ]
 }

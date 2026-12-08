@@ -57,11 +57,6 @@ final class LauncherMenu extends WidgetGroup{
 
     LauncherMenu(Seq<MenuButton> desktop, Seq<MenuButton> customButtons){
         this.main = desktop.select(button -> button != null && !button.text.equals("@workshop"));
-        int modsIndex = main.indexOf(button -> button.text.equals("@mods"));
-        MenuButton modsMenu = main.get(modsIndex);
-        main.set(modsIndex, new MenuButton(modsMenu.text, modsMenu.icon,
-            new MenuButton(LauncherMods.gameModsTitle(), modsMenu.icon, modsMenu.runnable),
-            new MenuButton(LauncherMods.title(), Icon.settings, LauncherMods::show)));
         this.main.add(new MenuButton("@quit", Icon.exit, Core.app::exit));
         this.customButtons = customButtons;
         back = new MenuButton("@back", Icon.left, () -> show(main));
@@ -113,6 +108,10 @@ final class LauncherMenu extends WidgetGroup{
 
         show(main);
         update(() -> {
+            if(LauncherMods.originalMenuEnabled()){
+                if(page != main) show(main);
+                return;
+            }
             int currentScale = menuScalePercent();
             if(currentScale != scalePercent){
                 scalePercent = currentScale;

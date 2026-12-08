@@ -326,7 +326,7 @@ internal static class SharedSessions
         string originalGame = builder.GameDirectory(journal.Profile);
         string originalHome = Path.Combine(builder.GameRuntime(journal.Profile), "home");
         ShareData.CopyTree(originalGame, Game(active));
-        ShareData.CopyTree(originalHome, Home(active));
+        ShareData.CopyRuntimeHome(originalHome, Home(active));
         string shared = Path.Combine(userRoot, "Data");
         SharePart initialized = ReadInitialized(shared);
         SharePart overlay = initialized & journal.User.Shares;
@@ -349,7 +349,7 @@ internal static class SharedSessions
             Delete(nextPrivate);
             ShareData.CopyTree(shared, nextShared);
             ShareData.CopyTree(Game(active), Game(nextPrivate));
-            ShareData.CopyTree(Home(active), Home(nextPrivate));
+            ShareData.CopyRuntimeHome(Home(active), Home(nextPrivate));
             SharePart parts = journal.User.Shares;
             var origin = GameDataPaths.ForProfile(journal.Profile, originalGame, originalHome);
             var next = GameDataPaths.ForProfile(journal.Profile, Game(nextPrivate), Home(nextPrivate));

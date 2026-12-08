@@ -30,8 +30,7 @@ public static class Program
         {
             Initialize(paths);
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
-            var window = new HubWindow(paths);
-            if (args is not ["--skip-launcher-update"]) window.CheckReleaseOnStartup();
+            var window = new HubWindow(paths, checkUpdates: args is not ["--skip-launcher-update"]);
             app.Run(window);
         }
         catch (Exception ex)

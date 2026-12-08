@@ -29,3 +29,5 @@ If you own Mindustry on Steam, connect under **Settings → Steam connection**, 
 ## Info
 
 The original game, logo, and sprites come from [Mindustry](https://github.com/Anuken/Mindustry). The source code is available under the [GPL-3.0](LICENSE).
+
+[Flare Client Copyright Notice](NOTICE.md)

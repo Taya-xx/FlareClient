@@ -15,7 +15,7 @@ internal sealed class FlyingMenu : FrameworkElement
     private const double FlareSize = 48, SoftShadowSize = FlareSize * 1.6;
     private const double StartTick = 340, FlightSpeed = 2.7, FlightAngle = 45;
     private static readonly double Diagonal = Math.Sqrt(.5);
-    private static readonly Brush EngineOuter = Art.Brush("#FFD37F");
+
     private static readonly Brush MenuShade = Art.Brush("#4D000000");
     private static readonly Rect MapBounds = new(0, 0, Columns * Tile, Rows * Tile);
     private static readonly Lazy<ImageSource> Terrain = new(GenerateTerrain);
@@ -94,9 +94,7 @@ internal sealed class FlyingMenu : FrameworkElement
         double elapsedTicks = time.Elapsed.TotalSeconds * 60;
         double ticks = StartTick + elapsedTicks;
         double travel = ticks * FlightSpeed * Diagonal;
-        double radius = (2.5 + AbsSin(elapsedTicks, 2, .625)) * PixelsPerWorldUnit;
-        double engineOffset = 5.75 * Diagonal * PixelsPerWorldUnit;
-        double innerOffset = radius * Diagonal / 4;
+        double radius = Art.FlareEngineRadius(elapsedTicks, FlareSize);
         for (int i = 0; i < FlightWrapOffsets.Length; i++)
         {
             double worldX = (FlightOffsets[i] + travel + AbsSin(ticks + FlightOffsets[i + 2], 10, 3.4) - 100)
@@ -107,10 +105,7 @@ internal sealed class FlyingMenu : FrameworkElement
             double y = MapBounds.Height - worldY * PixelsPerWorldUnit - Tile / 2d;
             DrawUnit(dc, shadow, x - 12 * PixelsPerWorldUnit, y + 13 * PixelsPerWorldUnit, FlareSize);
             DrawUnit(dc, softShadow, x, y, SoftShadowSize);
-            double engineX = x - engineOffset, engineY = y + engineOffset;
-            dc.DrawEllipse(EngineOuter, null, new Point(engineX, engineY), radius, radius);
-            dc.DrawEllipse(Brushes.White, null, new Point(engineX + innerOffset, engineY - innerOffset), radius / 2, radius / 2);
-            DrawUnit(dc, flare, x, y, FlareSize);
+            Art.DrawFlare(dc, flare, x, y, FlareSize, FlightAngle, radius);
         }
         dc.Pop();
         dc.Pop();
@@ -206,6 +201,20 @@ internal sealed class FlyingMenu : FrameworkElement
 
 internal static class Art
 {
+    private static readonly Brush EngineOuter = Brush("#FFD37F");
+
+    internal static double FlareEngineRadius(double ticks, double size) =>
+        (2.5 + (Math.Sin(ticks / 4) + 1) * .625 / 2) * size / 12;
+
+    internal static void DrawFlare(DrawingContext dc, ImageSource image, double x, double y, double size, double angle, double radius)
+    {
+        dc.PushTransform(new RotateTransform(angle, x, y));
+        double engineY = y + 5.75 * size / 12;
+        dc.DrawEllipse(EngineOuter, null, new Point(x, engineY), radius, radius);
+        dc.DrawEllipse(Brushes.White, null, new Point(x, engineY - radius / 4), radius / 2, radius / 2);
+        dc.DrawImage(image, new Rect(x - size / 2, y - size / 2, size, size));
+        dc.Pop();
+    }
     public static BitmapImage Load(string name)
     {
         using var stream = typeof(Art).Assembly.GetManifestResourceStream($"Hub.Art.{name}")

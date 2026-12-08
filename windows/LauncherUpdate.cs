@@ -16,12 +16,7 @@ internal sealed partial class HubWindow
 {
     private bool checkingLauncherUpdate;
 
-    internal void CheckReleaseOnStartup()
-    {
-        if (LauncherUpdate.Version > 0) Loaded += async (_, _) => await CheckReleaseAsync();
-    }
-
-    private async Task CheckReleaseAsync(bool manual = false)
+    private async Task CheckReleaseAsync(bool manual = false, StartupScreen? startup = null, Func<Task>? reveal = null)
     {
         if (checkingLauncherUpdate)
         {
@@ -32,20 +27,23 @@ internal sealed partial class HubWindow
         string? stage = null;
         try
         {
-            if (manual) Notice(Tr("CheckingLauncherUpdate"));
+            Status(Tr("CheckingLauncherUpdate"));
             var token = lifetime.Token;
-            stage = await LauncherUpdate.PrepareAsync(paths.Root, version =>
-                Notice(Tr("DownloadingUpdate", version)), token, reportLookupFailure: manual);
+            stage = await LauncherUpdate.PrepareAsync(paths.Root, version => Status(Tr("DownloadingUpdate", version)), token,
+                reportLookupFailure: manual, extracting: () => Status(Tr("PreparingLauncherUpdate")));
             if (stage is null)
             {
                 if (manual) Notice(Tr("LauncherUpToDate", LauncherUpdate.Version));
                 return;
             }
-            while (currentPage is not (Page.Home or Page.Settings) || localOperation || currentBuild is not null || loginInProgress ||
-                storage.State.Profiles.Any(builder.ProfileRunning) ||
-                storage.Users.Any(user => SharedSessions.UserPending(paths, user.Id)))
-                await Task.Delay(600, token);
+            if (!CanInstallUpdate() && reveal is not null)
+            {
+                await reveal();
+                startup = null;
+            }
+            while (!CanInstallUpdate()) await Task.Delay(600, token);
             token.ThrowIfCancellationRequested();
+            Status(Tr("InstallingLauncherUpdate"));
             LauncherUpdate.Install(stage);
             stage = null;
             Close();
@@ -60,7 +58,17 @@ internal sealed partial class HubWindow
             checkingLauncherUpdate = false;
             if (stage is not null) LauncherUpdate.RemoveStage(stage);
         }
+
+        void Status(string message)
+        {
+            if (startup is not null) startup.Report(message);
+            else if (manual) Notice(message);
+        }
     }
+
+    private bool CanInstallUpdate() => currentPage is Page.Home or Page.Settings && !localOperation &&
+        currentBuild is null && !loginInProgress && !storage.State.Profiles.Any(builder.ProfileRunning) &&
+        !storage.Users.Any(user => SharedSessions.UserPending(paths, user.Id));
 }
 
 internal static class LauncherUpdate
@@ -76,7 +84,7 @@ internal static class LauncherUpdate
     private sealed record Update(int Version, string Url, long Size, byte[] Digest);
 
     internal static async Task<string?> PrepareAsync(string root, Action<int> downloading, CancellationToken token,
-        bool reportLookupFailure = false)
+        bool reportLookupFailure = false, Action? extracting = null)
     {
         Update? update = await FindAsync(token, reportLookupFailure);
         if (update is null) return null;
@@ -87,6 +95,7 @@ internal static class LauncherUpdate
         {
             string archive = Path.Combine(stage, "release.zip");
             await DownloadAsync(update, archive, token);
+            extracting?.Invoke();
             await Task.Run(() => Extract(archive, stage, token), token);
             File.Delete(archive);
             using var installer = Assembly.GetExecutingAssembly().GetManifestResourceStream("Launcher.InstallUpdate")

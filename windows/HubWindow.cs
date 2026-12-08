@@ -1,11 +1,13 @@
 using Microsoft.Win32;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
@@ -61,7 +63,7 @@ internal sealed partial class HubWindow : Window
 
     private enum Page { Home, Profiles, Users, Settings }
 
-    public HubWindow(HubPaths paths)
+    public HubWindow(HubPaths paths, bool checkUpdates = true)
     {
         this.paths = paths;
         storage = new(paths);
@@ -131,9 +133,38 @@ internal sealed partial class HubWindow : Window
         Grid.SetRow(screen, 1);
         Grid.SetColumn(screen, 1);
         shell.Children.Add(screen);
-        Content = shell;
+        var startup = new StartupScreen();
+        var root = new Grid { Background = Brushes.Black };
+        shell.Visibility = Visibility.Collapsed;
+        root.Children.Add(shell);
+        root.Children.Add(startup);
+        Content = root;
         WireGitHub();
-        Navigate(Page.Home);
+        Loaded += Start;
+
+        async void Start(object sender, RoutedEventArgs args)
+        {
+            Loaded -= Start;
+            var visible = Task.Delay(650, lifetime.Token);
+            try
+            {
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                if (!lifetime.IsCancellationRequested && checkUpdates && LauncherUpdate.Version > 0)
+                    await CheckReleaseAsync(startup: startup, reveal: Reveal);
+                await Reveal();
+            }
+            catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+
+            async Task Reveal()
+            {
+                await visible;
+                if (lifetime.IsCancellationRequested || shell.Visibility == Visibility.Visible) return;
+                Navigate(Page.Home);
+                root.Children.Remove(startup);
+                shell.Visibility = Visibility.Visible;
+                _ = SyncGitHubAsync(false);
+            }
+        }
         Closing += (_, e) =>
         {
             if (currentBuild is null && !localOperation) return;
@@ -511,9 +542,9 @@ internal sealed partial class HubWindow : Window
         editionLabel.Margin = new(0, 12, 0, 5);
         form.Children.Add(editionLabel);
         form.Children.Add(editions);
-        var optimizationDetail = Label("", 12, Muted);
-        optimizationDetail.TextWrapping = TextWrapping.Wrap;
-        form.Children.Add(optimizationDetail);
+        var editionUnavailable = Label(Tr("PerformanceUnavailable"), 12, Muted);
+        editionUnavailable.TextWrapping = TextWrapping.Wrap;
+        form.Children.Add(editionUnavailable);
         vanilla.Click += (_, _) => { optimizeProfile = false; DrawEdition(); };
         modified.Click += (_, _) => { optimizeProfile = true; DrawEdition(); };
         if (profile is null) groups.Visibility = versionControls.Visibility = Visibility.Collapsed;
@@ -608,7 +639,7 @@ internal sealed partial class HubWindow : Window
             modified.IsEnabled = supported;
             StyleEdition(vanilla, !useModified);
             StyleEdition(modified, useModified);
-            optimizationDetail.Text = Tr(supported ? "PerformanceDetail" : "PerformanceUnavailable");
+            editionUnavailable.Visibility = supported ? Visibility.Collapsed : Visibility.Visible;
         }
         void StyleEdition(Button button, bool active)
         {
@@ -997,7 +1028,29 @@ internal sealed partial class HubWindow : Window
                 refreshDelete();
             }
         };
+        var copyright = typeof(HubWindow).Assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()!.Copyright;
+        var credits = Label($"{copyright} · ", 12, Muted);
+        var license = new Hyperlink(new Run("GPL-3.0")) { Foreground = Accent };
+        license.Click += (_, _) => ShowLicense();
+        credits.Inlines.Add(license);
+        credits.Inlines.Add(new Run("\nMindustry · Anuken and contributors"));
+        credits.Margin = new(16, 12, 16, 0);
+        credits.TextWrapping = TextWrapping.Wrap;
+        body.Children.Add(credits);
         return page;
+
+        void ShowLicense()
+        {
+            using var stream = typeof(HubWindow).Assembly.GetManifestResourceStream("Hub.License")!;
+            using var reader = new StreamReader(stream);
+            var text = new TextBox
+            {
+                Text = reader.ReadToEnd(), IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = 440,
+                Foreground = Ink, Background = Panel, BorderBrush = BorderColor, Padding = new(12), Margin = new(16)
+            };
+            LauncherDialog("GNU General Public License v3.0", text).ShowDialog();
+        }
 
         void SetCacheSize(long bytes)
         {

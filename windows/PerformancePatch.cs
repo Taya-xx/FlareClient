@@ -33,7 +33,7 @@ internal static class PerformancePatch
         {
             string path = Path.Combine(source, file.Path);
             if (!File.Exists(path)) throw new InvalidDataException(Tr("PerformanceSourceMismatch", file.Path));
-            string text = File.ReadAllText(path).ReplaceLineEndings("\n");
+            if (!updated.TryGetValue(path, out string? text)) text = File.ReadAllText(path).ReplaceLineEndings("\n");
             foreach (var edit in file.Edits)
             {
                 string find = string.Join("\n", edit.Find);
@@ -42,7 +42,7 @@ internal static class PerformancePatch
                     throw new InvalidDataException(Tr("PerformanceSourceMismatch", file.Path));
                 text = text.Replace(find, string.Join("\n", edit.Replace), StringComparison.Ordinal);
             }
-            updated.Add(path, text);
+            updated[path] = text;
         }
         foreach (var file in (bundle.Sources ?? []).Concat(bundle.WindowsSources ?? []))
         {

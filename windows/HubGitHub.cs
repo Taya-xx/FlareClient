@@ -24,7 +24,7 @@ internal sealed partial class HubWindow
     private void WireGitHub()
     {
         githubSession = github.ReadSession();
-        Loaded += async (_, _) => await SyncGitHubAsync(false);
+
         Closed += (_, _) => syncTimer.Stop();
         syncTimer.Tick += async (_, _) =>
         {

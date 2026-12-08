@@ -151,17 +151,28 @@ internal static class ShareData
     private static bool Matches(string value, params string[] prefixes) =>
         prefixes.Any(prefix => value.StartsWith(prefix, StringComparison.Ordinal));
 
-    internal static void CopyTree(string source, string destination)
+    internal static void CopyTree(string source, string destination) => CopyTree(source, destination, null);
+
+    internal static void CopyRuntimeHome(string source, string destination)
+    {
+        string home = Path.GetFullPath(source);
+        // WinINet can create compatibility junctions in the game's isolated Windows home.
+        string cache = Path.Combine(home, "AppData", "Local", "Microsoft", "Windows", "INetCache");
+        CopyTree(home, destination, cache);
+    }
+
+    private static void CopyTree(string source, string destination, string? excludedCache)
     {
         Directory.CreateDirectory(destination);
         if (!Directory.Exists(source)) return;
         foreach (string entry in Directory.EnumerateFileSystemEntries(source))
         {
+            if (entry.Equals(excludedCache, StringComparison.OrdinalIgnoreCase)) continue;
             var attributes = File.GetAttributes(entry);
             if ((attributes & FileAttributes.ReparsePoint) != 0)
                 throw new IOException(Tr("SaveHasLink", Path.GetFileName(entry)));
             string target = Path.Combine(destination, Path.GetFileName(entry));
-            if ((attributes & FileAttributes.Directory) != 0) CopyTree(entry, target);
+            if ((attributes & FileAttributes.Directory) != 0) CopyTree(entry, target, excludedCache);
             else File.Copy(entry, target, true);
         }
     }
