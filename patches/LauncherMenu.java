@@ -50,12 +50,18 @@ final class LauncherMenu extends WidgetGroup{
     private final Tile[] tiles = new Tile[6];
     private final Label credit;
     private final ImageButton extras, console, workshop;
+    private final boolean sceneScaled;
     private final float platformScale;
     private Seq<MenuButton> page;
     private int scalePercent = menuScalePercent();
     private float scale;
 
     LauncherMenu(Seq<MenuButton> desktop, Seq<MenuButton> customButtons){
+        this(desktop, customButtons, false);
+    }
+
+    LauncherMenu(Seq<MenuButton> desktop, Seq<MenuButton> customButtons, boolean sceneScaled){
+        this.sceneScaled = sceneScaled;
         this.main = desktop.select(button -> button != null && !button.text.equals("@workshop"));
         this.main.add(new MenuButton("@quit", Icon.exit, Core.app::exit));
         this.customButtons = customButtons;
@@ -113,7 +119,7 @@ final class LauncherMenu extends WidgetGroup{
                 return;
             }
             int currentScale = menuScalePercent();
-            if(currentScale != scalePercent){
+            if(!sceneScaled && currentScale != scalePercent){
                 scalePercent = currentScale;
                 invalidate();
             }
@@ -167,7 +173,7 @@ final class LauncherMenu extends WidgetGroup{
         float top = MenuFragment.logoBottom() - Fonts.outline.getLineHeight() - Scl.scl(16f);
         float fit = Math.min(width / (gridWidth + 32f), (top - bottom) / (gridHeight + 48f));
         float baseScale = Math.min(platformScale, fit);
-        scale = Math.max(0f, Math.min(fit, baseScale * scalePercent / 100f));
+        scale = Math.max(0f, Math.min(fit, sceneScaled ? Scl.scl() : baseScale * scalePercent / 100f));
 
         float center = left + width / 2f;
         credit.setBounds(left + 10f * scale, bottom + 6f * scale, width - 64f * scale, Math.max(17f, 25f * scale));

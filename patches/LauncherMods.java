@@ -5,6 +5,7 @@ import arc.graphics.Color;
 import arc.scene.ui.CheckBox;
 import arc.scene.ui.layout.Scl;
 import arc.scene.ui.layout.Table;
+import arc.struct.Seq;
 import arc.util.Align;
 import mindustry.content.Fx;
 import mindustry.entities.Effect;
@@ -25,6 +26,9 @@ public final class LauncherMods{
     private static final Toggle campaignMining = new Toggle("campaign-mining");
     private static final Toggle campaignInvasions = new Toggle("campaign-invasions");
     private static final Toggle originalMenu = new Toggle("original-menu", false);
+    private static final Toggle visibility = new Toggle("visibility");
+    private static final Toggle enemyTurretRange = new Toggle("visibility-enemy-turret-range");
+    private static final Toggle timeControl = new Toggle("time-control", false);
     private static boolean distant;
 
     private LauncherMods(){}
@@ -68,6 +72,9 @@ public final class LauncherMods{
         campaignMining.load();
         campaignInvasions.load();
         originalMenu.load();
+        visibility.load();
+        enemyTurretRange.load();
+        timeControl.load();
         for(var detail : Detail.values()) detail.toggle.load();
     }
 
@@ -95,6 +102,14 @@ public final class LauncherMods{
         return !mobile && originalMenu.enabled;
     }
 
+    public static boolean enemyTurretRangeEnabled(){
+        return visibility.enabled && enemyTurretRange.enabled;
+    }
+
+    public static boolean timeControlEnabled(){
+        return timeControl.enabled;
+    }
+
     /** Substitutes a no-op effect without changing the caller's evaluation of its arguments. */
     public static Effect visibleEffect(Effect effect){
         return effectAtDistance(effect, Detail.blocks);
@@ -110,29 +125,39 @@ public final class LauncherMods{
 
     public static void show(){
         var dialog = new BaseDialog(title());
+        var entries = Seq.with(
+            new ModCard("optimization", optimization, LauncherMods::showOptimization),
+            new ModCard("squads", squads, LauncherMods::showSquadSettings),
+            new ModCard("campaign", campaign, LauncherMods::showCampaignSettings)
+        );
+        if(!mobile){
+            entries.add(new ModCard("original-menu", originalMenu, null));
+            entries.add(new ModCard("visibility", visibility, LauncherMods::showVisibilitySettings));
+            entries.add(new ModCard("time", timeControl, null));
+        }
         Runnable layout = () -> {
             dialog.cont.clear();
-            float width = Math.min(610f, availableWidth());
-            boolean twoCards = width >= 460f;
-            float cardWidth = twoCards ? (width - 12f) / 2f : width;
+            float width = availableWidth();
+            float gap = Math.min(26f, Math.max(12f, width * .018f));
+            int columns = Math.min(entries.size, Math.max(1, (int)((width + gap) / (245f + gap))));
             dialog.cont.pane(cards -> {
-                cards.top().left();
-                cards.add(card(text("optimization.name"),
-                    text("optimization.description"),
-                    optimization, LauncherMods::showOptimization, cardWidth)).width(cardWidth).left().top();
-                if(twoCards) cards.add().width(12f);
-                else { cards.row(); cards.add().height(12f); cards.row(); }
-                cards.add(card(text("squads.name"),
-                    text("squads.description"),
-                    squads, LauncherMods::showSquadSettings, cardWidth)).width(cardWidth).left().top();
-                cards.row();
-                cards.add(card(text("campaign.name"), text("campaign.description"),
-                    campaign, LauncherMods::showCampaignSettings, cardWidth)).width(cardWidth).left().top().padTop(12f);
-                if(!mobile){
-                    if(twoCards) cards.add().width(12f);
-                    else cards.row();
-                    cards.add(card(text("original-menu.name"), text("original-menu.description"),
-                        originalMenu, null, cardWidth)).width(cardWidth).left().top().padTop(12f);
+                cards.top().left().name = "flare-mod-cards";
+                // Balance the rows so a single card does not become disproportionately wide.
+                int rows = (entries.size + columns - 1) / columns;
+                int index = 0;
+                for(int r = 0; r < rows; r++){
+                    int count = (entries.size + rows - 1 - r) / rows;
+                    float cardWidth = (width - gap * (count - 1)) / count;
+                    int start = index;
+                    cards.table(row -> {
+                        for(int i = 0; i < count; i++){
+                            var entry = entries.get(start + i);
+                            row.add(card(text(entry.key + ".name"), text(entry.key + ".description"),
+                                entry.toggle, entry.settings, cardWidth)).width(cardWidth).fillY()
+                                .padRight(i + 1 == count ? 0f : gap);
+                        }
+                    }).width(width).padBottom(r + 1 == rows ? 0f : gap).row();
+                    index += count;
                 }
             }).width(width).growY().get().setScrollingDisabled(true, false);
         };
@@ -142,11 +167,13 @@ public final class LauncherMods{
         dialog.show();
     }
 
+    private record ModCard(String key, Toggle toggle, Runnable settings){}
+
     private static Table card(String name, String description, Toggle toggle, Runnable settings, float width){
         var card = new Table(Tex.pane2);
         card.top().left().margin(12f);
-        card.add(name, Pal.accent).growX().left().row();
-        card.add(description).color(Color.lightGray).width(width - 28f).minHeight(54f)
+        card.add(name, Pal.accent).growX().wrap().left().row();
+        card.add(description).color(Color.lightGray).width(width - 28f).minHeight(54f).growY().top()
             .wrap().labelAlign(Align.left).padTop(8f).padBottom(8f).row();
         card.image(Tex.whiteui, Pal.gray).height(1f).growX().row();
         card.table(actions -> {
@@ -211,6 +238,13 @@ public final class LauncherMods{
         dialog.show();
     }
 
+    private static void showVisibilitySettings(){
+        var dialog = new BaseDialog(text("visibility.settings"));
+        addOption(dialog.cont, text("visibility.enemy-turret-range"), enemyTurretRange, Math.min(350f, availableWidth()));
+        dialog.addCloseButton();
+        dialog.show();
+    }
+
     private static void heading(Table side, String title){
         side.top().left();
         side.add(title, Pal.accent).left().padBottom(8f).row();
@@ -227,7 +261,7 @@ public final class LauncherMods{
     }
 
     private static float availableWidth(){
-        return (Core.scene.getWidth() - Core.scene.marginLeft - Core.scene.marginRight) / Scl.scl(1f) - 36f;
+        return Math.max(1f, (Core.scene.getWidth() - Core.scene.marginLeft - Core.scene.marginRight) / Scl.scl(1f) - 36f);
     }
 
     private static final class Toggle{

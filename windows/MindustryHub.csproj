@@ -26,8 +26,12 @@
     <EmbeddedResource Include="InstallUpdate.ps1" LogicalName="Launcher.InstallUpdate" />
     <EmbeddedResource Include="../patches/performance.json" LogicalName="Launcher.PerformancePatch" />
     <EmbeddedResource Include="WindowsBorderlessWindow.java" LogicalName="Launcher.PerformanceSource.WindowsBorderlessWindow.java" />
+    <EmbeddedResource Include="FlareUiScale.java" LogicalName="Launcher.PerformanceSource.FlareUiScale.java" />
+    <EmbeddedResource Include="FlareFonts.java" LogicalName="Launcher.PerformanceSource.FlareFonts.java" />
     <EmbeddedResource Include="../patches/LauncherMenu.java" LogicalName="Launcher.PerformanceSource.LauncherMenu.java" />
     <EmbeddedResource Include="../patches/LauncherMods.java" LogicalName="Launcher.PerformanceSource.LauncherMods.java" />
+    <EmbeddedResource Include="../patches/FlareTime.java" LogicalName="Launcher.PerformanceSource.FlareTime.java" />
+    <EmbeddedResource Include="../patches/FlarePresentation.java" LogicalName="Launcher.PerformanceSource.FlarePresentation.java" />
     <EmbeddedResource Include="../patches/FlareCampaign.java;../patches/FlareInvasions.java;../patches/FlareInvasionWorker.java" LogicalName="Launcher.PerformanceSource.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../patches/LauncherSquads.java" LogicalName="Launcher.PerformanceSource.LauncherSquads.java" />
     <AssemblyMetadata Include="LauncherReleaseVersion" Value="$(LauncherReleaseVersion)" Condition="'$(LauncherReleaseVersion)' != ''" />

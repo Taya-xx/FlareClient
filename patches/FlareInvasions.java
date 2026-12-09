@@ -24,8 +24,12 @@ public final class FlareInvasions{
     private static final ObjectMap<Sector, Defense> defenses = new ObjectMap<>();
     private static final ObjectSet<Sector> failed = new ObjectSet<>();
     private static final long shutdownTimeout = TimeUnit.SECONDS.toNanos(5);
+    private static final long workerStallTimeout = TimeUnit.SECONDS.toNanos(30);
+    private static final int maxUnsimulatedTicks = 120;
+    private static final int commandInterval = 20;
     private static Transport transport;
-    private static long nextScan;
+    private static Planet scanPlanet;
+    private static float ticksUntilScan;
     private static boolean stopping;
     private static boolean previouslyEnabled;
 
@@ -60,15 +64,22 @@ public final class FlareInvasions{
 
     /** Called once per foreground update, including updates where the game is paused. */
     public static void update(){
+        update(Time.delta);
+    }
+
+    public static void update(float elapsedTicks){
         if(transport == null || stopping) return;
         boolean enabled = enabled();
         if(previouslyEnabled && !enabled) finishAll();
-        if(!previouslyEnabled && enabled) failed.clear();
+        if(!previouslyEnabled && enabled){
+            failed.clear();
+            scanPlanet = null;
+        }
         previouslyEnabled = enabled;
         if(!enabled) return;
 
-        boolean running = state.isCampaign() && state.isPlaying() && !state.gameOver;
-        Planet planet = state.getPlanet();
+        advance(elapsedTicks);
+        long now = Time.nanos();
         var iterator = defenses.entries();
         while(iterator.hasNext()){
             Defense defense = iterator.next().value;
@@ -82,25 +93,33 @@ public final class FlareInvasions{
             }
             Fi checkpoint = directory.child("checkpoint");
             if(checkpoint.child("ready").exists()) collect(defense, checkpoint, false);
-            if(stopped){
+            defense.readProgress(now);
+            if(stopped || (defense.sentTicks > defense.completedTicks && now - defense.lastProgress > workerStallTimeout)){
                 iterator.remove();
                 abandon(defense, null);
-            }else if(running && sameCampaign(planet, defense.sector.planet)){
-                defense.clock += Time.delta;
-                if((long)defense.clock - defense.sentTicks >= 20){
-                    try{
-                        send(defense, false);
-                    }catch(IOException error){
-                        iterator.remove();
-                        abandon(defense, error);
-                    }
+            }else if(defense.flush || (long)defense.clock - defense.sentTicks >= commandInterval){
+                try{
+                    send(defense, false);
+                }catch(IOException error){
+                    iterator.remove();
+                    abandon(defense, error);
                 }
             }
         }
+    }
 
-        long now = Time.nanos();
-        if(!running || now < nextScan) return;
-        nextScan = now + TimeUnit.SECONDS.toNanos(1);
+    /** Advances the isolated defenses by completed foreground simulation time. */
+    public static void advance(float elapsedTicks){
+        if(elapsedTicks <= 0 || !previouslyEnabled || !running()) return;
+        Planet planet = state.getPlanet();
+        for(Defense defense : defenses.values()){
+            if(sameCampaign(planet, defense.sector.planet)) defense.clock += elapsedTicks;
+        }
+
+        ticksUntilScan -= elapsedTicks;
+        if(planet == scanPlanet && ticksUntilScan > 0) return;
+        scanPlanet = planet;
+        ticksUntilScan = 60;
         for(Planet other : content.planets()){
             if(!sameCampaign(planet, other)) continue;
             for(Sector sector : other.sectors){
@@ -110,6 +129,26 @@ public final class FlareInvasions{
                 }
             }
         }
+    }
+
+    /** A campaign turn must see the results of defenses through the preceding tick. */
+    public static boolean canAdvance(boolean beforeTurn){
+        if(defenses.isEmpty() || !previouslyEnabled || !running()) return true;
+        boolean ready = true;
+        Planet planet = state.getPlanet();
+        for(Defense defense : defenses.values()){
+            if(!sameCampaign(planet, defense.sector.planet)) continue;
+            long lag = (long)defense.clock - defense.completedTicks;
+            if(lag >= maxUnsimulatedTicks || (beforeTurn && lag > 0)){
+                defense.flush = defense.sentTicks < (long)defense.clock;
+                ready = false;
+            }
+        }
+        return ready;
+    }
+
+    private static boolean running(){
+        return !stopping && !net.active() && state.isCampaign() && state.isPlaying() && !state.gameOver;
     }
 
     private static boolean sameCampaign(Planet active, Planet candidate){
@@ -137,14 +176,14 @@ public final class FlareInvasions{
             send(defense, false);
             defense.worker = transport.start(directory);
             if(defense.worker == null){
-                defense.closeCommands();
+                defense.closeStreams();
                 directory.deleteDirectory();
                 return false;
             }
             defenses.put(sector, defense);
             return true;
         }catch(Exception error){
-            if(defense != null) defense.closeCommands();
+            if(defense != null) defense.closeStreams();
             directory.deleteDirectory();
             failed.add(sector);
             Log.err("Could not open background defense for " + sector, error);
@@ -246,7 +285,7 @@ public final class FlareInvasions{
             }
             if(finished){
                 defense.worker.close();
-                defense.closeCommands();
+                defense.closeStreams();
                 defense.directory.deleteDirectory();
             }else{
                 result.deleteDirectory();
@@ -264,7 +303,7 @@ public final class FlareInvasions{
 
     private static void abandon(Defense defense, Exception error){
         defense.worker.close();
-        defense.closeCommands();
+        defense.closeStreams();
         failed.add(defense.sector);
         Fi log = defense.directory.child("worker.log");
         if(error != null){
@@ -291,8 +330,12 @@ public final class FlareInvasions{
             file.writeInt(delivery.amount);
         }
         file.flush();
+        if(ticks > defense.sentTicks && defense.sentTicks == defense.completedTicks){
+            defense.lastProgress = Time.nanos();
+        }
         defense.sentDeliveries = deliveryCount;
         defense.sentTicks = ticks;
+        defense.flush = false;
     }
 
     private static void copyAtomically(Fi from, Fi to) throws IOException{
@@ -322,9 +365,11 @@ public final class FlareInvasions{
         final Seq<Delivery> deliveries = new Seq<>();
         final DataOutputStream commands;
         Worker worker;
+        RandomAccessFile progress;
         double clock;
-        long sentTicks;
+        long sentTicks, completedTicks, lastProgress, progressPosition = -1;
         int sentDeliveries;
+        boolean flush;
 
         Defense(Sector sector, Fi directory) throws IOException{
             this.sector = sector;
@@ -334,12 +379,35 @@ public final class FlareInvasions{
                     StandardOpenOption.WRITE), 4096));
         }
 
-        void closeCommands(){
+        void readProgress(long now){
+            try{
+                if(progress == null){
+                    Fi file = directory.child("progress");
+                    if(!file.exists()) return;
+                    progress = new RandomAccessFile(file.file(), "r");
+                }
+                long position = progress.length() / Long.BYTES * Long.BYTES - Long.BYTES;
+                if(position <= progressPosition) return;
+                progress.seek(position);
+                long ticks = progress.readLong();
+                if(ticks < completedTicks || ticks > sentTicks) return;
+                progressPosition = position;
+                if(ticks > completedTicks){
+                    completedTicks = ticks;
+                    lastProgress = now;
+                }
+            }catch(IOException ignored){
+                // A partial or temporarily unavailable record is retried next frame.
+            }
+        }
+
+        void closeStreams(){
             try{
                 commands.close();
             }catch(IOException error){
                 Log.err("Could not close background defense commands for " + sector, error);
             }
+            if(progress != null) arc.util.io.Streams.close(progress);
         }
     }
 }

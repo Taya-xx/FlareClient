@@ -1,6 +1,6 @@
 {
   "Tag": "v160.8",
-  "Revision": 19,
+  "Revision": 39,
   "Files": [
     {
       "Path": "core/src/mindustry/game/SectorInfo.java",
@@ -111,42 +111,6 @@
           "Replace": [
             "    private final int flyers = Mathf.chance(0.2) ? Mathf.random(6, 35) : Mathf.random(6, 15);"
           ]
-        },
-        {
-          "Find": [
-            "        float tw = width * tilesize * 1f + tilesize;",
-            "        float th = height * tilesize * 1f + tilesize;",
-            "        float range = 500f;",
-            "        float offset = -100f;",
-            "",
-            "        for(int i = 0; i < flyers; i++){",
-            "            Tmp.v1.trns(flyerRot, time * (flyerType.speed));",
-            "",
-            "            cons.get(",
-            "            (Mathf.randomSeedRange(i, range) + Tmp.v1.x + Mathf.absin(time + Mathf.randomSeedRange(i + 2, 500), 10f, 3.4f) + offset) % (tw + Mathf.randomSeed(i + 5, 0, 500)),",
-            "            (Mathf.randomSeedRange(i + 1, range) + Tmp.v1.y + Mathf.absin(time + Mathf.randomSeedRange(i + 3, 500), 10f, 3.4f) + offset) % th",
-            "            );",
-            "        }"
-          ],
-          "Replace": [
-            "        if(camera.width <= 0f || camera.height <= 0f) return;",
-            "",
-            "        // Spread flight paths across the visible part of the map, with room to wrap off-screen.",
-            "        float margin = Math.min(tilesize * 3f, Math.min(camera.width, camera.height) / 8f);",
-            "        float spanX = camera.width + 2f * margin, spanY = camera.height + 2f * margin;",
-            "        float left = camera.position.x - spanX / 2f, bottom = camera.position.y - spanY / 2f;",
-            "        Tmp.v1.trns(flyerRot, time * flyerType.speed);",
-            "        float driftX = Tmp.v1.x, driftY = Tmp.v1.y;",
-            "",
-            "        for(int i = 0; i < flyers; i++){",
-            "            float phaseX = (i + 0.5f) / flyers;",
-            "            int row = i / 2 + (i % 2) * ((flyers + 1) / 2);",
-            "            float phaseY = (row + 0.5f) / flyers;",
-            "            float x = phaseX * spanX + driftX + Mathf.randomSeedRange(i, margin / 2f);",
-            "            float y = phaseY * spanY + driftY + Mathf.absin(time + i * 17f, 10f, margin / 4f);",
-            "            cons.get(left + Mathf.mod(x, spanX), bottom + Mathf.mod(y, spanY));",
-            "        }"
-          ]
         }
       ]
     },
@@ -166,6 +130,12 @@
             "launcher.mods.title = Flare Mods",
             "launcher.mods.original-menu.name = Original Main Menu",
             "launcher.mods.original-menu.description = Restores Mindustry's original menu layout. The Mods button still opens Game Mods and Flare Mods.",
+            "launcher.mods.visibility.name = Improved Visibility",
+            "launcher.mods.visibility.description = Hover over an enemy turret to see its range in its team color.",
+            "launcher.mods.visibility.settings = Visibility Settings",
+            "launcher.mods.visibility.enemy-turret-range = Show enemy turret range",
+            "launcher.mods.time.name = Time Control",
+            "launcher.mods.time.description = Use the controls at the top left to change game speed in single-player or in a game you host.",
             "launcher.mods.campaign.name = Improved Campaign",
             "launcher.mods.campaign.description = Simulates attacks on sectors you are away from and counts ordered mining toward sector production.",
             "launcher.mods.campaign.settings = Improved Campaign Settings",
@@ -214,6 +184,12 @@
             "launcher.mods.title = 플레어 모드",
             "launcher.mods.original-menu.name = 기본 메인 메뉴",
             "launcher.mods.original-menu.description = Mindustry의 기본 메뉴 배치를 사용합니다. 모드에서는 게임 모드와 플레어 모드를 선택할 수 있습니다.",
+            "launcher.mods.visibility.name = 개선된 가시성",
+            "launcher.mods.visibility.description = 적 포탑에 마우스를 올리면 포탑 소속 팀의 색으로 사거리를 표시합니다.",
+            "launcher.mods.visibility.settings = 개선된 가시성 설정",
+            "launcher.mods.visibility.enemy-turret-range = 적 포탑 사거리 표시",
+            "launcher.mods.time.name = 시간 조절",
+            "launcher.mods.time.description = 싱글플레이나 직접 연 방에서 화면 왼쪽 위의 버튼으로 게임 속도를 조절합니다.",
             "launcher.mods.campaign.name = 개선된 캠페인",
             "launcher.mods.campaign.description = 자리를 비운 지역의 적 침공을 진행하고, 유닛에 내린 채굴 명령을 지역 생산에 반영합니다.",
             "launcher.mods.campaign.settings = 개선된 캠페인 설정",
@@ -262,6 +238,12 @@
             "launcher.mods.title = Flare 模组",
             "launcher.mods.original-menu.name = 原版主菜单",
             "launcher.mods.original-menu.description = 使用 Mindustry 的原版主菜单布局。点击「模组」后仍可选择游戏模组或 Flare 模组。",
+            "launcher.mods.visibility.name = 可视性增强",
+            "launcher.mods.visibility.description = 将鼠标移到敌方炮塔上，即可查看以其队伍颜色标示的射程。",
+            "launcher.mods.visibility.settings = 可视性设置",
+            "launcher.mods.visibility.enemy-turret-range = 显示敌方炮塔射程",
+            "launcher.mods.time.name = 时间调节",
+            "launcher.mods.time.description = 在单人游戏或自己创建的房间中，可通过左上角的按钮调整游戏速度。",
             "launcher.mods.campaign.name = 战役改进",
             "launcher.mods.campaign.description = 模拟玩家离开后区块遭受的敌袭，并将已下达的采矿指令计入区块产量。",
             "launcher.mods.campaign.settings = 战役改进设置",
@@ -2348,6 +2330,55 @@
   ],
   "WindowsFiles": [
     {
+      "Path": "core/src/mindustry/graphics/MenuRenderer.java",
+      "Edits": [
+        {
+          "Find": [
+            "        Fill.crect(0, 0, Core.graphics.getWidth(), Core.graphics.getHeight());"
+          ],
+          "Replace": [
+            "        Fill.crect(0, 0, Core.scene.getWidth(), Core.scene.getHeight());"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/graphics/OverlayRenderer.java",
+      "Edits": [
+        {
+          "Find": [
+            "import mindustry.world.*;",
+            "import mindustry.world.blocks.storage.CoreBlock.*;"
+          ],
+          "Replace": [
+            "import mindustry.world.*;",
+            "import mindustry.world.blocks.defense.turrets.BaseTurret.BaseTurretBuild;",
+            "import mindustry.world.blocks.storage.CoreBlock.*;"
+          ]
+        },
+        {
+          "Find": [
+            "                    Draw.color();",
+            "                }",
+            "            }",
+            "        }",
+            "",
+            "        input.drawOverSelect();"
+          ],
+          "Replace": [
+            "                    Draw.color();",
+            "                }",
+            "            }else if(LauncherMods.enemyTurretRangeEnabled() && build instanceof BaseTurretBuild turret && turret.team != Team.derelict && !turret.inFogTo(player.team())){",
+            "                turret.drawSelect();",
+            "            }",
+            "        }",
+            "",
+            "        input.drawOverSelect();"
+          ]
+        }
+      ]
+    },
+    {
       "Path": "build.gradle",
       "Edits": [
         {
@@ -2488,9 +2519,2460 @@
           ]
         }
       ]
+    },
+    {
+      "Path": "core/src/mindustry/ClientLauncher.java",
+      "Edits": [
+        {
+          "Find": [
+            "        checkLaunch();"
+          ],
+          "Replace": [
+            "        FlareTime.install();",
+            "        checkLaunch();"
+          ]
+        },
+        {
+          "Find": [
+            "            asyncCore.begin();",
+            "",
+            "            super.update();",
+            "",
+            "            asyncCore.end();"
+          ],
+          "Replace": [
+            "            boolean fixed = FlareTime.schedulesWorld();",
+            "            if(!fixed) asyncCore.begin();",
+            "            super.update();",
+            "            if(!fixed) asyncCore.end();"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/async/AsyncCore.java",
+      "Edits": [
+        {
+          "Find": [
+            "    public void end(){",
+            "        if(state.isPlaying()){",
+            "            complete();",
+            "",
+            "            //sync end (flush data)",
+            "            for(AsyncProcess p : processes){",
+            "                p.end();",
+            "            }",
+            "        }",
+            "    }"
+          ],
+          "Replace": [
+            "    public void end(){",
+            "        if(state.isPlaying()) endTick();",
+            "    }",
+            "",
+            "    /** Completes a started tick even if the world paused during its update. */",
+            "    public void endTick(){",
+            "        complete();",
+            "        for(AsyncProcess p : processes){",
+            "            p.end();",
+            "        }",
+            "    }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/core/Logic.java",
+      "Edits": [
+        {
+          "Find": [
+            "        PerfCounter.frame.begin();",
+            "",
+            "        PerfCounter.stateUpdate.begin();",
+            "",
+            "        Events.fire(Trigger.update);",
+            "        universe.updateGlobal();"
+          ],
+          "Replace": [
+            "        PerfCounter.frame.begin();",
+            "",
+            "        Events.fire(Trigger.update);",
+            "        if(FlareTime.schedulesWorld()){",
+            "            if(state.isPlaying()) MapPreviewLoader.checkPreviews();",
+            "            FlareTime.update(this::updateWorld);",
+            "        }else{",
+            "            FlareTime.idle();",
+            "            if(FlareInvasionWorker.running()) FlareTime.runStep(this::updateWorld, false);",
+            "            else updateWorld();",
+            "        }",
+            "    }",
+            "",
+            "    private void updateWorld(){",
+            "        PerfCounter.stateUpdate.begin();",
+            "        universe.updateGlobal();"
+          ]
+        },
+        {
+          "Find": [
+            "                Events.fire(Trigger.beforeGameUpdate);",
+            "",
+            "                float delta = Core.graphics.getDeltaTime();",
+            "                state.tick += Float.isNaN(delta) || Float.isInfinite(delta) ? 0f : delta * 60f;",
+            "                state.updateId ++;",
+            "                state.teams.updateTeamStats();",
+            "                MapPreviewLoader.checkPreviews();"
+          ],
+          "Replace": [
+            "                boolean fixed = FlareTime.worldClock();",
+            "                if(fixed){",
+            "                    pathfinder.advanceTick();",
+            "                    controlPath.advanceTick();",
+            "                }",
+            "",
+            "                Events.fire(Trigger.beforeGameUpdate);",
+            "",
+            "                if(fixed){",
+            "                    state.tick += 1;",
+            "                }else{",
+            "                    float delta = Core.graphics.getDeltaTime();",
+            "                    state.tick += Float.isNaN(delta) || Float.isInfinite(delta) ? 0f : delta * 60f;",
+            "                }",
+            "                state.updateId ++;",
+            "                state.teams.updateTeamStats();",
+            "                if(!FlareTime.schedulesWorld()) MapPreviewLoader.checkPreviews();"
+          ]
+        },
+        {
+          "Find": [
+            "                Core.app.post(() -> core.team.data().timeDestroy"
+          ],
+          "Replace": [
+            "                FlareTime.post(() -> core.team.data().timeDestroy"
+          ]
+        },
+        {
+          "Find": [
+            "        Events.on(CoreChangeEvent.class, e -> Core.app.post(() -> {"
+          ],
+          "Replace": [
+            "        Events.on(CoreChangeEvent.class, e -> FlareTime.post(() -> {"
+          ]
+        },
+        {
+          "Find": [
+            "                    controlPath.advanceTick();",
+            "                }"
+          ],
+          "Replace": [
+            "                    controlPath.advanceTick();",
+            "                    if(!headless && control.input instanceof mindustry.input.DesktopInput desktop){",
+            "                        desktop.updateTickMovement();",
+            "                    }",
+            "                }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/core/Control.java",
+      "Edits": [
+        {
+          "Find": [
+            "        FlareInvasions.update();"
+          ],
+          "Replace": [
+            "        FlareInvasions.update(FlareTime.schedulesWorld() ? 0f : Time.delta);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/fragments/HudFragment.java",
+      "Edits": [
+        {
+          "Find": [
+            "            addInfoTable(wavesMain.table().width(dsize * 5f + 4f).left().get());"
+          ],
+          "Replace": [
+            "            mindustry.core.FlareTime.addControls(wavesMain);",
+            "",
+            "            addInfoTable(wavesMain.table().width(dsize * 5f + 4f).left().get());"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "desktop/src/mindustry/desktop/DesktopLauncher.java",
+      "Edits": [
+        {
+          "Find": [
+            "            mindustry.game.FlareInvasionWorker.run(Fi.get(arg[1]), new arc.mock.MockFiles(),"
+          ],
+          "Replace": [
+            "            mindustry.core.FlareTime.install();",
+            "            mindustry.game.FlareInvasionWorker.run(Fi.get(arg[1]), new arc.mock.MockFiles(),"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/io/SaveVersion.java",
+      "Edits": [
+        {
+          "Find": [
+            "        writeStringMap(stream, result);",
+            "        return result;"
+          ],
+          "Replace": [
+            "        mindustry.core.FlareTime.writeRandom(result);",
+            "        writeStringMap(stream, result);",
+            "        return result;"
+          ]
+        },
+        {
+          "Find": [
+            "        state.tick = map.getFloat(\"tick\");"
+          ],
+          "Replace": [
+            "        state.tick = map.getFloat(\"tick\");",
+            "        mindustry.core.FlareTime.readRandom(map);"
+          ]
+        },
+        {
+          "Find": [
+            "        state.tick = map.getFloat(\"tick\");",
+            "        mindustry.core.FlareTime.readRandom(map);"
+          ],
+          "Replace": [
+            "        state.tick = Strings.parseDouble(map.get(\"tick\", \"0\"), 0);",
+            "        if(!Double.isFinite(state.tick)) state.tick = 0;",
+            "        if(FlareTime.worldClock()){",
+            "            Time.setInternalTime(state.tick);",
+            "            Time.time = (float)state.tick;",
+            "            FlareTime.readRandom(map);",
+            "        }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/entities/Units.java",
+      "Edits": [
+        {
+          "Find": [
+            "            Core.app.post(() -> Call.unitDestroy(unit.id));",
+            "        }",
+            "    }",
+            "",
+            "    @Remote(called = Loc.server)",
+            "    public static void unitEnvDeath"
+          ],
+          "Replace": [
+            "            mindustry.core.FlareTime.post(() -> Call.unitDestroy(unit.id));",
+            "        }",
+            "    }",
+            "",
+            "    @Remote(called = Loc.server)",
+            "    public static void unitEnvDeath"
+          ]
+        },
+        {
+          "Find": [
+            "            Core.app.post(() -> Call.unitDestroy(unit.id));"
+          ],
+          "Replace": [
+            "            mindustry.core.FlareTime.post(() -> Call.unitDestroy(unit.id));"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/entities/comp/BuildingComp.java",
+      "Edits": [
+        {
+          "Find": [
+            "            Core.app.post(() -> unit.id = EntityGroup.nextId());"
+          ],
+          "Replace": [
+            "            mindustry.core.FlareTime.post(() -> unit.id = EntityGroup.nextId());"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ai/UnitGroup.java",
+      "Edits": [
+        {
+          "Find": [
+            "        //run on new thread to prevent stutter",
+            "        Vars.mainExecutor.submit(() -> {"
+          ],
+          "Replace": [
+            "        //An authoritative fixed-tick world must have the formation before the next tick.",
+            "        Runnable calculate = () -> {"
+          ]
+        },
+        {
+          "Find": [
+            "        });",
+            "    }",
+            "",
+            "    public void updateRaycast(int index, Vec2 dest){"
+          ],
+          "Replace": [
+            "        };",
+            "        if(FlareTime.worldClock()) calculate.run();",
+            "        else Vars.mainExecutor.submit(calculate);",
+            "    }",
+            "",
+            "    public void updateRaycast(int index, Vec2 dest){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ai/Pathfinder.java",
+      "Edits": [
+        {
+          "Find": [
+            "import arc.util.TaskQueue;"
+          ],
+          "Replace": [
+            "import arc.util.TaskQueue;",
+            "import mindustry.core.FlareTime;"
+          ]
+        },
+        {
+          "Find": [
+            "            long now = Time.millis();"
+          ],
+          "Replace": [
+            "            long now = FlareTime.workMillis();"
+          ]
+        },
+        {
+          "Find": [
+            "        queue.clear();",
+            "        needsRefresh = false;"
+          ],
+          "Replace": [
+            "        queue.clear();",
+            "        needsRefresh = false;",
+            "        lastRefreshTime = 0;"
+          ]
+        },
+        {
+          "Find": [
+            "        if(net.client()) return;",
+            "",
+            "        thread = new Thread"
+          ],
+          "Replace": [
+            "        if(net.client() || FlareTime.worldClock()) return;",
+            "",
+            "        thread = new Thread"
+          ]
+        },
+        {
+          "Find": [
+            "Time.timeSinceMillis(path.lastUpdateTime)"
+          ],
+          "Replace": [
+            "(FlareTime.workMillis() - path.lastUpdateTime)"
+          ]
+        },
+        {
+          "Find": [
+            "            path.lastUpdateTime = Time.millis();"
+          ],
+          "Replace": [
+            "            path.lastUpdateTime = FlareTime.workMillis();"
+          ]
+        },
+        {
+          "Find": [
+            "        path.lastUpdateTime = Time.millis();"
+          ],
+          "Replace": [
+            "        path.lastUpdateTime = FlareTime.workMillis();"
+          ]
+        },
+        {
+          "Find": [
+            "        Core.app.post(() -> mainList.add(path));"
+          ],
+          "Replace": [
+            "        if(FlareTime.worldClock()) mainList.add(path);",
+            "        else Core.app.post(() -> mainList.add(path));"
+          ]
+        },
+        {
+          "Find": [
+            "                    queue.run();",
+            "",
+            "                    //each update time (not total!) no longer than maxUpdate",
+            "                    for(Flowfield data : threadList){",
+            "",
+            "                        //if it's dirty and there is nothing to update, begin updating once more",
+            "                        if(data.dirty && data.frontier.size == 0){",
+            "                            updateTargets(data);",
+            "                            data.dirty = false;",
+            "                        }",
+            "",
+            "                        updateFrontier(data, maxUpdate);",
+            "                    }"
+          ],
+          "Replace": [
+            "                    processPaths(false);"
+          ]
+        },
+        {
+          "Find": [
+            "    public Flowfield getField(Team team, int costType, int fieldType){"
+          ],
+          "Replace": [
+            "    public void advanceTick(){",
+            "        if(state.updateId % 2 == 0) processPaths(true);",
+            "    }",
+            "",
+            "    private void processPaths(boolean fixed){",
+            "        queue.run();",
+            "",
+            "        //each update time (not total!) no longer than maxUpdate",
+            "        for(Flowfield data : threadList){",
+            "",
+            "            //if it's dirty and there is nothing to update, begin updating once more",
+            "            if(data.dirty && data.frontier.size == 0){",
+            "                updateTargets(data);",
+            "                data.dirty = false;",
+            "            }",
+            "",
+            "            updateFrontier(data, maxUpdate, fixed ? 2048 : 0);",
+            "        }",
+            "    }",
+            "",
+            "    public Flowfield getField(Team team, int costType, int fieldType){"
+          ]
+        },
+        {
+          "Find": [
+            "    private void updateFrontier(Flowfield path, long nsToRun){"
+          ],
+          "Replace": [
+            "    private void updateFrontier(Flowfield path, long nsToRun){",
+            "        updateFrontier(path, nsToRun, 0);",
+            "    }",
+            "",
+            "    private void updateFrontier(Flowfield path, long nsToRun, int nodes){"
+          ]
+        },
+        {
+          "Find": [
+            "            //every N iterations, check the time spent - this prevents extra calls to nano time, which itself is slow",
+            "            if(nsToRun >= 0 && (counter++) >= 200){",
+            "                counter = 0;",
+            "                if(Time.timeSinceNanos(start) >= nsToRun){",
+            "                    return;",
+            "                }",
+            "            }"
+          ],
+          "Replace": [
+            "            if(nodes > 0){",
+            "                if(++counter >= nodes) break;",
+            "            }else if(nsToRun >= 0 && ++counter > 200){",
+            "                counter = 0;",
+            "                if(Time.timeSinceNanos(start) >= nsToRun) return;",
+            "            }"
+          ]
+        },
+        {
+          "Find": [
+            "state.wave : (int)(state.tick / (5400)) + hashCode()"
+          ],
+          "Replace": [
+            "state.wave : (int)(state.tick / (5400)) + (FlareTime.worldClock() ? team.id : hashCode())"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ai/ControlPathfinder.java",
+      "Edits": [
+        {
+          "Find": [
+            "import arc.util.*;"
+          ],
+          "Replace": [
+            "import arc.util.*;",
+            "import mindustry.core.FlareTime;"
+          ]
+        },
+        {
+          "Find": [
+            "        if(net.client() || thread != null) return;"
+          ],
+          "Replace": [
+            "        if(net.client() || thread != null || FlareTime.worldClock()) return;"
+          ]
+        },
+        {
+          "Find": [
+            "        Events.run(Trigger.update, () -> {",
+            "            for(var req"
+          ],
+          "Replace": [
+            "        Runnable expirePaths = () -> {",
+            "            for(var req"
+          ]
+        },
+        {
+          "Find": [
+            "        });",
+            "",
+            "        if(showDebug){",
+            "            Events.run(Trigger.draw"
+          ],
+          "Replace": [
+            "        };",
+            "        Events.run(Trigger.update, () -> {",
+            "            if(!FlareTime.worldClock()) expirePaths.run();",
+            "        });",
+            "        Events.run(Trigger.beforeGameUpdate, () -> {",
+            "            if(FlareTime.worldClock()) expirePaths.run();",
+            "        });",
+            "",
+            "        if(showDebug){",
+            "            Events.run(Trigger.draw"
+          ]
+        },
+        {
+          "Find": [
+            "Time.timeSinceMillis(request.lastRecomputeTime)"
+          ],
+          "Replace": [
+            "(FlareTime.workMillis() - request.lastRecomputeTime)"
+          ]
+        },
+        {
+          "Find": [
+            "request.lastRecomputeTime = Time.millis();"
+          ],
+          "Replace": [
+            "request.lastRecomputeTime = FlareTime.workMillis();"
+          ]
+        },
+        {
+          "Find": [
+            "            Core.app.post(() -> fieldList.add(fcache));"
+          ],
+          "Replace": [
+            "            if(FlareTime.worldClock()) fieldList.add(fcache);",
+            "            else Core.app.post(() -> fieldList.add(fcache));"
+          ]
+        },
+        {
+          "Find": [
+            "    private void updateFields(FieldCache cache, long nsToRun){"
+          ],
+          "Replace": [
+            "    private void updateFields(FieldCache cache, long nsToRun, int nodes){"
+          ]
+        },
+        {
+          "Find": [
+            "        while(frontier.size > 0){",
+            "            int tile = frontier.removeLast();",
+            "            int baseX"
+          ],
+          "Replace": [
+            "        while(frontier.size > 0){",
+            "            if(nodes > 0 && counter++ >= nodes) return;",
+            "            int tile = frontier.removeLast();",
+            "            int baseX"
+          ]
+        },
+        {
+          "Find": [
+            "            if(nsToRun >= 0 && (counter++) >= updateStepInterval){"
+          ],
+          "Replace": [
+            "            if(nodes == 0 && nsToRun >= 0 && counter++ >= updateStepInterval){"
+          ]
+        },
+        {
+          "Find": [
+            "                    queue.run();",
+            "",
+            "                    clustersToUpdate.each(cluster -> {",
+            "                        updateClustersComplete(cluster);",
+            "",
+            "                        //just in case: don't redundantly update inner clusters after you've recalculated it entirely",
+            "                        clustersToInnerUpdate.remove(cluster);",
+            "                    });",
+            "",
+            "                    clustersToInnerUpdate.each(cluster -> {",
+            "                        //only recompute the inner links",
+            "                        updateClustersInner(cluster);",
+            "                    });",
+            "",
+            "                    clustersToInnerUpdate.clear();",
+            "                    clustersToUpdate.clear();",
+            "",
+            "                    //periodically check for invalidated paths",
+            "                    if(Time.timeSinceMillis(lastInvalidCheck) > invalidateCheckInterval){",
+            "                        lastInvalidCheck = Time.millis();",
+            "",
+            "                        var it = invalidRequests.iterator();",
+            "                        while(it.hasNext()){",
+            "                            var request = it.next();",
+            "",
+            "                            //invalid request, ignore it",
+            "                            if(request.invalidated){",
+            "                                it.remove();",
+            "                                continue;",
+            "                            }",
+            "",
+            "                            long mapKey = FieldIndex.get(request.destination, request.costId, request.team);",
+            "",
+            "                            var field = fields.get(mapKey);",
+            "",
+            "                            if(field != null){",
+            "                                //it's only worth recalculating a path when the current frontier has finished; otherwise the unit will be following something incomplete.",
+            "                                if(field.frontier.isEmpty()){",
+            "",
+            "                                    //remove the field, to be recalculated next update once recalculatePath is processed",
+            "                                    fields.remove(field.mapKey);",
+            "                                    Core.app.post(() -> fieldList.remove(field));",
+            "",
+            "                                    //once the field is invalidated, make sure that all the requests that have it stored in their 'old' field, so units don't stutter during recalculations",
+            "                                    for(var otherRequest : threadPathRequests){",
+            "                                        if(otherRequest.destination == request.destination){",
+            "                                            otherRequest.oldCache = field;",
+            "                                            requestsToRecalculate.add(otherRequest);",
+            "                                        }",
+            "                                    }",
+            "",
+            "                                    requestsToRecalculate.add(request);",
+            "                                    //it has been processed.",
+            "                                    it.remove();",
+            "                                }",
+            "                            }else{ //there's no field, presumably because a previous request already invalidated it.",
+            "                                requestsToRecalculate.add(request);",
+            "                                it.remove();",
+            "                            }",
+            "                        }",
+            "",
+            "                        //the recalculation is done next update, so multiple path requests in the same batch don't end up removing and recalculating the field multiple times.",
+            "                        for(var request : requestsToRecalculate){",
+            "                            queue.post(() -> recalculatePath(request));",
+            "                        }",
+            "                        requestsToRecalculate.clear();",
+            "                    }",
+            "",
+            "                    //each update time (not total!) no longer than maxUpdate",
+            "                    fields.eachValue(cache -> {",
+            "                        if(cache != null){",
+            "                            updateFields(cache, maxUpdate);",
+            "                        }",
+            "                    });"
+          ],
+          "Replace": [
+            "                    processPaths(false);"
+          ]
+        },
+        {
+          "Find": [
+            "    @Override",
+            "    public void run(){",
+            "        long lastInvalidCheck = Time.millis() + invalidateCheckInterval;"
+          ],
+          "Replace": [
+            "    private long lastInvalidCheck = -1;",
+            "",
+            "    public void advanceTick(){",
+            "        if(state.updateId % 2 == 0) processPaths(true);",
+            "    }",
+            "",
+            "    private void processPaths(boolean fixed){",
+            "        long now = FlareTime.workMillis();",
+            "        if(lastInvalidCheck < 0) lastInvalidCheck = now + invalidateCheckInterval;",
+            "        queue.run();",
+            "",
+            "        clustersToUpdate.each(cluster -> {",
+            "            updateClustersComplete(cluster);",
+            "",
+            "            //just in case: don't redundantly update inner clusters after you've recalculated it entirely",
+            "            clustersToInnerUpdate.remove(cluster);",
+            "        });",
+            "",
+            "        clustersToInnerUpdate.each(cluster -> {",
+            "            //only recompute the inner links",
+            "            updateClustersInner(cluster);",
+            "        });",
+            "",
+            "        clustersToInnerUpdate.clear();",
+            "        clustersToUpdate.clear();",
+            "",
+            "        //periodically check for invalidated paths",
+            "        if((now - lastInvalidCheck) > invalidateCheckInterval){",
+            "            lastInvalidCheck = now;",
+            "",
+            "            var it = invalidRequests.iterator();",
+            "            while(it.hasNext()){",
+            "                var request = it.next();",
+            "",
+            "                //invalid request, ignore it",
+            "                if(request.invalidated){",
+            "                    it.remove();",
+            "                    continue;",
+            "                }",
+            "",
+            "                long mapKey = FieldIndex.get(request.destination, request.costId, request.team);",
+            "",
+            "                var field = fields.get(mapKey);",
+            "",
+            "                if(field != null){",
+            "                    //it's only worth recalculating a path when the current frontier has finished; otherwise the unit will be following something incomplete.",
+            "                    if(field.frontier.isEmpty()){",
+            "",
+            "                        //remove the field, to be recalculated next update once recalculatePath is processed",
+            "                        fields.remove(field.mapKey);",
+            "                        if(fixed) fieldList.remove(field);",
+            "                        else Core.app.post(() -> fieldList.remove(field));",
+            "",
+            "                        //once the field is invalidated, make sure that all the requests that have it stored in their 'old' field, so units don't stutter during recalculations",
+            "                        for(var otherRequest : threadPathRequests){",
+            "                            if(otherRequest.destination == request.destination){",
+            "                                otherRequest.oldCache = field;",
+            "                                requestsToRecalculate.add(otherRequest);",
+            "                            }",
+            "                        }",
+            "",
+            "                        requestsToRecalculate.add(request);",
+            "                        //it has been processed.",
+            "                        it.remove();",
+            "                    }",
+            "                }else{ //there's no field, presumably because a previous request already invalidated it.",
+            "                    requestsToRecalculate.add(request);",
+            "                    it.remove();",
+            "                }",
+            "            }",
+            "",
+            "            //the recalculation is done next update, so multiple path requests in the same batch don't end up removing and recalculating the field multiple times.",
+            "            for(var request : requestsToRecalculate){",
+            "                queue.post(() -> recalculatePath(request));",
+            "            }",
+            "            requestsToRecalculate.clear();",
+            "        }",
+            "",
+            "        //each update time (not total!) no longer than maxUpdate",
+            "        fields.eachValue(cache -> {",
+            "            if(cache != null){",
+            "                updateFields(cache, maxUpdate, fixed ? 2048 : 0);",
+            "            }",
+            "        });",
+            "    }",
+            "",
+            "    @Override",
+            "    public void run(){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/game/FogControl.java",
+      "Edits": [
+        {
+          "Find": [
+            "    private boolean justLoaded = false;"
+          ],
+          "Replace": [
+            "    private final Bits tickCleared = new Bits(256);",
+            "    private boolean justLoaded = false;"
+          ]
+        },
+        {
+          "Find": [
+            "        if(staticFogThread == null){",
+            "            staticFogThread = new StaticFogThread();"
+          ],
+          "Replace": [
+            "        boolean fixed = FlareTime.worldClock();",
+            "        if(!fixed && staticFogThread == null){",
+            "            staticFogThread = new StaticFogThread();"
+          ]
+        },
+        {
+          "Find": [
+            "        if(dynamicFogThread == null){",
+            "            dynamicFogThread = new DynamicFogThread();"
+          ],
+          "Replace": [
+            "        if(!fixed && dynamicFogThread == null){",
+            "            dynamicFogThread = new DynamicFogThread();"
+          ]
+        },
+        {
+          "Find": [
+            "                if(data.dynamicUpdated && Time.timeSinceMillis(data.lastDynamicMs) > dynamicUpdateInterval){",
+            "                    data.dynamicUpdated = false;",
+            "                    data.lastDynamicMs = Time.millis();"
+          ],
+          "Replace": [
+            "                long now = FlareTime.workMillis();",
+            "                if(data.dynamicUpdated && (justLoaded && fixed || now - data.lastDynamicMs > dynamicUpdateInterval)){",
+            "                    data.dynamicUpdated = false;",
+            "                    data.lastDynamicMs = now;"
+          ]
+        },
+        {
+          "Find": [
+            "            if(justLoaded){",
+            "                updateDynamic(new Bits(256));",
+            "                justLoaded = false;",
+            "            }",
+            "",
+            "            //notify that it's time for rendering",
+            "            //TODO this WILL block until it is done rendering, which is inherently problematic.",
+            "            synchronized(notifyDynamic){",
+            "                notifyDynamic.notify();",
+            "            }"
+          ],
+          "Replace": [
+            "            if(fixed || justLoaded){",
+            "                updateDynamic(tickCleared);",
+            "                justLoaded = false;",
+            "            }",
+            "",
+            "            if(!fixed){",
+            "                synchronized(notifyDynamic){",
+            "                    notifyDynamic.notify();",
+            "                }",
+            "            }"
+          ]
+        },
+        {
+          "Find": [
+            "        if(state.rules.staticFog && staticEvents.size > 0 && staticFogThread != null){",
+            "            synchronized(notifyStatic){",
+            "                notifyStatic.notify();",
+            "            }",
+            "        }"
+          ],
+          "Replace": [
+            "        if(state.rules.staticFog && staticEvents.size > 0){",
+            "            if(fixed){",
+            "                updateStatic();",
+            "            }else if(staticFogThread != null){",
+            "                synchronized(notifyStatic){",
+            "                    notifyStatic.notify();",
+            "                }",
+            "            }",
+            "        }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/input/DesktopInput.java",
+      "Edits": [
+        {
+          "Find": [
+            "    protected void updateMovement(Unit unit){",
+            "        boolean omni = unit.type.omniMovement;",
+            "",
+            "        float speed = unit.speed();",
+            "        float xa = Core.input.axis(Binding.moveX);",
+            "        float ya = Core.input.axis(Binding.moveY);",
+            "        boolean boosted = (unit instanceof Mechc && unit.isFlying());",
+            "",
+            "        if(settings.getBool(\"detach-camera\")){",
+            "            Vec2 targetPos = camera.position;",
+            "",
+            "            movement.set(targetPos).sub(player).limit(speed);",
+            "",
+            "            if(player.within(targetPos, 15f)){",
+            "                movement.setZero();",
+            "                unit.vel.approachDelta(Vec2.ZERO, unit.speed() * unit.type().accel / 2f);",
+            "            }",
+            "        }else{",
+            "            movement.set(xa, ya).nor().scl(speed);",
+            "            if(Core.input.keyDown(Binding.mouseMove)){",
+            "                movement.add(input.mouseWorld().sub(player).scl(1f / 25f * speed)).limit(speed);",
+            "            }",
+            "        }",
+            "",
+            "        float mouseAngle = Angles.mouseAngle(unit.x, unit.y);",
+            "        boolean aimCursor = omni && player.shooting && unit.type.hasWeapons() && unit.type.faceTarget && !boosted;",
+            "",
+            "        if(aimCursor){",
+            "            unit.lookAt(mouseAngle);",
+            "        }else{",
+            "            unit.lookAt(unit.prefRotation());",
+            "        }",
+            "",
+            "        unit.movePref(movement);",
+            "",
+            "        unit.aim(input.mouseWorldX(), input.mouseWorldY(), true);",
+            "        unit.controlWeapons(true, player.shooting && !boosted);",
+            "",
+            "        player.boosting = Core.input.keyDown(Binding.boost);",
+            "        player.mouseX = unit.aimX();",
+            "        player.mouseY = unit.aimY();",
+            "",
+            "        //update payload input"
+          ],
+          "Replace": [
+            "    /** Applies continuous input once per world tick. One-shot commands remain in update(). */",
+            "    public void updateTickMovement(){",
+            "        if(!player.dead() && !scene.hasField() && !locked()){",
+            "            updateSteering(player.unit());",
+            "        }",
+            "    }",
+            "",
+            "    private void updateSteering(Unit unit){",
+            "        boolean omni = unit.type.omniMovement;",
+            "",
+            "        float speed = unit.speed();",
+            "        float xa = Core.input.axis(Binding.moveX);",
+            "        float ya = Core.input.axis(Binding.moveY);",
+            "        boolean boosted = (unit instanceof Mechc && unit.isFlying());",
+            "",
+            "        if(settings.getBool(\"detach-camera\")){",
+            "            Vec2 targetPos = camera.position;",
+            "",
+            "            movement.set(targetPos).sub(player).limit(speed);",
+            "",
+            "            if(player.within(targetPos, 15f)){",
+            "                movement.setZero();",
+            "                unit.vel.approachDelta(Vec2.ZERO, unit.speed() * unit.type().accel / 2f);",
+            "            }",
+            "        }else{",
+            "            movement.set(xa, ya).nor().scl(speed);",
+            "            if(Core.input.keyDown(Binding.mouseMove)){",
+            "                movement.add(input.mouseWorld().sub(player).scl(1f / 25f * speed)).limit(speed);",
+            "            }",
+            "        }",
+            "",
+            "        float mouseAngle = Angles.mouseAngle(unit.x, unit.y);",
+            "        boolean aimCursor = omni && player.shooting && unit.type.hasWeapons() && unit.type.faceTarget && !boosted;",
+            "",
+            "        if(aimCursor){",
+            "            unit.lookAt(mouseAngle);",
+            "        }else{",
+            "            unit.lookAt(unit.prefRotation());",
+            "        }",
+            "",
+            "        unit.movePref(movement);",
+            "",
+            "        unit.aim(input.mouseWorldX(), input.mouseWorldY(), true);",
+            "        unit.controlWeapons(true, player.shooting && !boosted);",
+            "",
+            "        player.boosting = Core.input.keyDown(Binding.boost);",
+            "        player.mouseX = unit.aimX();",
+            "        player.mouseY = unit.aimY();",
+            "    }",
+            "",
+            "    protected void updateMovement(Unit unit){",
+            "        if(!mindustry.core.FlareTime.schedulesWorld()){",
+            "            updateSteering(unit);",
+            "        }",
+            "",
+            "        //update payload input"
+          ]
+        },
+        {
+          "Find": [
+            "                Core.camera.position.lerpDelta(panTarget, Core.settings.getBool(\"smoothcamera\") ? 0.08f : 1f);"
+          ],
+          "Replace": [
+            "                if(mindustry.core.FlareTime.schedulesWorld()){",
+            "                    mindustry.graphics.FlarePresentation.followCamera(panTarget);",
+            "                }else{",
+            "                    Core.camera.position.lerpDelta(panTarget, Core.settings.getBool(\"smoothcamera\") ? 0.08f : 1f);",
+            "                }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/core/World.java",
+      "Edits": [
+        {
+          "Find": [
+            "        beginMapLoad();",
+            "",
+            "        resize(width, height);",
+            "        generator.get(tiles);",
+            "",
+            "        endMapLoad();"
+          ],
+          "Replace": [
+            "        var previousRandom = FlareTime.beginWorldLoad();",
+            "        try{",
+            "            beginMapLoad();",
+            "            resize(width, height);",
+            "            generator.get(tiles);",
+            "            endMapLoad();",
+            "        }finally{",
+            "            Mathf.rand = previousRandom;",
+            "        }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/io/SaveIO.java",
+      "Edits": [
+        {
+          "Find": [
+            "    public static void load(InputStream is, WorldContext context) throws SaveException{",
+            "        try(CounterInputStream"
+          ],
+          "Replace": [
+            "    public static void load(InputStream is, WorldContext context) throws SaveException{",
+            "        var previousRandom = arc.math.Mathf.rand;",
+            "        try(CounterInputStream"
+          ]
+        },
+        {
+          "Find": [
+            "            logic.reset();",
+            "            readHeader(stream);"
+          ],
+          "Replace": [
+            "            logic.reset();",
+            "            mindustry.core.FlareTime.beginWorldLoad();",
+            "            readHeader(stream);"
+          ]
+        },
+        {
+          "Find": [
+            "            world.setGenerating(false);",
+            "            content.setTemporaryMapper(null);"
+          ],
+          "Replace": [
+            "            arc.math.Mathf.rand = previousRandom;",
+            "            world.setGenerating(false);",
+            "            content.setTemporaryMapper(null);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/logic/LogicOp.java",
+      "Edits": [
+        {
+          "Find": [
+            "rand(\"rand\", d -> GlobalVars.rand.nextDouble() * d),"
+          ],
+          "Replace": [
+            "rand(\"rand\", d -> mindustry.core.FlareTime.logicRandom(GlobalVars.rand) * d),"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/async/PhysicsProcess.java",
+      "Edits": [
+        {
+          "Find": [
+            "            PhysicsWorld world = physics[i];",
+            "            futures.add(Vars.mainExecutor.submit(world::update));"
+          ],
+          "Replace": [
+            "            PhysicsWorld world = physics[i];",
+            "            if(FlareTime.worldClock()){",
+            "                world.rand.setSeed((long)Vars.state.tick * layers + i);",
+            "            }",
+            "            futures.add(Vars.mainExecutor.submit(world::update));"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/core/Renderer.java",
+      "Edits": [
+        {
+          "Find": [
+            "        if(landTime > 0){",
+            "            if(!state.isPaused()) launchAnimator.updateLaunch();"
+          ],
+          "Replace": [
+            "        boolean fixedLaunchClock = FlareTime.schedulesWorld();",
+            "        if(landTime > 0){",
+            "            if(!fixedLaunchClock && !state.isPaused()) launchAnimator.updateLaunch();"
+          ]
+        },
+        {
+          "Find": [
+            "            if(!state.isPaused()) landTime -= Time.delta;"
+          ],
+          "Replace": [
+            "            if(!fixedLaunchClock && !state.isPaused()) landTime -= Time.delta;"
+          ]
+        },
+        {
+          "Find": [
+            "    /** @return whether a launch/land cutscene is playing. */"
+          ],
+          "Replace": [
+            "    public void advanceLaunchClock(){",
+            "        if(launchAnimator != null && landTime > 0){",
+            "            launchAnimator.updateLaunch();",
+            "            landTime -= Time.delta;",
+            "        }",
+            "    }",
+            "",
+            "    /** @return whether a launch/land cutscene is playing. */"
+          ]
+        },
+        {
+          "Find": [
+            "        graphics.clear(clearColor);",
+            "        Draw.reset();"
+          ],
+          "Replace": [
+            "        try{",
+            "            FlarePresentation.begin();",
+            "            drawWorld();",
+            "        }finally{",
+            "            FlarePresentation.end();",
+            "        }",
+            "",
+            "        Events.fire(Trigger.postDraw);",
+            "    }",
+            "",
+            "    private void drawWorld(){",
+            "        graphics.clear(clearColor);",
+            "        Draw.reset();"
+          ]
+        },
+        {
+          "Find": [
+            "        Draw.sort(false);",
+            "",
+            "        Events.fire(Trigger.postDraw);"
+          ],
+          "Replace": [
+            "        Draw.sort(false);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/campaign/Accelerator.java",
+      "Edits": [
+        {
+          "Find": [
+            "                    Time.runTask(launchDuration() - 6f, () -> {"
+          ],
+          "Replace": [
+            "                    Runnable launch = () -> {"
+          ]
+        },
+        {
+          "Find": [
+            "                        control.playSector(sector);",
+            "                    });"
+          ],
+          "Replace": [
+            "                        control.playSector(sector);",
+            "                    };",
+            "                    if(mindustry.core.FlareTime.schedulesWorld()){",
+            "                        Time.run(launchDuration() - 6f, () -> mindustry.core.FlareTime.post(launch));",
+            "                    }else{",
+            "                        Time.runTask(launchDuration() - 6f, launch);",
+            "                    }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/ConstructBlock.java",
+      "Edits": [
+        {
+          "Find": [
+            "            return Mathf.random(0.7f, 1.3f);"
+          ],
+          "Replace": [
+            "            return mindustry.core.FlareTime.worldClock()",
+            "                ? java.util.concurrent.ThreadLocalRandom.current().nextFloat(0.7f, 1.3f)",
+            "                : Mathf.random(0.7f, 1.3f);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/core/Logic.java",
+      "Edits": [
+        {
+          "Find": [
+            "                updateEntities();",
+            "",
+            "                Events.fire(Trigger.afterGameUpdate);"
+          ],
+          "Replace": [
+            "                updateEntities();",
+            "                if(FlareTime.schedulesWorld() && state.isCampaign()) FlareInvasions.advance(1f);",
+            "",
+            "                Events.fire(Trigger.afterGameUpdate);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/game/Universe.java",
+      "Edits": [
+        {
+          "Find": [
+            "    public void clearLoadoutInfo(){"
+          ],
+          "Replace": [
+            "    public boolean isTurnDue(){",
+            "        return turnCounter + 1f >= turnDuration;",
+            "    }",
+            "",
+            "    public void clearLoadoutInfo(){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/core/Control.java",
+      "Edits": [
+        {
+          "Find": [
+            "        if(Core.settings.getBool(\"uiscalechanged\", false)){"
+          ],
+          "Replace": [
+            "        if(FlareUiScale.enabled()){",
+            "            Core.settings.remove(\"uiscalechanged\");",
+            "        }else if(Core.settings.getBool(\"uiscalechanged\", false)){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/SettingsMenuDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "        int[] lastUiScale = {settings.getInt(\"uiscale\", 100)};",
+            "",
+            "        graphics.sliderPref(\"uiscale\", 100, 25, 300, 5, s -> {",
+            "            //if the user changed their UI scale, but then put it back, don't consider it 'changed'",
+            "            Core.settings.put(\"uiscalechanged\", s != lastUiScale[0]);",
+            "            return s + \"%\";",
+            "        });"
+          ],
+          "Replace": [
+            "        int[] lastUiScale = {settings.getInt(\"uiscale\", 100)};",
+            "",
+            "        graphics.sliderPref(\"uiscale\", 100, 25, 300, 5, s -> {",
+            "            if(!FlareUiScale.enabled()) Core.settings.put(\"uiscalechanged\", s != lastUiScale[0]);",
+            "            return s + \"%\";",
+            "        }, s -> {",
+            "            if(FlareUiScale.enabled()) FlareUiScale.request();",
+            "        });"
+          ]
+        },
+        {
+          "Find": [
+            "                Slider slider = new Slider(min, max, step, false);"
+          ],
+          "Replace": [
+            "                boolean live = FlareUiScale.enabled() && name.equals(\"uiscale\");",
+            "                Slider slider = live ? FlareUiScale.slider(min, max, step) : new Slider(min, max, step, false);"
+          ]
+        },
+        {
+          "Find": [
+            "                    settings.put(name, (int)slider.getValue());",
+            "                    value.setText(sp.get((int)slider.getValue()));",
+            "                    if(changed != null) changed.get((int)slider.getValue());"
+          ],
+          "Replace": [
+            "                    int selected = (int)slider.getValue();",
+            "                    value.setText(sp.get(selected));",
+            "                    if(live && slider.isDragging()) return;",
+            "                    settings.put(name, selected);",
+            "                    if(changed != null) changed.get(selected);"
+          ]
+        },
+        {
+          "Find": [
+            "                addDesc(table.add(box).minWidth(Math.min(500f, Core.graphics.getWidth() / 1.2f / Scl.scl(1f))).fillX().height(45f).left().padTop(7f).get());"
+          ],
+          "Replace": [
+            "                addDesc(FlareUiScale.fitSettingRow(table.add(box).fillX().height(45f).left().padTop(7f), true));"
+          ]
+        },
+        {
+          "Find": [
+            "                addDesc(table.stack(slider, content).width(Math.min(Core.graphics.getWidth() / 1.2f / Scl.scl(1f), 500f)).left().padTop(4f).get());"
+          ],
+          "Replace": [
+            "                var row = FlareUiScale.fitSettingRow(table.stack(slider, content).left().padTop(4f), false);",
+            "                if(!live) addDesc(row);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/core/UI.java",
+      "Edits": [
+        {
+          "Find": [
+            "        Icon.load();",
+            "        Styles.load();"
+          ],
+          "Replace": [
+            "        Icon.load();",
+            "        if(FlareUiScale.enabled()) FlareFonts.install();",
+            "        Styles.load();"
+          ]
+        },
+        {
+          "Find": [
+            "        Core.scene.act();",
+            "        Core.scene.draw();"
+          ],
+          "Replace": [
+            "        Core.scene.act();",
+            "        if(FlareUiScale.enabled()) FlareFonts.prepareDraw(Core.scene.root);",
+            "        Core.scene.draw();",
+            "        if(FlareUiScale.enabled()) FlareFonts.finishDraw();"
+          ]
+        },
+        {
+          "Find": [
+            "        Core.scene.marginLeft = insets[0];",
+            "        Core.scene.marginRight = insets[1];",
+            "        Core.scene.marginTop = insets[2];",
+            "        Core.scene.marginBottom = insets[3];"
+          ],
+          "Replace": [
+            "        Core.scene.marginLeft = Math.round(FlareUiScale.pixelsToStage(insets[0]));",
+            "        Core.scene.marginRight = Math.round(FlareUiScale.pixelsToStage(insets[1]));",
+            "        Core.scene.marginTop = Math.round(FlareUiScale.pixelsToStage(insets[2]));",
+            "        Core.scene.marginBottom = Math.round(FlareUiScale.pixelsToStage(insets[3]));"
+          ]
+        },
+        {
+          "Find": [
+            "            t.setPosition(Core.graphics.getWidth()/2f, Core.graphics.getHeight()/2f, Align.center);"
+          ],
+          "Replace": [
+            "            t.setPosition(Core.scene.getWidth()/2f, Core.scene.getHeight()/2f, Align.center);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/Fonts.java",
+      "Edits": [
+        {
+          "Find": [
+            "    public static void loadFonts(){",
+            "        largeIcons.clear();",
+            "        FreeTypeFontParameter param = fontParameter();",
+            "",
+            "        Core.assets.load(\"default\", Font.class, new FreeTypeFontLoaderParameter(mainFont, param)).loaded = f -> Fonts.def = f;",
+            "",
+            "        Core.assets.load(\"monospace\", Font.class, new FreeTypeFontLoaderParameter(\"fonts/monospace.woff\", new FreeTypeFontParameter(){{",
+            "            size = 16;",
+            "            incremental = true;",
+            "            //most people will never see the monospace font, so don't pre-bake anything",
+            "            characters = \"\\u0000 \";",
+            "            fallback.add(() -> Fonts.def);",
+            "        }})).loaded = f -> Fonts.monospace = f;",
+            "",
+            "        Core.assets.load(\"icon\", Font.class, new FreeTypeFontLoaderParameter(\"fonts/icon.ttf\", new FreeTypeFontParameter(){{",
+            "            size = 30;",
+            "            incremental = true;",
+            "            characters = \"\\0\";",
+            "        }})).loaded = f -> Fonts.icon = f;",
+            "",
+            "        Core.assets.load(\"iconLarge\", Font.class, new FreeTypeFontLoaderParameter(\"fonts/icon.ttf\", new FreeTypeFontParameter(){{",
+            "            size = 48;",
+            "            incremental = false;",
+            "            characters = \"\\0\" + Iconc.all;",
+            "            borderWidth = 5f;",
+            "            borderColor = Color.darkGray;",
+            "        }})).loaded = f -> Fonts.iconLarge = f;",
+            "",
+            "        Core.assets.load(\"logic\", Font.class, new FreeTypeFontLoaderParameter(\"fonts/logic.ttf\", new FreeTypeFontParameter(){{",
+            "            size = 16;",
+            "            //generated all at once, it's fast enough anyway",
+            "            incremental = false;",
+            "            //ASCII only",
+            "            characters = \"\\0ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz1234567890\\\"!`?'.,;:()[]{}<>|/@\\\\^$€-%+=#_&~*\";",
+            "        }})).loaded = f -> Fonts.logic = f;",
+            "    }"
+          ],
+          "Replace": [
+            "    public static void loadFonts(){",
+            "        largeIcons.clear();",
+            "        queueFonts(Core.assets, null);",
+            "    }",
+            "",
+            "    static void queueFonts(AssetManager assets, @Nullable FlareFonts.Batch batch){",
+            "        FreeTypeFontParameter param = fontParameter();",
+            "",
+            "        assets.load(\"default\", Font.class, new FreeTypeFontLoaderParameter(mainFont, param)).loaded = f -> {",
+            "            if(batch == null) Fonts.def = f;",
+            "            else batch.def = f;",
+            "        };",
+            "",
+            "        assets.load(\"monospace\", Font.class, new FreeTypeFontLoaderParameter(\"fonts/monospace.woff\", new FreeTypeFontParameter(){{",
+            "            size = 16;",
+            "            incremental = true;",
+            "            //most people will never see the monospace font, so don't pre-bake anything",
+            "            characters = \"\\u0000 \";",
+            "            fallback.add(() -> batch == null ? Fonts.def : batch.def);",
+            "        }})).loaded = f -> {",
+            "            if(batch == null) Fonts.monospace = f;",
+            "            else batch.mono = f;",
+            "        };",
+            "",
+            "        if(batch != null) return;",
+            "",
+            "        assets.load(\"icon\", Font.class, new FreeTypeFontLoaderParameter(\"fonts/icon.ttf\", new FreeTypeFontParameter(){{",
+            "            size = 30;",
+            "            incremental = true;",
+            "            characters = \"\\0\";",
+            "        }})).loaded = f -> Fonts.icon = f;",
+            "",
+            "        assets.load(\"iconLarge\", Font.class, new FreeTypeFontLoaderParameter(\"fonts/icon.ttf\", new FreeTypeFontParameter(){{",
+            "            size = 48;",
+            "            incremental = false;",
+            "            characters = \"\\0\" + Iconc.all;",
+            "            borderWidth = 5f;",
+            "            borderColor = Color.darkGray;",
+            "        }})).loaded = f -> Fonts.iconLarge = f;",
+            "",
+            "        assets.load(\"logic\", Font.class, new FreeTypeFontLoaderParameter(\"fonts/logic.ttf\", new FreeTypeFontParameter(){{",
+            "            size = 16;",
+            "            //generated all at once, it's fast enough anyway",
+            "            incremental = false;",
+            "            //ASCII only",
+            "            characters = \"\\0ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz1234567890\\\"!`?'.,;:()[]{}<>|/@\\\\^$€-%+=#_&~*\";",
+            "        }})).loaded = f -> Fonts.logic = f;",
+            "    }"
+          ]
+        },
+        {
+          "Find": [
+            "    public static void loadExtraFonts(){",
+            "        //Japanese needs to override the default font with its own characters - see https://heistak.github.io/your-code-displays-japanese-wrong/",
+            "        if(Locale.getDefault().getLanguage().equals(\"ja\")){",
+            "            Core.assets.load(\"font_jp\", Font.class, new FreeTypeFontLoaderParameter(\"fonts/font_jp.woff\", new FreeTypeFontParameter(){{",
+            "                size = 18;",
+            "                incremental = true;",
+            "                shadowColor = Color.darkGray;",
+            "                shadowOffsetY = 2;",
+            "                characters = \"\\u0000 \";",
+            "            }})).loaded = f -> Fonts.def.data.setOverride(f.data);",
+            "",
+            "            Core.assets.load(\"font_jp_outline\", Font.class, new FreeTypeFontLoaderParameter(\"fonts/font_jp.woff\", new FreeTypeFontParameter(){{",
+            "                size = 18;",
+            "                incremental = true;",
+            "                borderColor = Color.darkGray;",
+            "                characters = \"\\u0000 \";",
+            "            }})).loaded = f -> Fonts.outline.data.setOverride(f.data);",
+            "        }",
+            "    }"
+          ],
+          "Replace": [
+            "    public static void loadExtraFonts(){",
+            "        queueExtraFonts(Core.assets, null);",
+            "    }",
+            "",
+            "    static void queueExtraFonts(AssetManager assets, @Nullable FlareFonts.Batch batch){",
+            "        //Japanese needs to override the default font with its own characters - see https://heistak.github.io/your-code-displays-japanese-wrong/",
+            "        if(Locale.getDefault().getLanguage().equals(\"ja\")){",
+            "            assets.load(\"font_jp\", Font.class, new FreeTypeFontLoaderParameter(\"fonts/font_jp.woff\", new FreeTypeFontParameter(){{",
+            "                size = 18;",
+            "                incremental = true;",
+            "                shadowColor = Color.darkGray;",
+            "                shadowOffsetY = 2;",
+            "                characters = \"\\u0000 \";",
+            "            }})).loaded = f -> (batch == null ? Fonts.def : batch.def).data.setOverride(f.data);",
+            "",
+            "            assets.load(\"font_jp_outline\", Font.class, new FreeTypeFontLoaderParameter(\"fonts/font_jp.woff\", new FreeTypeFontParameter(){{",
+            "                size = 18;",
+            "                incremental = true;",
+            "                borderColor = Color.darkGray;",
+            "                characters = \"\\u0000 \";",
+            "            }})).loaded = f -> (batch == null ? Fonts.outline : batch.outline).data.setOverride(f.data);",
+            "        }",
+            "    }"
+          ]
+        },
+        {
+          "Find": [
+            "    public static void loadDefaultFont(){",
+            "        int max = Gl.getInt(Gl.maxTextureSize);",
+            "",
+            "        UI.packer = new PixmapPacker(max >= 4096 ? 4096 : 2048, 2048, 2, true);",
+            "        Core.assets.setLoader(FreeTypeFontGenerator.class, new FreeTypeFontGeneratorLoader(Core.files::internal));",
+            "        Core.assets.setLoader(Font.class, null, new FreetypeFontLoader(Core.files::internal){",
+            "            ObjectSet<FreeTypeFontParameter> scaled = new ObjectSet<>();",
+            "",
+            "            @Override",
+            "            public Font loadSync(AssetManager manager, String fileName, Fi file, FreeTypeFontLoaderParameter parameter){",
+            "                if(fileName.endsWith(\"outline\")){",
+            "                    parameter.fontParameters.borderWidth = Scl.scl(2f);",
+            "                    parameter.fontParameters.spaceX -= parameter.fontParameters.borderWidth;",
+            "                }",
+            "",
+            "                if(!scaled.contains(parameter.fontParameters) && !unscaled.contains(fileName)){",
+            "                    parameter.fontParameters.size = (int)(Scl.scl(parameter.fontParameters.size));",
+            "                    scaled.add(parameter.fontParameters);",
+            "                }",
+            "",
+            "                parameter.fontParameters.magFilter = TextureFilter.linear;",
+            "                parameter.fontParameters.minFilter = TextureFilter.linear;",
+            "                parameter.fontParameters.packer = UI.packer;",
+            "                return super.loadSync(manager, fileName, file, parameter);",
+            "            }",
+            "        });",
+            "",
+            "        FreeTypeFontParameter param = new FreeTypeFontParameter(){{",
+            "            borderColor = Color.darkGray;",
+            "            incremental = true;",
+            "            size = 18;",
+            "        }};",
+            "",
+            "        Core.assets.load(\"outline\", Font.class, new FreeTypeFontLoaderParameter(mainFont, param)).loaded = t -> Fonts.outline = t;",
+            "",
+            "        Core.assets.load(\"tech\", Font.class, new FreeTypeFontLoaderParameter(\"fonts/tech.ttf\", new FreeTypeFontParameter(){{",
+            "            size = 18;",
+            "        }})).loaded = f -> {",
+            "            Fonts.tech = f;",
+            "            Fonts.tech.getData().down *= 1.5f;",
+            "        };",
+            "    }"
+          ],
+          "Replace": [
+            "    public static void loadDefaultFont(){",
+            "        UI.packer = newFontPacker();",
+            "        queueDefaultFonts(Core.assets, UI.packer, Scl::scl, null);",
+            "    }",
+            "",
+            "    static PixmapPacker newFontPacker(){",
+            "        int max = Gl.getInt(Gl.maxTextureSize);",
+            "        return new FlareFonts.FontPacker(max >= 4096 ? 4096 : 2048, 2048, 2, true);",
+            "    }",
+            "",
+            "    static void queueDefaultFonts(AssetManager assets, PixmapPacker packer, arc.func.Floatp density, @Nullable FlareFonts.Batch batch){",
+            "        assets.setLoader(FreeTypeFontGenerator.class, new FreeTypeFontGeneratorLoader(Core.files::internal));",
+            "        assets.setLoader(Font.class, null, new FreetypeFontLoader(Core.files::internal){",
+            "            ObjectSet<FreeTypeFontParameter> scaled = new ObjectSet<>();",
+            "",
+            "            @Override",
+            "            public Font loadSync(AssetManager manager, String fileName, Fi file, FreeTypeFontLoaderParameter parameter){",
+            "                if(fileName.endsWith(\"outline\")){",
+            "                    parameter.fontParameters.borderWidth = 2f * density.get();",
+            "                    parameter.fontParameters.spaceX -= parameter.fontParameters.borderWidth;",
+            "                }",
+            "",
+            "                if(!scaled.contains(parameter.fontParameters) && !unscaled.contains(fileName)){",
+            "                    parameter.fontParameters.size = (int)(parameter.fontParameters.size * density.get());",
+            "                    scaled.add(parameter.fontParameters);",
+            "                }",
+            "",
+            "                parameter.fontParameters.magFilter = TextureFilter.linear;",
+            "                parameter.fontParameters.minFilter = TextureFilter.linear;",
+            "                parameter.fontParameters.packer = packer;",
+            "                return super.loadSync(manager, fileName, file, parameter);",
+            "            }",
+            "        });",
+            "",
+            "        FreeTypeFontParameter param = new FreeTypeFontParameter(){{",
+            "            borderColor = Color.darkGray;",
+            "            incremental = true;",
+            "            size = 18;",
+            "        }};",
+            "",
+            "        assets.load(\"outline\", Font.class, new FreeTypeFontLoaderParameter(mainFont, param)).loaded = f -> {",
+            "            if(batch == null) Fonts.outline = f;",
+            "            else batch.outline = f;",
+            "        };",
+            "",
+            "        assets.load(\"tech\", Font.class, new FreeTypeFontLoaderParameter(\"fonts/tech.ttf\", new FreeTypeFontParameter(){{",
+            "            size = 18;",
+            "        }})).loaded = f -> {",
+            "            f.getData().down *= 1.5f;",
+            "            if(batch == null) Fonts.tech = f;",
+            "            else batch.tech = f;",
+            "        };",
+            "    }"
+          ]
+        },
+        {
+          "Find": [
+            "    public static void registerIcon(String name, String regionName, int ch, TextureRegion region){",
+            "        int size = (int)(Fonts.def.getData().lineHeight/Fonts.def.getData().scaleY);",
+            "",
+            "        unicodeIcons.put(name, ch);",
+            "        stringIcons.put(name, ((char)ch) + \"\");",
+            "        unicodeToName.put(ch, regionName);",
+            "",
+            "        Vec2 out = Scaling.fit.apply(region.width, region.height, size, size);",
+            "",
+            "        Glyph glyph = new Glyph();",
+            "        glyph.id = ch;",
+            "        glyph.srcX = 0;",
+            "        glyph.srcY = 0;",
+            "        glyph.width = (int)out.x;",
+            "        glyph.height = (int)out.y;",
+            "        glyph.u = region.u;",
+            "        glyph.v = region.v2;",
+            "        glyph.u2 = region.u2;",
+            "        glyph.v2 = region.v;",
+            "        glyph.xoffset = (size - glyph.width) / 2;",
+            "        glyph.yoffset = (size - glyph.height) / 2 - size;",
+            "        glyph.xadvance = size;",
+            "        glyph.kerning = null;",
+            "        glyph.fixedWidth = true;",
+            "        glyph.page = 0;",
+            "        Fonts.def.getData().setGlyph(ch, glyph);",
+            "        Fonts.outline.getData().setGlyph(ch, glyph);",
+            "    }"
+          ],
+          "Replace": [
+            "    public static void registerIcon(String name, String regionName, int ch, TextureRegion region){",
+            "        int size = (int)(Fonts.def.getData().lineHeight/Fonts.def.getData().scaleY);",
+            "",
+            "        unicodeIcons.put(name, ch);",
+            "        stringIcons.put(name, ((char)ch) + \"\");",
+            "        unicodeToName.put(ch, regionName);",
+            "",
+            "        if(FlareFonts.registerIcon(ch, region)) return;",
+            "        Glyph glyph = contentGlyph(ch, region, size);",
+            "        Fonts.def.getData().setGlyph(ch, glyph);",
+            "        Fonts.outline.getData().setGlyph(ch, glyph);",
+            "    }",
+            "",
+            "    static Glyph contentGlyph(int ch, TextureRegion region, int size){",
+            "        Vec2 out = Scaling.fit.apply(region.width, region.height, size, size);",
+            "",
+            "        Glyph glyph = new Glyph();",
+            "        glyph.id = ch;",
+            "        glyph.srcX = 0;",
+            "        glyph.srcY = 0;",
+            "        glyph.width = (int)out.x;",
+            "        glyph.height = (int)out.y;",
+            "        glyph.u = region.u;",
+            "        glyph.v = region.v2;",
+            "        glyph.u2 = region.u2;",
+            "        glyph.v2 = region.v;",
+            "        glyph.xoffset = (size - glyph.width) / 2;",
+            "        glyph.yoffset = (size - glyph.height) / 2 - size;",
+            "        glyph.xadvance = size;",
+            "        glyph.kerning = null;",
+            "        glyph.fixedWidth = true;",
+            "        glyph.page = 0;",
+            "        return glyph;",
+            "    }"
+          ]
+        },
+        {
+          "Find": [
+            "    public static TextureRegionDrawable getGlyph(Font font, char glyph){"
+          ],
+          "Replace": [
+            "    public static TextureRegionDrawable getGlyph(Font font, char glyph){",
+            "        font = FlareFonts.spriteFont(font);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/fragments/MenuFragment.java",
+      "Edits": [
+        {
+          "Find": [
+            "import mindustry.gen.*;"
+          ],
+          "Replace": [
+            "import mindustry.core.FlareUiScale;",
+            "import mindustry.gen.*;"
+          ]
+        },
+        {
+          "Find": [
+            "            LauncherMenu launcherMenu = new LauncherMenu(desktopButtons, customButtons);"
+          ],
+          "Replace": [
+            "            LauncherMenu launcherMenu = new LauncherMenu(desktopButtons, customButtons, FlareUiScale.enabled());"
+          ]
+        },
+        {
+          "Find": [
+            "(Core.graphics.getWidth() / 2f)"
+          ],
+          "Replace": [
+            "(Core.scene.getWidth() / 2f)"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() - Scl.scl(20)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() - Scl.scl(20)"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getHeight() - Core.scene.marginTop;"
+          ],
+          "Replace": [
+            "Core.scene.getHeight() - Core.scene.marginTop;"
+          ]
+        },
+        {
+          "Find": [
+            "    private void buildDesktop(){",
+            "        container.clear();",
+            "        container.setSize(Core.graphics.getWidth(), Core.graphics.getHeight());"
+          ],
+          "Replace": [
+            "    private void buildDesktop(){",
+            "        container.clear();",
+            "        container.setSize(Core.scene.getWidth(), Core.scene.getHeight());"
+          ]
+        },
+        {
+          "Find": [
+            "container.add().width(Core.graphics.getWidth()/10f)"
+          ],
+          "Replace": [
+            "container.add().width(Core.scene.getWidth()/10f)"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getHeight() - Core.scene.marginTop - Core.scene.marginBottom - out[0].getY(Align.topLeft)"
+          ],
+          "Replace": [
+            "Core.scene.getHeight() - Core.scene.marginTop - Core.scene.marginBottom - out[0].getY(Align.topLeft)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/fragments/PlacementFragment.java",
+      "Edits": [
+        {
+          "Find": [
+            "import mindustry.gen.*;"
+          ],
+          "Replace": [
+            "import mindustry.core.FlareUiScale;",
+            "import mindustry.gen.*;"
+          ]
+        },
+        {
+          "Find": [
+            "        Vec2 v = topTable.stageToLocalCoordinates(Core.input.mouse());",
+            "",
+            "        //if the mouse intersects the table or the UI has the mouse, no hovering can occur",
+            "        if(Core.scene.hasMouse(Core.input.mouseX(), Core.input.mouseY()) || topTable.hit(v.x, v.y, false) != null) return null;"
+          ],
+          "Replace": [
+            "        Vec2 v = FlareUiScale.mouseStage(0, Tmp.v1);",
+            "",
+            "        //if the mouse intersects the table or the UI has the mouse, no hovering can occur",
+            "        if(Core.scene.hasMouse(v.x, v.y)) return null;",
+            "        topTable.stageToLocalCoordinates(v);",
+            "        if(topTable.hit(v.x, v.y, false) != null) return null;"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/ResearchDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "import mindustry.gen.*;"
+          ],
+          "Replace": [
+            "import mindustry.core.FlareUiScale;",
+            "import mindustry.gen.*;"
+          ]
+        },
+        {
+          "Find": [
+            "                    Element e = Core.scene.hit(Core.input.mouseX(pointer == -1 ? 0 : pointer), Core.input.mouseY(pointer == -1 ? 0 : pointer), true);"
+          ],
+          "Replace": [
+            "                    Vec2 mouse = FlareUiScale.mouseStage(pointer == -1 ? 0 : pointer, Tmp.v1);",
+            "                    Element e = Core.scene.hit(mouse.x, mouse.y, true);"
+          ]
+        },
+        {
+          "Find": [
+            "                        Element e = Core.scene.hit(Core.input.mouseX(pointer), Core.input.mouseY(pointer), true);"
+          ],
+          "Replace": [
+            "                        Element e = Core.scene.hit(event.stageX, event.stageY, true);"
+          ]
+        },
+        {
+          "Find": [
+            "if(right > Core.graphics.getWidth()){",
+            "                                float moveBy = right - Core.graphics.getWidth();"
+          ],
+          "Replace": [
+            "if(right > Core.scene.getWidth()){",
+            "                                float moveBy = right - Core.scene.getWidth();"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() - pad"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() - pad"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getHeight() - pad"
+          ],
+          "Replace": [
+            "Core.scene.getHeight() - pad"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/PlanetDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "                var hovered = getHoverPlanet(x, y);",
+            "                if(hovered != null){",
+            "                    var hit = scene.hit(x, y, true);"
+          ],
+          "Replace": [
+            "                Vec2 screen = scene.getViewport().project(Tmp.v1.set(event.stageX, event.stageY));",
+            "                var hovered = getHoverPlanet(screen.x, screen.y);",
+            "                if(hovered != null){",
+            "                    var hit = scene.hit(event.stageX, event.stageY, true);"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(52f)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(52f)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/fragments/ChatFragment.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth()/1.5f"
+          ],
+          "Replace": [
+            "Core.scene.getWidth()/1.5f"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/fragments/ConsoleFragment.java",
+      "Edits": [
+        {
+          "Find": [
+            "graphics.getWidth() - offsetx*2f"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() - offsetx*2f"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/fragments/FadeInFragment.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth(), Core.graphics.getHeight()"
+          ],
+          "Replace": [
+            "Core.scene.getWidth(), Core.scene.getHeight()"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/fragments/HudFragment.java",
+      "Edits": [
+        {
+          "Find": [
+            "w = Core.graphics.getWidth();",
+            "            h = Core.graphics.getHeight();"
+          ],
+          "Replace": [
+            "w = Core.scene.getWidth();",
+            "            h = Core.scene.getHeight();"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/fragments/LoadingFragment.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth(), Core.graphics.getHeight()"
+          ],
+          "Replace": [
+            "Core.scene.getWidth(), Core.scene.getHeight()"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/fragments/MinimapFragment.java",
+      "Edits": [
+        {
+          "Find": [
+            "w = Core.graphics.getWidth(),",
+            "            h = Core.graphics.getHeight(),"
+          ],
+          "Replace": [
+            "w = Core.scene.getWidth(),",
+            "            h = Core.scene.getHeight(),"
+          ]
+        },
+        {
+          "Find": [
+            "w = Core.graphics.getWidth();",
+            "            h = Core.graphics.getHeight();"
+          ],
+          "Replace": [
+            "w = Core.scene.getWidth();",
+            "            h = Core.scene.getHeight();"
+          ]
+        },
+        {
+          "Find": [
+            "elem.setBounds(0, 0, Core.graphics.getWidth(), Core.graphics.getHeight());"
+          ],
+          "Replace": [
+            "elem.setBounds(0, 0, Core.scene.getWidth(), Core.scene.getHeight());"
+          ]
+        },
+        {
+          "Find": [
+            "t.setBounds(0, 0, Core.graphics.getWidth(), Core.graphics.getHeight())"
+          ],
+          "Replace": [
+            "t.setBounds(0, 0, Core.scene.getWidth(), Core.scene.getHeight())"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/CampaignCompleteDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "setTranslation(0f, -Core.graphics.getHeight())"
+          ],
+          "Replace": [
+            "setTranslation(0f, -Core.scene.getHeight())"
+          ]
+        },
+        {
+          "Find": [
+            "translateBy(0f, Core.graphics.getHeight(), 6f"
+          ],
+          "Replace": [
+            "translateBy(0f, Core.scene.getHeight(), 6f"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/CustomRulesDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "main.getPrefWidth() + 40f > graphics.getWidth()"
+          ],
+          "Replace": [
+            "main.getPrefWidth() + 40f > Core.scene.getWidth()"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(450)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(450)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/DatabaseDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "graphics.getWidth() - Scl.scl(30)"
+          ],
+          "Replace": [
+            "scene.getWidth() - Scl.scl(30)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/EffectsDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(size + 12f)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(size + 12f)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/IconSelectDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(52f)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(52f)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/JoinDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Math.min(Core.graphics.getWidth(), Core.graphics.getHeight())"
+          ],
+          "Replace": [
+            "Math.min(Core.scene.getWidth(), Core.scene.getHeight())"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl() * 0.9f) / targetWidth()"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl() * 0.9f) / targetWidth()"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl() * 0.9f, 550f"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl() * 0.9f, 550f"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/LaunchLoadoutDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(230)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(230)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/LoadDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(470)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(470)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/MapListDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(230)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(230)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/ModBrowserDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(480)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(480)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/ModsDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(1.05f) - Scl.scl(28f)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(1.05f) - Scl.scl(28f)"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(1.05f), 556f"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(1.05f), 556f"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(1f), 600f"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(1f), 600f"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(110)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(110)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/SchematicsDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(230)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(230)"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(52f)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(52f)"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() * 0.9f"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() * 0.9f"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() * (Core.graphics.isPortrait() ? 1f : 0.8f)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() * (Core.graphics.isPortrait() ? 1f : 0.8f)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/logic/GlobalVarsDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() * 0.9f"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() * 0.9f"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/logic/LCanvas.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() < Scl.scl(900f)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() < Scl.scl(900f)"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(1f) * 0.95f"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(1f) * 0.95f"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getHeight() - y"
+          ],
+          "Replace": [
+            "Core.scene.getHeight() - y"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getHeight()/2f - y"
+          ],
+          "Replace": [
+            "Core.scene.getHeight()/2f - y"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/logic/LogicDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getHeight() * 0.8f"
+          ],
+          "Replace": [
+            "Core.scene.getHeight() * 0.8f"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/logic/LStatement.java",
+      "Edits": [
+        {
+          "Find": [
+            "super.getPrefHeight(), Core.graphics.getHeight()"
+          ],
+          "Replace": [
+            "super.getPrefHeight(), Core.scene.getHeight()"
+          ]
+        },
+        {
+          "Find": [
+            "super.getPrefWidth(), Core.graphics.getWidth()"
+          ],
+          "Replace": [
+            "super.getPrefWidth(), Core.scene.getWidth()"
+          ]
+        },
+        {
+          "Find": [
+            "t.setWidth(Core.graphics.getWidth())"
+          ],
+          "Replace": [
+            "t.setWidth(Core.scene.getWidth())"
+          ]
+        },
+        {
+          "Find": [
+            "t.setHeight(Core.graphics.getHeight())"
+          ],
+          "Replace": [
+            "t.setHeight(Core.scene.getHeight())"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/logic/LStatements.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(1f) * 0.9f"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(1f) * 0.9f"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/editor/BannedContentDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl() - 100f"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl() - 100f"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl() - 300f"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl() - 300f"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/editor/MapGenerateDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth()/2f / Scl.scl(290f)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth()/2f / Scl.scl(290f)"
+          ]
+        },
+        {
+          "Find": [
+            "stageToLocalCoordinates(Core.input.mouse())"
+          ],
+          "Replace": [
+            "screenToLocalCoordinates(Core.input.mouse())"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/editor/MapLocalesDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl() - 410f"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl() - 410f"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl() - 100f"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl() - 100f"
+          ]
+        },
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(52f)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(52f)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/editor/MapLoadDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() / Scl.scl(300f)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() / Scl.scl(300f)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/editor/MapObjectivesCanvas.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() * 0.95f"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() * 0.95f"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/editor/data/MapImagesView.java",
+      "Edits": [
+        {
+          "Find": [
+            "Core.graphics.getWidth() - Scl.scl(20f)"
+          ],
+          "Replace": [
+            "Core.scene.getWidth() - Scl.scl(20f)"
+          ]
+        },
+        {
+          "Find": [
+            "Math.min(Core.graphics.getHeight(), Core.graphics.getHeight()) / Scl.scl(1f)"
+          ],
+          "Replace": [
+            "Math.min(Core.scene.getHeight(), Core.scene.getHeight()) / Scl.scl(1f)"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/editor/WaveGraph.java",
+      "Edits": [
+        {
+          "Find": [
+            "stageToLocalCoordinates(Core.input.mouse())"
+          ],
+          "Replace": [
+            "screenToLocalCoordinates(Core.input.mouse())"
+          ]
+        }
+      ]
     }
   ],
-  "WindowsSources": [{ "Path": "desktop/src/mindustry/desktop/WindowsBorderlessWindow.java", "Asset": "WindowsBorderlessWindow.java" }],
+  "WindowsSources": [
+    { "Path": "core/src/mindustry/core/FlareUiScale.java", "Asset": "FlareUiScale.java" },
+    { "Path": "core/src/mindustry/ui/FlareFonts.java", "Asset": "FlareFonts.java" },
+    { "Path": "desktop/src/mindustry/desktop/WindowsBorderlessWindow.java", "Asset": "WindowsBorderlessWindow.java" },
+    { "Path": "core/src/mindustry/core/FlareTime.java", "Asset": "FlareTime.java" },
+    { "Path": "core/src/mindustry/graphics/FlarePresentation.java", "Asset": "FlarePresentation.java" }
+  ],
   "Sources": [
     {
       "Path": "core/src/mindustry/game/FlareCampaign.java",

@@ -13,7 +13,6 @@ import mindustry.type.*;
 import mindustry.ui.*;
 
 import java.io.*;
-import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 import static mindustry.Vars.*;
@@ -94,19 +93,16 @@ public final class FlareInvasionWorker{
 
         long completedTicks = 0;
         long autosavedAt = 0;
+        long reportedTicks = 0;
         int applied = 0;
-        long handoffDeadline = Long.MAX_VALUE;
         var request = new Request();
-        try(var commands = new RandomAccessFile(directory.child("control").file(), "r")){
+        try(var commands = new RandomAccessFile(directory.child("control").file(), "r");
+            var progress = new DataOutputStream(directory.child("progress").write(false, Long.BYTES))){
             while(ownerAlive.getAsBoolean()){
                 request.readPending(commands);
                 boolean resolved = state.gameOver || !(state.rules.waves || state.rules.attackMode);
 
-                if(request.stop && handoffDeadline == Long.MAX_VALUE){
-                    handoffDeadline = Time.nanos() + TimeUnit.SECONDS.toNanos(2);
-                }
-                // Normally finish the foreground time already requested before entering the sector.
-                if(resolved || request.stop && (completedTicks >= request.ticks || Time.nanos() >= handoffDeadline)){
+                if(resolved || (request.stop && completedTicks >= request.ticks)){
                     applyDeliveries(request.deliveries, applied, Long.MAX_VALUE);
                     if(state.gameOver){
                         state.rules.waves = false;
@@ -142,6 +138,13 @@ public final class FlareInvasionWorker{
                     }
                     completedTicks++;
                     if(state.gameOver || !(state.rules.waves || state.rules.attackMode)) break;
+                }
+                // A completed defense is acknowledged by its saved result instead.
+                if(!state.gameOver && (state.rules.waves || state.rules.attackMode) &&
+                    (completedTicks >= request.ticks || completedTicks - reportedTicks >= 20)){
+                    progress.writeLong(completedTicks);
+                    progress.flush();
+                    reportedTicks = completedTicks;
                 }
             }
         }

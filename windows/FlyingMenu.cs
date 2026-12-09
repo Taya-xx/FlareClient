@@ -35,11 +35,11 @@ internal sealed class FlyingMenu : FrameworkElement
         -208.209869, -395.660583, -345.256104, 147.231155, -18.190563, 103.382706,
         109.898087, 150.006775, 460.588684
     ];
-    private static readonly double[] FlightWrapOffsets =
+    // The upstream wrap uses Mathf.randomSeed(long, int, int).
+    private static readonly int[] FlightWrapOffsets =
     [
-        222.948761, 112.610611, 42.925625, 448.210480, 185.765717, 358.306702,
-        156.442734, 295.231171, 483.737579, 269.121857, 304.449646, 483.298370,
-        312.848633, 390.657288, 367.723877, 28.144777, 22.952616, 493.411377
+        495, 306, 315, 440, 234, 379, 453, 471, 103,
+        190, 65, 225, 251, 101, 30, 101, 130, 247
     ];
 
     public FlyingMenu(bool animated)
