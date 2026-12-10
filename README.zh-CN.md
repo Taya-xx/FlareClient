@@ -26,6 +26,12 @@ Flare Client 是一款适用于 Windows 和 Android 的启动器，可为不同�
 
 如果你的 Steam 账号拥有 Mindustry，请在**设置 → Steam 关联**中完成关联，再启动 **Flare 构建版**的启动配置。启动器会构建支持 Steam 的 v160.8 版本。如果 Steam 尚未运行，启动器会打开 Steam 并等待你登录。原版启动配置使用常规构建。
 
+### 配置 DLSS 帧生成
+
+1. 从 [NVIDIA Streamline v2.14.16](https://github.com/NVIDIA-RTX/Streamline/releases/tag/v2.14.16) 下载并解压 `streamline-sdk-v2.14.16.zip`。
+2. 在 `Mindustry Launcher.exe` 同级目录下创建 `dlss` 文件夹，并从 SDK 的 `bin/x64` 目录复制以下文件。`sl.interposer.dll`, `sl.common.dll`, `sl.reflex.dll`, `sl.pcl.dll`, `sl.dlss_g.dll`, `nvngx_dlssg.dll`
+3. 启动 Flare 构建版，在 **Flare 模组 → 图形增强**中开启该模组。如果系统支持帧生成，卡片的**设置**中会显示 **NVIDIA DLSS 帧生成（实验性）**。Windows 须开启硬件加速 GPU 计划。
+
 ## 项目信息
 
 游戏原作、标志和精灵图来自 [Mindustry](https://github.com/Anuken/Mindustry)。源代码采用 [GPL-3.0](LICENSE) 许可证。

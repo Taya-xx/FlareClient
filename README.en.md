@@ -26,6 +26,12 @@ Runs on Windows x64. Building the launcher from source requires the .NET 10 SDK.
 
 If you own Mindustry on Steam, connect under **Settings → Steam connection**, then play a **Flare Build** profile. The launcher builds v160.8 with Steam support. If Steam is closed, the launcher opens it and waits for you to sign in. Vanilla profiles use the standard build.
 
+### Set up DLSS Frame Generation
+
+1. Download and extract `streamline-sdk-v2.14.16.zip` from [NVIDIA Streamline v2.14.16](https://github.com/NVIDIA-RTX/Streamline/releases/tag/v2.14.16).
+2. Create a `dlss` folder beside `Mindustry Launcher.exe` and copy these files from the SDK's `bin/x64` folder. `sl.interposer.dll`, `sl.common.dll`, `sl.reflex.dll`, `sl.pcl.dll`, `sl.dlss_g.dll`, `nvngx_dlssg.dll`
+3. Launch a Flare Build profile and turn on **Flare Mods → Improved Graphics**. If the system supports Frame Generation, **NVIDIA DLSS Frame Generation (Experimental)** appears in the card's **Settings**. Windows requires hardware-accelerated GPU scheduling to be enabled.
+
 ## Info
 
 The original game, logo, and sprites come from [Mindustry](https://github.com/Anuken/Mindustry). The source code is available under the [GPL-3.0](LICENSE).

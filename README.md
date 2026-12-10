@@ -28,6 +28,12 @@ Windows x64에서 실행합니다. 소스에서 런처를 빌드할 때는 .NET 
 
 Steam에서 Mindustry를 보유하고 있다면 **설정 → Steam 연결**에서 연결한 뒤 **플레어 빌드** 프로필을 실행하세요. v160.8을 Steam 지원으로 빌드하며, Steam이 꺼져 있으면 런처가 Steam을 열고 로그인을 기다립니다. 바닐라 프로필은 일반 빌드를 사용합니다.
 
+### DLSS 프레임 생성 설치
+
+1. [NVIDIA Streamline v2.14.16](https://github.com/NVIDIA-RTX/Streamline/releases/tag/v2.14.16)에서 `streamline-sdk-v2.14.16.zip`을 받아 압축을 풉니다.
+2. `Mindustry Launcher.exe` 옆에 `dlss` 폴더를 만들고, SDK의 `bin/x64`에서 다음 파일을 복사합니다. `sl.interposer.dll`, `sl.common.dll`, `sl.reflex.dll`, `sl.pcl.dll`, `sl.dlss_g.dll`, `nvngx_dlssg.dll`
+3. 플레어 빌드로 게임을 열고 **플레어 모드 → 개선된 그래픽**을 켭니다. 시스템이 프레임 생성을 지원하면 카드의 **설정**에 **NVIDIA DLSS 프레임 생성 (실험적)**이 표시됩니다. Windows에서 하드웨어 가속 GPU 일정 예약이 활성화되어 있어야 합니다.
+
 ## 정보
 
 게임 원본과 로고·스프라이트는 [Mindustry](https://github.com/Anuken/Mindustry)에서 가져왔습니다. 소스 코드는 [GPL-3.0](LICENSE)으로 제공됩니다.

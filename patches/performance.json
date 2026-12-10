@@ -1,6 +1,6 @@
 {
   "Tag": "v160.8",
-  "Revision": 39,
+  "Revision": 45,
   "Files": [
     {
       "Path": "core/src/mindustry/game/SectorInfo.java",
@@ -33,7 +33,7 @@
             "            for(Item item : content.items()){"
           ],
           "Replace": [
-            "            var flareSample = FlareCampaign.beginSample(this);",
+            "            var flareSample = FlareCampaign.beginDeliveryAccounting(this);",
             "            //refresh core items",
             "            for(Item item : content.items()){",
             "                if(flareSample != null) updateDelta(item, flareSample.deliveries, flareSample.delivered);"
@@ -45,7 +45,7 @@
             "            Arrays.fill(productionDeltas, 0);"
           ],
           "Replace": [
-            "            FlareCampaign.endSample(flareSample, valueWindow);",
+            "            FlareCampaign.endDeliveryAccounting(flareSample);",
             "            Arrays.fill(coreDeltas, 0);",
             "            Arrays.fill(productionDeltas, 0);"
           ]
@@ -83,6 +83,19 @@
           ],
           "Replace": [
             "                        if((planet.campaignRules.sectorInvasion || FlareInvasions.allowInvasions(planet)) && sector.info.minutesCaptured > invasionGracePeriod && sector.info.hasSpawns){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/PlanetDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "            displayItems(c, sector.info.production, \"@sectors.production\");"
+          ],
+          "Replace": [
+            "            displayItems(c, mindustry.game.FlareCampaign.productionStats(sector), \"@sectors.production\");"
           ]
         }
       ]
@@ -128,6 +141,22 @@
             "",
             "# Flare Client",
             "launcher.mods.title = Flare Mods",
+            "launcher.mods.graphics.name = Improved Graphics",
+            "launcher.mods.graphics.description = Configure image scaling, rendering latency, and CPU scheduling.",
+            "launcher.mods.graphics.settings = Improved Graphics Settings",
+            "launcher.mods.graphics.gpu = Rendering",
+            "launcher.mods.graphics.cpu = CPU",
+            "launcher.mods.low-latency.name = Low-Latency Rendering",
+            "launcher.mods.graphics.nis = NVIDIA Image Scaling",
+            "launcher.mods.graphics.nis.description = Scales or sharpens the world image before the HUD is drawn.",
+            "launcher.mods.graphics.nis.off = Off",
+            "launcher.mods.graphics.nis.sharpen = Sharpen Only",
+            "launcher.mods.graphics.nis.quality = Quality (85%)",
+            "launcher.mods.graphics.nis.performance = Performance (67%)",
+            "launcher.mods.graphics.sharpness = Sharpness",
+            "launcher.mods.graphics.dlss = NVIDIA DLSS Frame Generation (Experimental)",
+            "launcher.mods.graphics.cpu-performance = Prioritize main thread performance",
+            "launcher.mods.graphics.fast-cores = Prefer high-performance cores",
             "launcher.mods.original-menu.name = Original Main Menu",
             "launcher.mods.original-menu.description = Restores Mindustry's original menu layout. The Mods button still opens Game Mods and Flare Mods.",
             "launcher.mods.visibility.name = Improved Visibility",
@@ -182,6 +211,22 @@
             "",
             "# Flare Client",
             "launcher.mods.title = 플레어 모드",
+            "launcher.mods.graphics.name = 개선된 그래픽",
+            "launcher.mods.graphics.description = 해상도 업스케일링, 렌더링 지연, CPU 스케줄링을 설정합니다.",
+            "launcher.mods.graphics.settings = 개선된 그래픽 설정",
+            "launcher.mods.graphics.gpu = 렌더링",
+            "launcher.mods.graphics.cpu = CPU",
+            "launcher.mods.low-latency.name = 저지연 렌더링",
+            "launcher.mods.graphics.nis = NVIDIA 이미지 스케일링",
+            "launcher.mods.graphics.nis.description = HUD를 그리기 전에 맵 화면을 업스케일하거나 선명하게 만듭니다.",
+            "launcher.mods.graphics.nis.off = 끔",
+            "launcher.mods.graphics.nis.sharpen = 선명도만 조절",
+            "launcher.mods.graphics.nis.quality = 품질 (85%)",
+            "launcher.mods.graphics.nis.performance = 성능 (67%)",
+            "launcher.mods.graphics.sharpness = 선명도",
+            "launcher.mods.graphics.dlss = NVIDIA DLSS 프레임 생성 (실험적)",
+            "launcher.mods.graphics.cpu-performance = 메인 스레드 성능 우선",
+            "launcher.mods.graphics.fast-cores = 고성능 코어 우선",
             "launcher.mods.original-menu.name = 기본 메인 메뉴",
             "launcher.mods.original-menu.description = Mindustry의 기본 메뉴 배치를 사용합니다. 모드에서는 게임 모드와 플레어 모드를 선택할 수 있습니다.",
             "launcher.mods.visibility.name = 개선된 가시성",
@@ -236,6 +281,22 @@
             "",
             "# Flare Client",
             "launcher.mods.title = Flare 模组",
+            "launcher.mods.graphics.name = 图形增强",
+            "launcher.mods.graphics.description = 可调整图像缩放、渲染延迟与 CPU 调度。",
+            "launcher.mods.graphics.settings = 图形增强设置",
+            "launcher.mods.graphics.gpu = 渲染",
+            "launcher.mods.graphics.cpu = CPU",
+            "launcher.mods.low-latency.name = 低延迟渲染",
+            "launcher.mods.graphics.nis = NVIDIA 图像缩放",
+            "launcher.mods.graphics.nis.description = 在绘制 HUD 之前，对地图画面进行缩放或锐化。",
+            "launcher.mods.graphics.nis.off = 关",
+            "launcher.mods.graphics.nis.sharpen = 仅锐化",
+            "launcher.mods.graphics.nis.quality = 画质（85%）",
+            "launcher.mods.graphics.nis.performance = 性能（67%）",
+            "launcher.mods.graphics.sharpness = 锐化强度",
+            "launcher.mods.graphics.dlss = NVIDIA DLSS 帧生成（实验性）",
+            "launcher.mods.graphics.cpu-performance = 优先保障主线程性能",
+            "launcher.mods.graphics.fast-cores = 优先使用高性能核心",
             "launcher.mods.original-menu.name = 原版主菜单",
             "launcher.mods.original-menu.description = 使用 Mindustry 的原版主菜单布局。点击「模组」后仍可选择游戏模组或 Flare 模组。",
             "launcher.mods.visibility.name = 可视性增强",
@@ -2393,6 +2454,23 @@
       ]
     },
     {
+      "Path": "core/src/mindustry/ClientLauncher.java",
+      "Edits": [
+        {
+          "Find": [
+            "        if(limitFps){",
+            "            long current = Time.nanos();"
+          ],
+          "Replace": [
+            "        if(finished) platform.endRenderedFrame();",
+            "",
+            "        if(limitFps){",
+            "            long current = Time.nanos();"
+          ]
+        }
+      ]
+    },
+    {
       "Path": "core/src/mindustry/core/Platform.java",
       "Edits": [
         {
@@ -2404,7 +2482,9 @@
             "",
             "    default boolean setFullscreen(boolean fullscreen){",
             "        return Core.graphics.setFullscreen(fullscreen);",
-            "    }"
+            "    }",
+            "",
+            "    default void endRenderedFrame(){}"
           ]
         }
       ]
@@ -2461,6 +2541,31 @@
             "    @Override",
             "    public boolean setFullscreen(boolean fullscreen){",
             "        return OS.isWindows ? WindowsBorderlessWindow.setFullscreen(fullscreen) : Core.graphics.setFullscreen(fullscreen);",
+            "    }",
+            "",
+            "    private WindowsFrameQueue frameQueue;",
+            "",
+            "    @Override",
+            "    public void setup(){",
+            "        super.setup();",
+            "        if(OS.isWindows){",
+            "            frameQueue = WindowsFrameQueue.create();",
+            "            LauncherMods.setLowLatencyAvailable(frameQueue != null);",
+            "        }",
+            "    }",
+            "",
+            "    @Override",
+            "    public void endRenderedFrame(){",
+            "        if(frameQueue != null && !frameQueue.finishFrame(LauncherMods.lowLatencyEnabled() && state.isGame())){",
+            "            frameQueue = null;",
+            "            LauncherMods.setLowLatencyAvailable(false);",
+            "        }",
+            "    }",
+            "",
+            "    @Override",
+            "    public void dispose(){",
+            "        if(frameQueue != null) frameQueue.finishFrame(false);",
+            "        super.dispose();",
             "    }"
           ]
         },
@@ -4964,12 +5069,202 @@
           ]
         }
       ]
+    },
+    {
+      "Path": "core/src/mindustry/core/Renderer.java",
+      "Edits": [
+        {
+          "Find": [
+            "    public void draw(){",
+            "        Events.fire(Trigger.preDraw);"
+          ],
+          "Replace": [
+            "    public static java.util.function.Consumer<Runnable> flareWorldPass = Runnable::run;",
+            "    public static int flareWorldWidth, flareWorldHeight;",
+            "",
+            "    public void draw(){",
+            "        draw(false);",
+            "    }",
+            "",
+            "    private void draw(boolean allowImageScaling){",
+            "        Events.fire(Trigger.preDraw);"
+          ]
+        },
+        {
+          "Find": [
+            "                pixelator.drawPixelate();",
+            "            }else{",
+            "                draw();",
+            "            }"
+          ],
+          "Replace": [
+            "                pixelator.drawPixelate();",
+            "            }else{",
+            "                draw(true);",
+            "            }"
+          ]
+        },
+        {
+          "Find": [
+            "            FlarePresentation.begin();",
+            "            drawWorld();"
+          ],
+          "Replace": [
+            "            FlarePresentation.begin();",
+            "            if(allowImageScaling) flareWorldPass.accept(this::drawWorld);",
+            "            else drawWorld();"
+          ]
+        },
+        {
+          "Find": [
+            "            effectBuffer.resize(graphics.getWidth(), graphics.getHeight());"
+          ],
+          "Replace": [
+            "            effectBuffer.resize(flareWorldWidth > 0 ? flareWorldWidth : graphics.getWidth(),",
+            "                flareWorldHeight > 0 ? flareWorldHeight : graphics.getHeight());"
+          ]
+        },
+        {
+          "Find": [
+            "            bloom.resize(graphics.getWidth(), graphics.getHeight());"
+          ],
+          "Replace": [
+            "            bloom.resize(flareWorldWidth > 0 ? flareWorldWidth : graphics.getWidth(),",
+            "                flareWorldHeight > 0 ? flareWorldHeight : graphics.getHeight());"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/graphics/LightRenderer.java",
+      "Edits": [
+        {
+          "Find": [
+            "        buffer.resize(Core.graphics.getWidth()/scaling, Core.graphics.getHeight()/scaling);"
+          ],
+          "Replace": [
+            "        int width = mindustry.core.Renderer.flareWorldWidth, height = mindustry.core.Renderer.flareWorldHeight;",
+            "        buffer.resize((width > 0 ? width : Core.graphics.getWidth()) / scaling,",
+            "            (height > 0 ? height : Core.graphics.getHeight()) / scaling);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "desktop/src/mindustry/desktop/DesktopLauncher.java",
+      "Edits": [
+        {
+          "Find": [
+            "    private WindowsFrameQueue frameQueue;"
+          ],
+          "Replace": [
+            "    private WindowsFrameQueue frameQueue;",
+            "    private WindowsNis nis;",
+            "    private WindowsDlss dlss;",
+            "    private WindowsCpuScheduling cpuScheduling;",
+            "    private boolean inactive;"
+          ]
+        },
+        {
+          "Find": [
+            "            LauncherMods.setLowLatencyAvailable(frameQueue != null);"
+          ],
+          "Replace": [
+            "            LauncherMods.setLowLatencyAvailable(frameQueue != null);",
+            "            nis = WindowsNis.create();",
+            "            if(nis != null) nis.install();",
+            "            cpuScheduling = WindowsCpuScheduling.create();",
+            "            dlss = WindowsDlss.create();",
+            "            if(dlss != null) dlss.install();"
+          ]
+        },
+        {
+          "Find": [
+            "    public void endRenderedFrame(){",
+            "        if(frameQueue != null && !frameQueue.finishFrame(LauncherMods.lowLatencyEnabled() && state.isGame())){"
+          ],
+          "Replace": [
+            "    public void update(){",
+            "        if(dlss != null) dlss.begin(!inactive && !(steam && SVars.net != null && SVars.net.overlayActive));",
+            "        super.update();",
+            "    }",
+            "",
+            "    @Override",
+            "    public void endRenderedFrame(){",
+            "        boolean gameplay = state.isGame() && !inactive;",
+            "        if(dlss != null) dlss.end();",
+            "        if(nis != null) nis.endFrame(state.isGame() && !renderer.pixelate);",
+            "        if(cpuScheduling != null) cpuScheduling.update(gameplay);",
+            "        if(frameQueue != null && !frameQueue.finishFrame(LauncherMods.lowLatencyEnabled() && gameplay && (dlss == null || !dlss.presenting()))){"
+          ]
+        },
+        {
+          "Find": [
+            "        if(frameQueue != null) frameQueue.finishFrame(false);",
+            "        super.dispose();"
+          ],
+          "Replace": [
+            "        if(frameQueue != null) frameQueue.finishFrame(false);",
+            "        if(dlss != null) dlss.dispose();",
+            "        if(nis != null) nis.dispose();",
+            "        if(cpuScheduling != null) cpuScheduling.update(false);",
+            "        super.dispose();"
+          ]
+        },
+        {
+          "Find": [
+            "    public static void main(String[] arg){"
+          ],
+          "Replace": [
+            "    @Override",
+            "    public void pause(){",
+            "        inactive = true;",
+            "        if(dlss != null) dlss.stop();",
+            "        if(cpuScheduling != null) cpuScheduling.update(false);",
+            "        super.pause();",
+            "    }",
+            "",
+            "    @Override",
+            "    public void resume(){",
+            "        inactive = false;",
+            "        super.resume();",
+            "    }",
+            "",
+            "    public static void main(String[] arg){"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "desktop/src/mindustry/desktop/steam/SNet.java",
+      "Edits": [
+        {
+          "Find": [
+            "    public final SteamFriends friends = new SteamFriends(this);"
+          ],
+          "Replace": [
+            "    public final SteamFriends friends = new SteamFriends(this);",
+            "    public volatile boolean overlayActive;",
+            "",
+            "    @Override",
+            "    public void onGameOverlayActivated(boolean active, boolean userInitiated, int appId){",
+            "        overlayActive = active;",
+            "    }"
+          ]
+        }
+      ]
     }
   ],
   "WindowsSources": [
     { "Path": "core/src/mindustry/core/FlareUiScale.java", "Asset": "FlareUiScale.java" },
     { "Path": "core/src/mindustry/ui/FlareFonts.java", "Asset": "FlareFonts.java" },
     { "Path": "desktop/src/mindustry/desktop/WindowsBorderlessWindow.java", "Asset": "WindowsBorderlessWindow.java" },
+    { "Path": "desktop/src/mindustry/desktop/WindowsFrameQueue.java", "Asset": "WindowsFrameQueue.java" },
+    { "Path": "desktop/src/mindustry/desktop/WindowsNis.java", "Asset": "WindowsNis.java" },
+    { "Path": "desktop/src/mindustry/desktop/WindowsDlss.java", "Asset": "WindowsDlss.java" },
+    { "Path": "desktop/src/mindustry/desktop/WindowsCpuScheduling.java", "Asset": "WindowsCpuScheduling.java" },
+    { "Path": "core/assets/shaders/nis.comp", "Asset": "nis.comp" },
+    { "Path": "core/assets/shaders/nis-coefficients.txt", "Asset": "nis-coefficients.txt" },
     { "Path": "core/src/mindustry/core/FlareTime.java", "Asset": "FlareTime.java" },
     { "Path": "core/src/mindustry/graphics/FlarePresentation.java", "Asset": "FlarePresentation.java" }
   ],

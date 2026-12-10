@@ -3,6 +3,8 @@ package mindustry.graphics;
 import arc.Core;
 import arc.graphics.Color;
 import arc.scene.ui.CheckBox;
+import arc.scene.ui.Slider;
+import arc.math.Mathf;
 import arc.scene.ui.layout.Scl;
 import arc.scene.ui.layout.Table;
 import arc.struct.Seq;
@@ -29,7 +31,18 @@ public final class LauncherMods{
     private static final Toggle visibility = new Toggle("visibility");
     private static final Toggle enemyTurretRange = new Toggle("visibility-enemy-turret-range");
     private static final Toggle timeControl = new Toggle("time-control", false);
-    private static boolean distant;
+    private static final Toggle lowLatency = new Toggle("low-latency", false);
+    private static final Toggle dlss = new Toggle("graphics-dlss-frame-generation", false);
+    private static final Toggle graphics = new Toggle("graphics", false);
+    private static final Toggle cpuPerformance = new Toggle("graphics-cpu-performance", false);
+    private static final Toggle fastCores = new Toggle("graphics-fast-cores", false);
+    private static final String nisModeKey = "launcher-mod-graphics-nis-mode";
+    private static final String nisSharpnessKey = "launcher-mod-graphics-nis-sharpness";
+    private static final NisMode[] nisModes = NisMode.values();
+    private static NisMode selectedNisMode = NisMode.off;
+    private static int nisSharpness = 50;
+    private static boolean distant, lowLatencyAvailable, sharpenAvailable, upscalingAvailable;
+    private static boolean cpuPerformanceAvailable, fastCoresAvailable, dlssAvailable;
 
     private LauncherMods(){}
 
@@ -75,6 +88,14 @@ public final class LauncherMods{
         visibility.load();
         enemyTurretRange.load();
         timeControl.load();
+        lowLatency.load();
+        if(!mobile && !Core.settings.has(graphics.key)) Core.settings.put(graphics.key, lowLatency.enabled);
+        graphics.load();
+        cpuPerformance.load();
+        fastCores.load();
+        dlss.load();
+        selectedNisMode = nisModes[Mathf.clamp(Core.settings.getInt(nisModeKey, 0), 0, nisModes.length - 1)];
+        nisSharpness = Mathf.clamp(Core.settings.getInt(nisSharpnessKey, 50), 0, 100);
         for(var detail : Detail.values()) detail.toggle.load();
     }
 
@@ -110,6 +131,66 @@ public final class LauncherMods{
         return timeControl.enabled;
     }
 
+    public static void setLowLatencyAvailable(boolean available){
+        lowLatencyAvailable = available;
+    }
+
+    public static boolean lowLatencyEnabled(){
+        return graphics.enabled && lowLatencyAvailable && lowLatency.enabled;
+    }
+
+    public enum NisMode{
+        off(1f), sharpen(1f), quality(.85f), performance(.67f);
+
+        public final float renderScale;
+
+        NisMode(float renderScale){
+            this.renderScale = renderScale;
+        }
+
+        boolean available(){
+            return switch(this){
+                case off -> true;
+                case sharpen -> sharpenAvailable;
+                case quality, performance -> upscalingAvailable;
+            };
+        }
+    }
+
+    public static void setNisAvailable(boolean sharpen, boolean upscale){
+        sharpenAvailable = sharpen;
+        upscalingAvailable = upscale;
+    }
+
+    public static NisMode nisMode(){
+        return graphics.enabled && selectedNisMode.available() ? selectedNisMode : NisMode.off;
+    }
+
+    public static float nisSharpness(){
+        return nisSharpness / 100f;
+    }
+
+    public static void setCpuAvailable(boolean performance, boolean fast){
+        cpuPerformanceAvailable = performance;
+        fastCoresAvailable = fast;
+    }
+
+    public static void setDlssAvailable(boolean available){
+        dlssAvailable = available;
+    }
+
+    public static boolean dlssEnabled(){
+        return graphics.enabled && dlssAvailable && dlss.enabled;
+    }
+
+    public static boolean cpuPerformanceEnabled(){
+        return graphics.enabled && cpuPerformanceAvailable && cpuPerformance.enabled;
+    }
+
+    public static boolean fastCoresEnabled(){
+        return graphics.enabled && fastCoresAvailable && fastCores.enabled;
+    }
+
     /** Substitutes a no-op effect without changing the caller's evaluation of its arguments. */
     public static Effect visibleEffect(Effect effect){
         return effectAtDistance(effect, Detail.blocks);
@@ -134,6 +215,9 @@ public final class LauncherMods{
             entries.add(new ModCard("original-menu", originalMenu, null));
             entries.add(new ModCard("visibility", visibility, LauncherMods::showVisibilitySettings));
             entries.add(new ModCard("time", timeControl, null));
+            if(lowLatencyAvailable || sharpenAvailable || upscalingAvailable || cpuPerformanceAvailable || fastCoresAvailable || dlssAvailable){
+                entries.add(new ModCard("graphics", graphics, LauncherMods::showGraphicsSettings));
+            }
         }
         Runnable layout = () -> {
             dialog.cont.clear();
@@ -236,6 +320,63 @@ public final class LauncherMods{
         dialog.cont.add(text("optimization.singleplayer")).color(Color.lightGray).left().row();
         dialog.addCloseButton();
         dialog.show();
+    }
+
+    private static void showGraphicsSettings(){
+        var dialog = new BaseDialog(text("graphics.settings"));
+        Runnable layout = () -> {
+            dialog.cont.clear();
+            float width = Math.min(490f, availableWidth());
+            dialog.cont.pane(options -> {
+                options.left().top().margin(12f);
+                float contentWidth = width - 34f;
+                if(lowLatencyAvailable || sharpenAvailable || upscalingAvailable || dlssAvailable){
+                    heading(options, text("graphics.gpu"));
+                    if(lowLatencyAvailable) addOption(options, text("low-latency.name"), lowLatency, contentWidth);
+                    if(dlssAvailable) addOption(options, text("graphics.dlss"), dlss, contentWidth);
+                    if(sharpenAvailable || upscalingAvailable) imageScalingOptions(options, contentWidth);
+                }
+                if(cpuPerformanceAvailable || fastCoresAvailable){
+                    heading(options, text("graphics.cpu"));
+                    if(cpuPerformanceAvailable) addOption(options, text("graphics.cpu-performance"), cpuPerformance, contentWidth);
+                    if(fastCoresAvailable) addOption(options, text("graphics.fast-cores"), fastCores, contentWidth);
+                }
+            }).width(width).growY().get().setScrollingDisabled(true, false);
+        };
+        dialog.resized(layout);
+        layout.run();
+        dialog.addCloseButton();
+        dialog.show();
+    }
+
+    private static void imageScalingOptions(Table options, float width){
+        options.add(text("graphics.nis"), Pal.accent).left().padTop(8f).padBottom(4f).row();
+        options.add(text("graphics.nis.description")).color(Color.lightGray).wrap().width(width)
+            .left().padBottom(8f).row();
+        options.table(modes -> {
+            int added = 0;
+            for(var mode : nisModes){
+                if(!mode.available()) continue;
+                modes.button(text("graphics.nis." + mode.name()), Styles.flatTogglet, () -> {
+                    if(!mode.available()) return;
+                    selectedNisMode = mode;
+                    Core.settings.put(nisModeKey, mode.ordinal());
+                    Core.settings.manualSave();
+                }).checked(button -> (selectedNisMode.available() ? selectedNisMode : NisMode.off) == mode)
+                    .width((width - 8f) / 2f).minHeight(42f).pad(2f);
+                if(++added % 2 == 0) modes.row();
+            }
+        }).left().row();
+        options.table(strength -> {
+            strength.label(() -> text("graphics.sharpness") + " " + nisSharpness + "%").left().row();
+            var slider = new Slider(0f, 100f, 5f, false);
+            slider.setValue(nisSharpness);
+            slider.changed(() -> {
+                nisSharpness = Math.round(slider.getValue());
+                Core.settings.put(nisSharpnessKey, nisSharpness);
+            });
+            strength.add(slider).growX().height(40f);
+        }).width(width).left().padTop(6f).padBottom(12f).row();
     }
 
     private static void showVisibilitySettings(){

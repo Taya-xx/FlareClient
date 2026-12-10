@@ -201,7 +201,14 @@ public sealed class SourceBuilder(HubPaths paths)
         var start = CreateJavaStart(tool, workingDirectory, runtime, true);
         start.Environment["MINDUSTRY_DATA_DIR"] = game;
         if (profile.Optimized)
+        {
             start.ArgumentList.Add($"-Dmindustry.launcher.version={Math.Max(1, LauncherUpdate.Version)}");
+            if (DlssRuntime.Find(paths.Root) is { } dlss)
+            {
+                start.ArgumentList.Add("-Dflare.dlss.runtime=" + dlss);
+                start.ArgumentList.Add("-Dflare.dlss.bridge=" + Path.Combine(paths.Root, "FlareDlss.dll"));
+            }
+        }
         start.ArgumentList.Add("-Dorg.lwjgl.system.SharedLibraryExtractPath=" +
             Path.Combine(runtime, "temp", "lwjgl"));
         if (built.Java >= 17) start.ArgumentList.Add("--enable-native-access=ALL-UNNAMED");
