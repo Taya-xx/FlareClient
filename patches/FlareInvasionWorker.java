@@ -9,6 +9,7 @@ import mindustry.*;
 import mindustry.core.*;
 import mindustry.ctype.MappableContent;
 import mindustry.game.EventType.ServerLoadEvent;
+import mindustry.graphics.LauncherMods;
 import mindustry.io.*;
 import mindustry.mod.Mod;
 import mindustry.mod.Mods.LoadedMod;
@@ -17,6 +18,7 @@ import mindustry.type.*;
 import mindustry.ui.*;
 
 import java.io.*;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.function.BooleanSupplier;
 
@@ -180,6 +182,7 @@ public final class FlareInvasionWorker{
             var progress = new DataOutputStream(directory.child("progress").write(false, Long.BYTES))){
             while(ownerAlive.getAsBoolean()){
                 request.readPending(commands);
+                request.applyImports(sector, completedTicks);
                 boolean resolved = state.gameOver || !(state.rules.waves || state.rules.attackMode);
 
                 if(resolved || (request.stop && completedTicks >= request.ticks)){
@@ -206,6 +209,7 @@ public final class FlareInvasionWorker{
                 // Check for a handoff frequently even when the foreground has supplied a large tick budget.
                 long target = Math.min(request.ticks, completedTicks + 12);
                 while(completedTicks < target){
+                    request.applyImports(sector, completedTicks);
                     applied = applyDeliveries(request.deliveries, applied, completedTicks);
                     tasks.run();
                     graphics.incrementFrameId();
@@ -252,11 +256,23 @@ public final class FlareInvasionWorker{
         return applied;
     }
 
+    private record ImportRates(long tick, float[] rates){}
+
     static final class Request{
         final Seq<FlareInvasions.Delivery> deliveries = new Seq<>();
+        private final Seq<Item> importItems = FlareInvasions.importItems();
+        private final ArrayDeque<ImportRates> importUpdates = new ArrayDeque<>();
         long ticks;
         boolean stop;
         int autosaveSeconds;
+
+        void applyImports(Sector sector, long tick){
+            while(!importUpdates.isEmpty() && importUpdates.getFirst().tick <= tick){
+                float[] rates = importUpdates.removeFirst().rates;
+                LauncherMods.setWorkerComputation(rates != null);
+                sector.info.importRateCache = rates;
+            }
+        }
 
         void readPending(RandomAccessFile file) throws IOException{
             long available = file.length();
@@ -266,14 +282,27 @@ public final class FlareInvasionWorker{
                 boolean nextStop = file.readBoolean();
                 int nextAutosaveSeconds = file.readInt();
                 int count = file.readInt();
+                int importCount = file.readInt();
                 if(count < 0) throw new IOException("Invalid background defense delivery count");
-                if(available - file.getFilePointer() < (long)count * FlareInvasions.deliverySize){
+                if(importCount != FlareInvasions.unchangedImports &&
+                    importCount != FlareInvasions.disableLiveImports && importCount != importItems.size){
+                    throw new IOException("Invalid background defense import rate count");
+                }
+                long payloadSize = (long)count * FlareInvasions.deliverySize + (long)Math.max(0, importCount) * Float.BYTES;
+                if(available - file.getFilePointer() < payloadSize){
                     // The foreground is still appending this command. Retain the previous tick budget.
                     file.seek(start);
                     return;
                 }
                 for(int index = 0; index < count; index++){
                     deliveries.add(new FlareInvasions.Delivery(file.readLong(), file.readInt(), file.readInt()));
+                }
+                if(importCount == FlareInvasions.disableLiveImports){
+                    importUpdates.addLast(new ImportRates(nextTicks, null));
+                }else if(importCount >= 0){
+                    float[] rates = new float[importItems.size];
+                    for(Item item : importItems) rates[item.id] = file.readFloat();
+                    importUpdates.addLast(new ImportRates(nextTicks, rates));
                 }
                 ticks = nextTicks;
                 stop = nextStop;

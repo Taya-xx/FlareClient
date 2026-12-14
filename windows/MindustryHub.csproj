@@ -32,11 +32,12 @@
     <EmbeddedResource Include="FlareFonts.java" LogicalName="Launcher.PerformanceSource.FlareFonts.java" />
     <EmbeddedResource Include="../patches/LauncherMenu.java" LogicalName="Launcher.PerformanceSource.LauncherMenu.java" />
     <EmbeddedResource Include="../patches/LauncherMods.java" LogicalName="Launcher.PerformanceSource.LauncherMods.java" />
-    <EmbeddedResource Include="../patches/FlareTime.java" LogicalName="Launcher.PerformanceSource.FlareTime.java" />
+    <EmbeddedResource Include="../patches/FlareTime.java;../patches/FlareTurretShots.java" LogicalName="Launcher.PerformanceSource.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../patches/FlarePresentation.java" LogicalName="Launcher.PerformanceSource.FlarePresentation.java" />
     <EmbeddedResource Include="../patches/FlareCampaign.java;../patches/FlareInvasions.java;../patches/FlareInvasionWorker.java" LogicalName="Launcher.PerformanceSource.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../patches/LauncherSquads.java" LogicalName="Launcher.PerformanceSource.LauncherSquads.java" />
     <EmbeddedResource Include="../patches/FlareFolders.java" LogicalName="Launcher.PerformanceSource.FlareFolders.java" />
+    <EmbeddedResource Include="../patches/FlareClientPackets.java" LogicalName="Launcher.PerformanceSource.FlareClientPackets.java" />
     <AssemblyMetadata Include="LauncherReleaseVersion" Value="$(LauncherReleaseVersion)" Condition="'$(LauncherReleaseVersion)' != ''" />
   </ItemGroup>
   <ItemGroup Condition="'$(FlareDlssBridge)' != ''">

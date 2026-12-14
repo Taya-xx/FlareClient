@@ -1,6 +1,6 @@
 {
   "Tag": "v160.8",
-  "Revision": 54,
+  "Revision": 59,
   "Files": [
     {
       "Path": "core/src/mindustry/game/SectorInfo.java",
@@ -2485,6 +2485,22 @@
           ]
         }
       ]
+    },
+    {
+      "Path": "core/src/mindustry/game/SectorInfo.java",
+      "Edits": [
+        {
+          "Find": [
+            "    public void refreshImportRates(Planet planet){"
+          ],
+          "Replace": [
+            "    public void refreshImportRates(Planet planet){",
+            "        // The foreground sends this region's current supply rates to an isolated defense.",
+            "        if(FlareInvasionWorker.running() && mindustry.graphics.LauncherMods.improvedComputationEnabled() &&",
+            "            state.getSector() != null && state.getSector().info == this && importRateCache != null) return;"
+          ]
+        }
+      ]
     }
   ],
   "WindowsFiles": [
@@ -2916,7 +2932,8 @@
           ],
           "Replace": [
             "    public void end(){",
-            "        if(state.isPlaying()) endTick();",
+            "        if(state.isPlaying() || (mindustry.graphics.LauncherMods.improvedComputationEnabled() &&",
+            "            mindustry.game.FlareInvasionWorker.running())) endTick();",
             "    }",
             "",
             "    /** Completes a started tick even if the world paused during its update. */",
@@ -2945,7 +2962,9 @@
           "Replace": [
             "        PerfCounter.frame.begin();",
             "",
-            "        Events.fire(Trigger.update);",
+            "        improvedComputationFrame = mindustry.graphics.LauncherMods.improvedComputationEnabled();",
+            "        if(!improvedComputationFrame || !FlareInvasionWorker.running()) Events.fire(Trigger.frameUpdate);",
+            "        if(!improvedComputationFrame) Events.fire(Trigger.update);",
             "        if(FlareTime.schedulesWorld()){",
             "            if(state.isPlaying()) MapPreviewLoader.checkPreviews();",
             "            FlareTime.update(this::updateWorld);",
@@ -2956,8 +2975,11 @@
             "        }",
             "    }",
             "",
+            "    private boolean improvedComputationFrame;",
+            "",
             "    private void updateWorld(){",
             "        PerfCounter.stateUpdate.begin();",
+            "        if(improvedComputationFrame) Events.fire(Trigger.update);",
             "        universe.updateGlobal();"
           ]
         },
@@ -2980,7 +3002,9 @@
             "",
             "                Events.fire(Trigger.beforeGameUpdate);",
             "",
-            "                if(fixed){",
+            "                if(improvedComputationFrame){",
+            "                    state.tick += Time.delta;",
+            "                }else if(fixed){",
             "                    state.tick += 1;",
             "                }else{",
             "                    float delta = Core.graphics.getDeltaTime();",
@@ -4130,23 +4154,6 @@
             "                if(FlareTime.schedulesWorld() && state.isCampaign()) FlareInvasions.advance(1f);",
             "",
             "                Events.fire(Trigger.afterGameUpdate);"
-          ]
-        }
-      ]
-    },
-    {
-      "Path": "core/src/mindustry/game/Universe.java",
-      "Edits": [
-        {
-          "Find": [
-            "    public void clearLoadoutInfo(){"
-          ],
-          "Replace": [
-            "    public boolean isTurnDue(){",
-            "        return turnCounter + 1f >= turnDuration;",
-            "    }",
-            "",
-            "    public void clearLoadoutInfo(){"
           ]
         }
       ]
@@ -6303,9 +6310,1205 @@
           ]
         }
       ]
+    },
+    {
+      "Path": "core/src/mindustry/entities/EntityGroup.java",
+      "Edits": [
+        {
+          "Find": [
+            "    private static int lastId = 0;"
+          ],
+          "Replace": [
+            "    private static int lastId = 0;",
+            "    private static int nextVisualId = -2;"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/entities/EntityGroup.java",
+      "Edits": [
+        {
+          "Find": [
+            "    /** Makes sure the next ID counter is higher than this number, so future entities cannot possibly use this ID. */"
+          ],
+          "Replace": [
+            "    /** Transient render entities never consume IDs used by world simulation or networking. */",
+            "    public static int nextVisualId(){",
+            "        if(nextVisualId == Integer.MIN_VALUE) nextVisualId = -2;",
+            "        return nextVisualId--;",
+            "    }",
+            "",
+            "    /** Makes sure the next ID counter is higher than this number, so future entities cannot possibly use this ID. */"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/entities/comp/EntityComp.java",
+      "Edits": [
+        {
+          "Find": [
+            "    transient int id = EntityGroup.nextId();"
+          ],
+          "Replace": [
+            "    transient int id = mindustry.graphics.LauncherMods.improvedComputationEnabled() &&",
+            "        ((Object)this instanceof EffectStatec || (Object)this instanceof Decalc)",
+            "        ? EntityGroup.nextVisualId() : EntityGroup.nextId();"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/entities/comp/EffectStateComp.java",
+      "Edits": [
+        {
+          "Find": [
+            "        lifetime = effect.render(id, color, time, lifetime, rotation, x, y, data);"
+          ],
+          "Replace": [
+            "        lifetime = effect.render(id & Integer.MAX_VALUE, color, time, lifetime, rotation, x, y, data);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/entities/effect/SoundEffect.java",
+      "Edits": [
+        {
+          "Find": [
+            "public class SoundEffect extends Effect{"
+          ],
+          "Replace": [
+            "public class SoundEffect extends Effect{",
+            "    private static final Rand audioRandom = new Rand();",
+            "",
+            "    private void playSound(float x, float y){",
+            "        Rand random = mindustry.graphics.LauncherMods.improvedComputationEnabled() ? audioRandom : Mathf.rand;",
+            "        sound.at(x, y, random.random(minPitch, maxPitch), random.random(minVolume, maxVolume));",
+            "    }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/entities/effect/SoundEffect.java",
+      "Edits": [
+        {
+          "Find": [
+            "            Time.run(startDelay, () -> sound.at(x, y, Mathf.random(minPitch, maxPitch), Mathf.random(minVolume, maxVolume)));"
+          ],
+          "Replace": [
+            "            Time.run(startDelay, () -> playSound(x, y));"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/entities/effect/SoundEffect.java",
+      "Edits": [
+        {
+          "Find": [
+            "            sound.at(x, y, Mathf.random(minPitch, maxPitch), Mathf.random(minVolume, maxVolume));"
+          ],
+          "Replace": [
+            "            playSound(x, y);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/game/EventType.java",
+      "Edits": [
+        {
+          "Find": [
+            "        universeDrawEnd",
+            "    }"
+          ],
+          "Replace": [
+            "        universeDrawEnd,",
+            "        /** Runs once per client frame, including while the world is paused. */",
+            "        frameUpdate",
+            "    }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/maps/MapPreviewLoader.java",
+      "Edits": [
+        {
+          "Find": [
+            "            Events.run(Trigger.update, check = () -> {"
+          ],
+          "Replace": [
+            "            Events.run(Trigger.frameUpdate, check = () -> {"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/maps/MapPreviewLoader.java",
+      "Edits": [
+        {
+          "Find": [
+            "            Events.run(Trigger.update, () -> check = inst);"
+          ],
+          "Replace": [
+            "            Events.run(Trigger.frameUpdate, () -> check = inst);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/graphics/Shaders.java",
+      "Edits": [
+        {
+          "Find": [
+            "            Events.run(Trigger.update, () -> {"
+          ],
+          "Replace": [
+            "            Events.run(Trigger.frameUpdate, () -> {"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/service/GameService.java",
+      "Edits": [
+        {
+          "Find": [
+            "        Events.run(Trigger.update, () -> {"
+          ],
+          "Replace": [
+            "        Events.run(Trigger.frameUpdate, () -> {"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/fragments/PlacementFragment.java",
+      "Edits": [
+        {
+          "Find": [
+            "        Events.run(Trigger.update, () -> {"
+          ],
+          "Replace": [
+            "        Events.run(Trigger.frameUpdate, () -> {"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/net/ArcNetProvider.java",
+      "Edits": [
+        {
+          "Find": [
+            "        Events.run(Trigger.update, () -> {"
+          ],
+          "Replace": [
+            "        Events.run(Trigger.frameUpdate, () -> {"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/type/Item.java",
+      "Edits": [
+        {
+          "Find": [
+            "            Events.run(Trigger.update, () -> {"
+          ],
+          "Replace": [
+            "            Events.run(Trigger.frameUpdate, () -> {"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/world/blocks/defense/turrets/Turret.java",
+      "Edits": [
+        {
+          "Find": [
+            "                int barrel = barrelCounter;",
+            "",
+            "                if(delay > 0f){",
+            "                    Time.run(delay, () -> {",
+            "                        //hack: make sure the barrel is the same as what it was when the bullet was queued to fire",
+            "                        int prev = barrelCounter;",
+            "                        barrelCounter = barrel;",
+            "                        bullet(type, xOffset, yOffset, angle, mover);",
+            "                        barrelCounter = prev;",
+            "                    });",
+            "                }else{"
+          ],
+          "Replace": [
+            "",
+            "                if(delay > 0f && mindustry.graphics.LauncherMods.improvedComputationEnabled()){",
+            "                    FlareTurretShots.queue(this, type, xOffset, yOffset, angle, delay, mover);",
+            "                }else if(delay > 0f){",
+            "                    int barrel = barrelCounter;",
+            "                    Time.run(delay, () -> {",
+            "                        int prev = barrelCounter;",
+            "                        barrelCounter = barrel;",
+            "                        bullet(type, xOffset, yOffset, angle, mover);",
+            "                        barrelCounter = prev;",
+            "                    });",
+            "                }else{"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/entities/pattern/ShootHelix.java",
+      "Edits": [
+        {
+          "Find": [
+            "                    b -> b.moveRelative(0f, Mathf.sin(b.time + offset, scl, mag * sign)));"
+          ],
+          "Replace": [
+            "                    mindustry.graphics.LauncherMods.improvedComputationEnabled()",
+            "                        ? new mindustry.world.blocks.defense.turrets.FlareTurretShots.HelixMover(offset, scl, mag * sign)",
+            "                        : b -> b.moveRelative(0f, Mathf.sin(b.time + offset, scl, mag * sign)));"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/entities/pattern/ShootMulti.java",
+      "Edits": [
+        {
+          "Find": [
+            "                    handler.shoot(x + x2, y + y2, rotation + rot2, delay + delay2, move == null && mover == null ? null : b -> {",
+            "                        if(move != null) move.move(b);",
+            "                        if(mover != null) mover.move(b);",
+            "                    });"
+          ],
+          "Replace": [
+            "                    if(mindustry.graphics.LauncherMods.improvedComputationEnabled()){",
+            "                        handler.shoot(x + x2, y + y2, rotation + rot2, delay + delay2,",
+            "                            mindustry.world.blocks.defense.turrets.FlareTurretShots.combineMovers(move, mover));",
+            "                    }else{",
+            "                        handler.shoot(x + x2, y + y2, rotation + rot2, delay + delay2, move == null && mover == null ? null : b -> {",
+            "                            if(move != null) move.move(b);",
+            "                            if(mover != null) mover.move(b);",
+            "                        });",
+            "                    }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/core/NetClient.java",
+      "Edits": [
+        {
+          "Find": [
+            "            NetworkIO.loadWorld(new InflaterInputStream(data.stream));"
+          ],
+          "Replace": [
+            "            InputStream inflated = new InflaterInputStream(data.stream);",
+            "            if(mindustry.graphics.LauncherMods.improvedComputationEnabled()){",
+            "                inflated = new BufferedInputStream(inflated, 32 * 1024);",
+            "            }",
+            "            NetworkIO.loadWorld(inflated);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "annotations/src/main/java/mindustry/annotations/entity/EntityIO.java",
+      "Edits": [
+        {
+          "Find": [
+            "                if(var == null || var.has(NoSync.class)) continue;",
+            "                boolean sf = var.has(SyncField.class), sl = var.has(SyncLocal.class);"
+          ],
+          "Replace": [
+            "                if(var == null || var.has(NoSync.class)) continue;",
+            "",
+            "                if(var.has(SyncLocal.class) && field.name.equals(\"plans\") && field.type.equals(\"arc.struct.Queue<mindustry.entities.units.BuildPlan>\")){",
+            "                    cont(\"if(!islocal)\");",
+            "                    st(\"this.plans = mindustry.graphics.LauncherMods.improvedComputationEnabled() ? \" +",
+            "                        \"mindustry.io.TypeIO.readPlansQueueNet(read, this.plans) : mindustry.io.TypeIO.readPlansQueueNet(read)\");",
+            "                    ncont(\"else if(mindustry.graphics.LauncherMods.improvedComputationEnabled())\");",
+            "                    st(\"mindustry.io.TypeIO.skipPlansQueueNet(read)\");",
+            "                    ncont(\"else\");",
+            "                    st(\"mindustry.io.TypeIO.readPlansQueueNet(read)\");",
+            "                    econt();",
+            "                    continue;",
+            "                }",
+            "",
+            "                if(field.name.equals(\"statuses\") && field.type.equals(\"arc.struct.Seq<mindustry.entities.units.StatusEntry>\")){",
+            "                    cont(\"if(mindustry.graphics.LauncherMods.improvedComputationEnabled())\");",
+            "                    st(\"mindustry.io.TypeIO.readSyncedStatuses(read, this.statuses)\");",
+            "                    ncont(\"else\");",
+            "                    io(field.type, \"this.\" + field.name + \" = \", true);",
+            "                    econt();",
+            "                    continue;",
+            "                }",
+            "",
+            "                boolean sf = var.has(SyncField.class), sl = var.has(SyncLocal.class);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/io/TypeIO.java",
+      "Edits": [
+        {
+          "Find": [
+            "    public static Queue<BuildPlan> readPlansQueue(Reads read){"
+          ],
+          "Replace": [
+            "    private static final ThreadLocal<Seq<BuildPlan>> syncedPlans = ThreadLocal.withInitial(() -> new Seq<>(4));",
+            "",
+            "    public static Queue<BuildPlan> readPlansQueueNet(Reads read, Queue<BuildPlan> plans){",
+            "        return readSyncedPlans(read, plans, true);",
+            "    }",
+            "",
+            "    public static void skipPlansQueueNet(Reads read){",
+            "        readSyncedPlans(read, null, false);",
+            "    }",
+            "",
+            "    private static Queue<BuildPlan> readSyncedPlans(Reads read, Queue<BuildPlan> plans, boolean store){",
+            "        int used = read.i();",
+            "        if(used == -1) return null;",
+            "        if(used < -1 || used > maxSyncedPlans) throw new RuntimeException(\"Invalid queue length: \" + used);",
+            "",
+            "        if(!store){",
+            "            for(int i = 0; i < used; i++){",
+            "                readPlan(read, false, true);",
+            "            }",
+            "            return null;",
+            "        }",
+            "",
+            "        //Stage nonempty snapshots before replacing the live plans. Plan objects may be shared with other systems.",
+            "        Queue<BuildPlan> out = plans == null ? new Queue<>(1) : plans;",
+            "        if(used == 0){",
+            "            out.clear();",
+            "            return out;",
+            "        }",
+            "",
+            "        Seq<BuildPlan> staged = syncedPlans.get();",
+            "        try{",
+            "            for(int i = 0; i < used; i++){",
+            "                BuildPlan plan = readPlan(read, true, true);",
+            "                if(plan != null) staged.add(plan);",
+            "            }",
+            "            out.clear();",
+            "            out.ensureCapacity(staged.size);",
+            "            for(int i = 0; i < staged.size; i++){",
+            "                out.addLast(staged.get(i));",
+            "            }",
+            "            return out;",
+            "        }finally{",
+            "            staged.clear();",
+            "        }",
+            "    }",
+            "",
+            "    public static Queue<BuildPlan> readPlansQueue(Reads read){"
+          ]
+        },
+        {
+          "Find": [
+            "    public static BuildPlan readPlan(Reads read){",
+            "        BuildPlan current;",
+            "",
+            "        byte type = read.b();",
+            "        int position = read.i();",
+            "",
+            "        if(world.tile(position) == null){",
+            "            return null;",
+            "        }",
+            "",
+            "        if(type == 1){ //remove",
+            "            current = new BuildPlan(Point2.x(position), Point2.y(position));",
+            "        }else{ //place",
+            "            short block = read.s();",
+            "            byte rotation = read.b();",
+            "            boolean hasConfig = read.b() == 1;",
+            "            Object config = readObjectSafe(read);",
+            "            current = new BuildPlan(Point2.x(position), Point2.y(position), rotation, content.block(block));",
+            "            //should always happen, but is kept for legacy reasons just in case",
+            "            if(hasConfig){",
+            "                current.config = config;",
+            "            }",
+            "        }",
+            "",
+            "        return current;",
+            "    }"
+          ],
+          "Replace": [
+            "    public static BuildPlan readPlan(Reads read){",
+            "        return readPlan(read, true, false);",
+            "    }",
+            "",
+            "    private static BuildPlan readPlan(Reads read, boolean store, boolean consumeOutOfWorld){",
+            "        byte type = read.b();",
+            "        int position = read.i();",
+            "        boolean inWorld = store && world.tile(position) != null;",
+            "",
+            "        if(!inWorld && !consumeOutOfWorld) return null;",
+            "",
+            "        if(type == 1){ //remove",
+            "            return inWorld ? new BuildPlan(Point2.x(position), Point2.y(position)) : null;",
+            "        }",
+            "",
+            "        short block = read.s();",
+            "        byte rotation = read.b();",
+            "        boolean hasConfig = read.b() == 1;",
+            "        Object config = readObjectSafe(read);",
+            "",
+            "        if(!inWorld) return null;",
+            "        BuildPlan plan = new BuildPlan(Point2.x(position), Point2.y(position), rotation, content.block(block));",
+            "        if(hasConfig) plan.config = config;",
+            "        return plan;",
+            "    }"
+          ]
+        },
+        {
+          "Find": [
+            "    public static StatusEntry readStatus(Reads read){",
+            "        short id = read.s();",
+            "        float time = read.f();",
+            "",
+            "        StatusEntry result = new StatusEntry().set(content.getByID(ContentType.status, id), time);"
+          ],
+          "Replace": [
+            "    public static void readSyncedStatuses(Reads read, Seq<StatusEntry> statuses){",
+            "        int count = read.i();",
+            "        for(int i = 0; i < count; i++){",
+            "            StatusEntry previous = i < statuses.size ? statuses.get(i) : null;",
+            "            StatusEntry entry = readStatus(read, previous);",
+            "            if(previous == null){",
+            "                statuses.add(entry);",
+            "            }else if(previous != entry){",
+            "                statuses.set(i, entry);",
+            "            }",
+            "        }",
+            "        statuses.truncate(Math.max(0, count));",
+            "    }",
+            "",
+            "    public static StatusEntry readStatus(Reads read){",
+            "        return readStatus(read, null);",
+            "    }",
+            "",
+            "    private static StatusEntry readStatus(Reads read, StatusEntry previous){",
+            "        short id = read.s();",
+            "        float time = read.f();",
+            "        StatusEffect effect = content.getByID(ContentType.status, id);",
+            "",
+            "        StatusEntry result = previous != null && previous.effect == effect ? previous : new StatusEntry();",
+            "        if(result == previous){",
+            "            result.damageTime = 0f;",
+            "            result.damageMultiplier = result.healthMultiplier = result.speedMultiplier = 1f;",
+            "            result.reloadMultiplier = result.buildSpeedMultiplier = result.dragMultiplier = 1f;",
+            "            result.armorOverride = -1f;",
+            "        }",
+            "        result.set(effect, time);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "annotations/src/main/java/mindustry/annotations/remote/CallGenerator.java",
+      "Edits": [
+        {
+          "Find": [
+            "            //temporary data to deserialize later",
+            "            packet.addField(FieldSpec.builder(byte[].class, \"DATA\", Modifier.PRIVATE).initializer(\"NODATA\").build());"
+          ],
+          "Replace": [
+            "            boolean snapshot = switch(ent.packetClassName){",
+            "                case \"EntitySnapshotCallPacket\", \"BlockSnapshotCallPacket\", \"StateSnapshotCallPacket\" -> true;",
+            "                default -> false;",
+            "            };",
+            "",
+            "            //The deferred path stays available when computation optimizations are off.",
+            "            packet.addField(FieldSpec.builder(byte[].class, \"DATA\", Modifier.PRIVATE).initializer(\"NODATA\").build());"
+          ]
+        },
+        {
+          "Find": [
+            "            makeReader(packet, ent, serializer);"
+          ],
+          "Replace": [
+            "            makeReader(packet, ent, serializer, snapshot);"
+          ]
+        },
+        {
+          "Find": [
+            "    private static void makeReader(TypeSpec.Builder typespec, MethodEntry ent, ClassSerializer serializer){",
+            "        MethodSpec.Builder readbuilder = MethodSpec.methodBuilder(\"read\")",
+            "            .addParameter(Reads.class, \"READ\")",
+            "            .addParameter(int.class, \"LENGTH\")",
+            "            .addModifiers(Modifier.PUBLIC).addAnnotation(Override.class);",
+            "",
+            "        //read only into temporary data buffer",
+            "        readbuilder.addStatement(\"DATA = READ.b(LENGTH)\");",
+            "",
+            "        typespec.addMethod(readbuilder.build());",
+            "",
+            "        MethodSpec.Builder builder = MethodSpec.methodBuilder(\"handled\")",
+            "            .addModifiers(Modifier.PUBLIC)",
+            "            .addAnnotation(Override.class);",
+            "",
+            "        //make sure data is present, begin reading it if so",
+            "        builder.addStatement(\"BAIS.setBytes(DATA)\");",
+            "",
+            "        Seq<Svar> params = ent.element.params();",
+            "",
+            "        //go through each parameter",
+            "        for(int i = 0; i < params.size; i++){",
+            "            Svar var = params.get(i);",
+            "",
+            "            //first argument is skipped as it is always the player caller",
+            "            if(!ent.where.isServer && i == 0){",
+            "                continue;",
+            "            }",
+            "",
+            "            //special case: method can be called from anywhere to anywhere",
+            "            //thus, only read the player when the CLIENT is receiving data, since the client is the only one who cares about the player anyway",
+            "            boolean writePlayerSkipCheck = ent.where == Loc.both && i == 0;",
+            "",
+            "            if(writePlayerSkipCheck){ //write begin check",
+            "                builder.beginControlFlow(\"if(mindustry.Vars.net.client())\");",
+            "            }",
+            "",
+            "            //full type name of parameter",
+            "            String typeName = var.mirror().toString();",
+            "            //name of parameter",
+            "            String varName = var.name();",
+            "            //capitalized version of type name for reading primitives",
+            "            String pname = typeName.equals(\"boolean\") ? \"bool\" : typeName.charAt(0) + \"\";",
+            "",
+            "            //write primitives automatically",
+            "            if(BaseProcessor.isPrimitive(typeName)){",
+            "                builder.addStatement(\"$L = READ.$L()\", varName, pname);",
+            "            }else{",
+            "                //else, try and find a serializer",
+            "                String ser = serializer.getNetReader(typeName.replace(\"mindustry.gen.\", \"\"), SerializerResolver.locate(ent.element.e, var.mirror(), false));",
+            "",
+            "                if(ser == null){ //make sure a serializer exists!",
+            "                    BaseProcessor.err(\"No read method to read class type '\" + typeName + \"' in method \" + ent.targetMethod + \"; \" + serializer.readers, var);",
+            "                }",
+            "",
+            "                //add statement for reading it",
+            "                builder.addStatement(\"$L = $L(READ)\", varName, ser);",
+            "            }",
+            "",
+            "            if(writePlayerSkipCheck){ //write end check",
+            "                builder.endControlFlow();",
+            "            }",
+            "        }",
+            "",
+            "        typespec.addMethod(builder.build());",
+            "    }",
+            "",
+            "    /** Creates a specific variant for a method entry. */"
+          ],
+          "Replace": [
+            "    private static void makeReader(TypeSpec.Builder typespec, MethodEntry ent, ClassSerializer serializer, boolean snapshot){",
+            "        MethodSpec.Builder readbuilder = MethodSpec.methodBuilder(\"read\")",
+            "            .addParameter(Reads.class, \"READ\")",
+            "            .addParameter(int.class, \"LENGTH\")",
+            "            .addModifiers(Modifier.PUBLIC).addAnnotation(Override.class);",
+            "",
+            "        if(snapshot){",
+            "            readbuilder.beginControlFlow(\"if(mindustry.graphics.LauncherMods.improvedComputationEnabled())\");",
+            "            readbuilder.addStatement(\"DATA = NODATA\");",
+            "            makeReadFields(readbuilder, ent, serializer, true);",
+            "            readbuilder.nextControlFlow(\"else\");",
+            "        }",
+            "        readbuilder.addStatement(\"DATA = READ.b(LENGTH)\");",
+            "        if(snapshot) readbuilder.endControlFlow();",
+            "",
+            "        typespec.addMethod(readbuilder.build());",
+            "",
+            "        MethodSpec.Builder builder = MethodSpec.methodBuilder(\"handled\")",
+            "            .addModifiers(Modifier.PUBLIC)",
+            "            .addAnnotation(Override.class);",
+            "",
+            "        //The packet remembers where it was decoded even if the option changes before dispatch.",
+            "        if(snapshot) builder.addStatement(\"if(DATA == NODATA) return\");",
+            "        builder.addStatement(\"BAIS.setBytes(DATA)\");",
+            "        makeReadFields(builder, ent, serializer, false);",
+            "        typespec.addMethod(builder.build());",
+            "    }",
+            "",
+            "    private static void makeReadFields(MethodSpec.Builder builder, MethodEntry ent, ClassSerializer serializer, boolean snapshot){",
+            "        Seq<Svar> params = ent.element.params();",
+            "        int snapshotHeaderBytes = Short.BYTES; //length prefix of the final byte array",
+            "",
+            "        //go through each parameter",
+            "        for(int i = 0; i < params.size; i++){",
+            "            Svar var = params.get(i);",
+            "",
+            "            //first argument is skipped as it is always the player caller",
+            "            if(!ent.where.isServer && i == 0){",
+            "                continue;",
+            "            }",
+            "",
+            "            //special case: method can be called from anywhere to anywhere",
+            "            //thus, only read the player when the CLIENT is receiving data, since the client is the only one who cares about the player anyway",
+            "            boolean writePlayerSkipCheck = ent.where == Loc.both && i == 0;",
+            "",
+            "            if(writePlayerSkipCheck){ //write begin check",
+            "                builder.beginControlFlow(\"if(mindustry.Vars.net.client())\");",
+            "            }",
+            "",
+            "            //full type name of parameter",
+            "            String typeName = var.mirror().toString();",
+            "            //name of parameter",
+            "            String varName = var.name();",
+            "            //capitalized version of type name for reading primitives",
+            "            String pname = typeName.equals(\"boolean\") ? \"bool\" : typeName.charAt(0) + \"\";",
+            "",
+            "            //write primitives automatically",
+            "            if(BaseProcessor.isPrimitive(typeName)){",
+            "                builder.addStatement(\"$L = READ.$L()\", varName, pname);",
+            "                if(snapshot){",
+            "                    snapshotHeaderBytes += switch(typeName){",
+            "                        case \"boolean\", \"byte\" -> Byte.BYTES;",
+            "                        case \"short\" -> Short.BYTES;",
+            "                        case \"int\", \"float\" -> Integer.BYTES;",
+            "                        case \"long\" -> Long.BYTES;",
+            "                        default -> throw new IllegalStateException(\"Unexpected snapshot field: \" + typeName);",
+            "                    };",
+            "                }",
+            "            }else if(snapshot){",
+            "                if(!typeName.equals(\"byte[]\") || i != params.size - 1){",
+            "                    throw new IllegalStateException(\"Unexpected snapshot payload: \" + ent.targetMethod);",
+            "                }",
+            "",
+            "                builder.addStatement(\"int payloadLength = READ.s()\");",
+            "                builder.addStatement(\"int remaining = LENGTH - $L\", snapshotHeaderBytes);",
+            "                builder.beginControlFlow(\"if(payloadLength < 0 || payloadLength > remaining)\");",
+            "                builder.addStatement(\"throw new IllegalArgumentException($S + payloadLength)\", \"Invalid snapshot payload length: \");",
+            "                builder.endControlFlow();",
+            "                builder.addStatement(\"$L = payloadLength == 0 ? NODATA : READ.b(payloadLength)\", varName);",
+            "                builder.addStatement(\"READ.skip(remaining - payloadLength)\");",
+            "            }else{",
+            "                //else, try and find a serializer",
+            "                String ser = serializer.getNetReader(typeName.replace(\"mindustry.gen.\", \"\"), SerializerResolver.locate(ent.element.e, var.mirror(), false));",
+            "",
+            "                if(ser == null){ //make sure a serializer exists!",
+            "                    BaseProcessor.err(\"No read method to read class type '\" + typeName + \"' in method \" + ent.targetMethod + \"; \" + serializer.readers, var);",
+            "                }",
+            "",
+            "                //add statement for reading it",
+            "                builder.addStatement(\"$L = $L(READ)\", varName, ser);",
+            "            }",
+            "",
+            "            if(writePlayerSkipCheck){ //write end check",
+            "                builder.endControlFlow();",
+            "            }",
+            "        }",
+            "    }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/net/ArcNetProvider.java",
+      "Edits": [
+        {
+          "Find": [
+            "    final Client client;",
+            "    final Prov<DatagramPacket>"
+          ],
+          "Replace": [
+            "    final Client client;",
+            "    private volatile FlareClientPackets clientPackets;",
+            "    final Prov<DatagramPacket>"
+          ]
+        },
+        {
+          "Find": [
+            "            public void connected(Connection connection){",
+            "                Connect c = new Connect();",
+            "                c.addressTCP = connection.getRemoteAddressTCP().getAddress().getHostAddress();",
+            "                if(connection.getRemoteAddressTCP() != null) c.addressTCP = connection.getRemoteAddressTCP().toString();",
+            "",
+            "                Core.app.post(() -> net.handleClientReceived(c));",
+            "            }",
+            "",
+            "            @Override",
+            "            public void disconnected(Connection connection, DcReason reason){",
+            "                if(connection.getLastProtocolError() != null){",
+            "                    netClient.setQuiet();",
+            "                }",
+            "",
+            "                Disconnect c = new Disconnect();",
+            "                c.reason = reason.toString();",
+            "                Core.app.post(() -> net.handleClientReceived(c));",
+            "            }",
+            "",
+            "            @Override",
+            "            public void received(Connection connection, Object object){",
+            "                if(!(object instanceof Packet p)) return;",
+            "",
+            "                Core.app.post(() -> {",
+            "                    try{",
+            "                        net.handleClientReceived(p);",
+            "                    }catch(Throwable e){",
+            "                        net.handleException(e);",
+            "                    }",
+            "                });",
+            "",
+            "            }"
+          ],
+          "Replace": [
+            "            public synchronized void connected(Connection connection){",
+            "                Connect c = new Connect();",
+            "                c.addressTCP = connection.getRemoteAddressTCP().getAddress().getHostAddress();",
+            "                if(connection.getRemoteAddressTCP() != null) c.addressTCP = connection.getRemoteAddressTCP().toString();",
+            "",
+            "                var incoming = new FlareClientPackets();",
+            "                clientPackets = incoming;",
+            "                incoming.post(c);",
+            "            }",
+            "",
+            "            @Override",
+            "            public synchronized void disconnected(Connection connection, DcReason reason){",
+            "                var incoming = clientPackets;",
+            "                clientPackets = null;",
+            "                if(incoming == null) return;",
+            "",
+            "                boolean quiet = connection.getLastProtocolError() != null;",
+            "                Disconnect c = new Disconnect();",
+            "                c.reason = reason.toString();",
+            "                incoming.finish(() -> {",
+            "                    if(quiet) netClient.setQuiet();",
+            "                    net.handleClientReceived(c);",
+            "                });",
+            "            }",
+            "",
+            "            @Override",
+            "            public void received(Connection connection, Object object){",
+            "                var incoming = clientPackets;",
+            "                if(incoming != null && object instanceof Packet p) incoming.post(p);",
+            "            }"
+          ]
+        },
+        {
+          "Find": [
+            "    public void disconnectClient(){",
+            "        clientUdpErrorRate.reset();",
+            "        client.close();",
+            "    }"
+          ],
+          "Replace": [
+            "    public void disconnectClient(){",
+            "        clientUdpErrorRate.reset();",
+            "        var incoming = clientPackets;",
+            "        if(incoming != null) incoming.cancel();",
+            "        client.close();",
+            "    }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "desktop/src/mindustry/desktop/steam/SNet.java",
+      "Edits": [
+        {
+          "Find": [
+            "    final ByteBuffer netReadBuffer = ByteBuffer.allocateDirect(16384);",
+            "    final ByteBuffer netReadBufferCopy = ByteBuffer.allocate(netReadBuffer.capacity());",
+            "    Thread readThread;",
+            "    volatile boolean running;"
+          ],
+          "Replace": [
+            "    private volatile Thread readThread;",
+            "    private FlareClientPackets clientPackets;"
+          ]
+        },
+        {
+          "Find": [
+            "    void stopNetThread(){",
+            "        if(readThread != null){",
+            "            running = false;",
+            "            readThread.interrupt();",
+            "            readThread = null;",
+            "        }",
+            "    }",
+            "",
+            "    void startNetThread(){",
+            "        stopNetThread();",
+            "",
+            "        running = true;",
+            "        readThread = new Thread(this::readLoop, \"steam-net-read\");",
+            "        readThread.setDaemon(true);",
+            "        readThread.start();",
+            "    }",
+            "",
+            "    void readLoop(){",
+            "        while(running){",
+            "            boolean readAny = false;",
+            "",
+            "            try{",
+            "                if(net.server()){",
+            "                    for(SteamConnection con : connections){",
+            "                        readAny |= pollConnection(con.connection, con);",
+            "                    }",
+            "",
+            "                }else{",
+            "                    Connection cc = clientConnection;",
+            "                    if(cc != null) readAny |= pollConnection(cc, null);",
+            "                }",
+            "            }catch(Exception e){",
+            "                Core.app.post(() -> {",
+            "                    if(net.server()){",
+            "                        Log.err(e);",
+            "                    }else{",
+            "                        net.showError(e);",
+            "                    }",
+            "                });",
+            "            }",
+            "",
+            "            if(!readAny){",
+            "                try{",
+            "                    Thread.sleep(15);",
+            "                }catch(InterruptedException ignored){",
+            "                    return; //thread stopped",
+            "                }",
+            "            }",
+            "        }",
+            "    }",
+            "",
+            "    /**",
+            "     * Drains all currently-pending messages on one connection.",
+            "     * @return true if anything was read.",
+            "     * */",
+            "    boolean pollConnection(Connection connection, SteamConnection con) throws Exception{",
+            "        boolean readAny = false;",
+            "        int length;",
+            "",
+            "        while((length = snet.receiveMessageOnConnection(connection, netReadBuffer.clear())) != 0){",
+            "            readAny = true;",
+            "",
+            "            //lz4 chokes on direct buffers",
+            "            netReadBufferCopy.position(0).limit(length);",
+            "            netReadBufferCopy.put(0, netReadBuffer, 0, length);",
+            "",
+            "            Object output = serializer.read(netReadBufferCopy);",
+            "            if(!(output instanceof Packet pack)) continue;",
+            "",
+            "            Core.app.post(() -> {",
+            "                if(net.server()){",
+            "                    try{",
+            "                        net.handleServerReceived(con, pack);",
+            "                    }catch(Throwable t){",
+            "                        Log.err(t);",
+            "                    }",
+            "                }else{",
+            "                    try{",
+            "                        net.handleClientReceived(pack);",
+            "                    }catch(Throwable t){",
+            "                        net.handleException(t);",
+            "                    }",
+            "                }",
+            "            });",
+            "        }",
+            "",
+            "        if(con != null){",
+            "            con.pollWrites();",
+            "        }",
+            "",
+            "        return readAny;",
+            "    }"
+          ],
+          "Replace": [
+            "    void stopNetThread(){",
+            "        Thread previous = readThread;",
+            "        readThread = null;",
+            "        if(previous != null) previous.interrupt();",
+            "    }",
+            "",
+            "    void startNetThread(Connection peer, FlareClientPackets incoming){",
+            "        stopNetThread();",
+            "",
+            "        Thread thread = new Thread(() -> readLoop(peer, incoming), \"steam-net-read\");",
+            "        thread.setDaemon(true);",
+            "        readThread = thread;",
+            "        thread.start();",
+            "    }",
+            "",
+            "    void readLoop(Connection peer, FlareClientPackets incoming){",
+            "        Thread thread = Thread.currentThread();",
+            "        ByteBuffer readBuffer = ByteBuffer.allocateDirect(16384);",
+            "        ByteBuffer heapBuffer = ByteBuffer.allocate(readBuffer.capacity());",
+            "        long lastReceive = System.nanoTime();",
+            "",
+            "        while(readThread == thread){",
+            "            boolean readAny = false;",
+            "            try{",
+            "                if(incoming != null){",
+            "                    readAny = pollConnection(peer, null, incoming, readBuffer, heapBuffer);",
+            "                }else{",
+            "                    for(SteamConnection con : connections){",
+            "                        readAny |= pollConnection(con.connection, con, null, readBuffer, heapBuffer);",
+            "                    }",
+            "                }",
+            "            }catch(Exception e){",
+            "                if(incoming == null){",
+            "                    Core.app.post(() -> Log.err(e));",
+            "                }else{",
+            "                    incoming.postAfterPackets(() -> {",
+            "                        if(readThread == thread) net.showError(e);",
+            "                    });",
+            "                }",
+            "            }",
+            "",
+            "            if(readAny){",
+            "                lastReceive = System.nanoTime();",
+            "                continue;",
+            "            }",
+            "",
+            "            long idleMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - lastReceive);",
+            "            try{",
+            "                Thread.sleep(incoming == null ? 15 : clientPollDelayMillis(idleMillis));",
+            "            }catch(InterruptedException ignored){",
+            "                return;",
+            "            }",
+            "        }",
+            "    }",
+            "",
+            "    static int clientPollDelayMillis(long idleMillis){",
+            "        if(!mindustry.graphics.LauncherMods.improvedComputationEnabled()) return 15;",
+            "        if(idleMillis < 300) return 3;",
+            "        if(idleMillis < 1000) return 8;",
+            "        return 15;",
+            "    }",
+            "",
+            "    /** Drains the currently pending messages on one connection. */",
+            "    boolean pollConnection(Connection connection, SteamConnection con, FlareClientPackets incoming,",
+            "                           ByteBuffer readBuffer, ByteBuffer heapBuffer) throws Exception{",
+            "        Thread thread = Thread.currentThread();",
+            "        boolean readAny = false;",
+            "        int length;",
+            "",
+            "        while(readThread == thread && (length = snet.receiveMessageOnConnection(connection, readBuffer.clear())) != 0){",
+            "            readAny = true;",
+            "",
+            "            //The packet serializer needs a heap buffer.",
+            "            heapBuffer.position(0).limit(length);",
+            "            heapBuffer.put(0, readBuffer, 0, length);",
+            "",
+            "            Object output = serializer.read(heapBuffer);",
+            "            if(!(output instanceof Packet pack)) continue;",
+            "",
+            "            if(incoming != null){",
+            "                incoming.post(pack);",
+            "            }else{",
+            "                Core.app.post(() -> {",
+            "                    if(!net.server()) return;",
+            "                    try{",
+            "                        net.handleServerReceived(con, pack);",
+            "                    }catch(Throwable t){",
+            "                        Log.err(t);",
+            "                    }",
+            "                });",
+            "            }",
+            "        }",
+            "",
+            "        if(con != null && readThread == thread){",
+            "            con.pollWrites();",
+            "        }",
+            "",
+            "        return readAny;",
+            "    }",
+            "",
+            "    private void cancelClientPackets(){",
+            "        var incoming = clientPackets;",
+            "        clientPackets = null;",
+            "        if(incoming != null) incoming.cancel();",
+            "    }"
+          ]
+        },
+        {
+          "Find": [
+            "    public void disconnectClient(){",
+            "        stopNetThread();",
+            "",
+            "        if(isSteamClient()){"
+          ],
+          "Replace": [
+            "    public void disconnectClient(){",
+            "        stopNetThread();",
+            "        cancelClientPackets();",
+            "",
+            "        if(isSteamClient()){"
+          ]
+        },
+        {
+          "Find": [
+            "        startNetThread();",
+            "    }",
+            "",
+            "    public void updateLobby(){"
+          ],
+          "Replace": [
+            "        startNetThread(null, null);",
+            "    }",
+            "",
+            "    public void updateLobby(){"
+          ]
+        },
+        {
+          "Find": [
+            "        if(clientConnection != null){",
+            "            Log.info(\"onLobbyEnter fired with an existing clientConnection @, closing it before reconnecting.\", clientConnection);",
+            "            snet.closeConnection(clientConnection, 0, false);"
+          ],
+          "Replace": [
+            "        if(clientConnection != null){",
+            "            Log.info(\"onLobbyEnter fired with an existing clientConnection @, closing it before reconnecting.\", clientConnection);",
+            "            stopNetThread();",
+            "            cancelClientPackets();",
+            "            snet.closeConnection(clientConnection, 0, false);"
+          ]
+        },
+        {
+          "Find": [
+            "            }else if(currentServer != null && remote.getAccountID() == currentServer.getAccountID()){",
+            "                if(state == ConnectionState.Connected && prevState != ConnectionState.Connected){",
+            "                    startNetThread();",
+            "",
+            "                    if(joinCallback != null){",
+            "                        joinCallback.run();",
+            "                        joinCallback = null;",
+            "                    }",
+            "",
+            "                    Connect con = new Connect();",
+            "                    con.addressTCP = \"steam:\" + currentServer.getAccountID();",
+            "",
+            "                    net.setClientConnected();",
+            "                    net.handleClientReceived(con);",
+            "                }else if(state == ConnectionState.ClosedByPeer || state == ConnectionState.ProblemDetectedLocally){",
+            "                    Log.info(\"Disconnected! @: @\", remote.getAccountID(), state);",
+            "",
+            "                    Core.app.post(() -> {",
+            "                        ui.loadfrag.hide();",
+            "                        ui.showErrorMessage(Core.bundle.format(\"disconnect.reason\", state.name()));",
+            "                        net.handleClientReceived(new Disconnect());",
+            "                        currentServer = null;",
+            "                        clientConnection = null;",
+            "                    });",
+            "                }",
+            "            }"
+          ],
+          "Replace": [
+            "            }else if(connection.equals(clientConnection) && currentServer != null && remote.getAccountID() == currentServer.getAccountID()){",
+            "                if(state == ConnectionState.Connected && prevState != ConnectionState.Connected){",
+            "                    var incoming = new FlareClientPackets();",
+            "                    clientPackets = incoming;",
+            "",
+            "                    if(joinCallback != null){",
+            "                        joinCallback.run();",
+            "                        joinCallback = null;",
+            "                    }",
+            "",
+            "                    Connect con = new Connect();",
+            "                    con.addressTCP = \"steam:\" + currentServer.getAccountID();",
+            "",
+            "                    net.setClientConnected();",
+            "                    net.handleClientReceived(con);",
+            "                    if(connection.equals(clientConnection) && clientPackets == incoming){",
+            "                        startNetThread(connection, incoming);",
+            "                    }",
+            "                }else if(state == ConnectionState.ClosedByPeer || state == ConnectionState.ProblemDetectedLocally){",
+            "                    Log.info(\"Disconnected! @: @\", remote.getAccountID(), state);",
+            "                    stopNetThread();",
+            "                    Runnable disconnected = () -> {",
+            "                        if(!connection.equals(clientConnection)) return;",
+            "",
+            "                        ui.loadfrag.hide();",
+            "                        ui.showErrorMessage(Core.bundle.format(\"disconnect.reason\", state.name()));",
+            "                        net.handleClientReceived(new Disconnect());",
+            "                        currentServer = null;",
+            "                        clientConnection = null;",
+            "                        clientPackets = null;",
+            "                    };",
+            "",
+            "                    var incoming = clientPackets;",
+            "                    if(incoming == null){",
+            "                        Core.app.post(disconnected);",
+            "                    }else{",
+            "                        incoming.finish(disconnected);",
+            "                    }",
+            "                }",
+            "            }"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/assets/bundles/bundle.properties",
+      "Edits": [
+        {
+          "Find": [
+            "launcher.mods.optimization.name = Optimization"
+          ],
+          "Replace": [
+            "launcher.mods.optimization.name = Optimization",
+            "launcher.mods.computation.name = Improved Computation",
+            "launcher.mods.computation.description = Optimizes multiplayer data handling and improves simulation timing."
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/assets/bundles/bundle_ko.properties",
+      "Edits": [
+        {
+          "Find": [
+            "launcher.mods.optimization.name = 최적화"
+          ],
+          "Replace": [
+            "launcher.mods.optimization.name = 최적화",
+            "launcher.mods.computation.name = 개선된 계산",
+            "launcher.mods.computation.description = 멀티플레이 수신과 게임 시뮬레이션을 개선합니다"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/assets/bundles/bundle_zh_CN.properties",
+      "Edits": [
+        {
+          "Find": [
+            "launcher.mods.optimization.name = 性能优化"
+          ],
+          "Replace": [
+            "launcher.mods.optimization.name = 性能优化",
+            "launcher.mods.computation.name = 计算增强",
+            "launcher.mods.computation.description = 优化多人游戏的数据接收处理，改进游戏模拟计时。"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/game/Universe.java",
+      "Edits": [
+        {
+          "Find": [
+            "    public void clearLoadoutInfo(){"
+          ],
+          "Replace": [
+            "    public boolean isTurnDue(){",
+            "        return turnCounter + 1f >= turnDuration;",
+            "    }",
+            "",
+            "    public void clearLoadoutInfo(){"
+          ]
+        }
+      ]
     }
   ],
   "WindowsSources": [
+    { "Path": "core/src/mindustry/net/FlareClientPackets.java", "Asset": "FlareClientPackets.java" },
     { "Path": "core/src/mindustry/ui/dialogs/FlareFolders.java", "Asset": "FlareFolders.java" },
     { "Path": "core/src/mindustry/core/FlareUiScale.java", "Asset": "FlareUiScale.java" },
     { "Path": "core/src/mindustry/ui/FlareFonts.java", "Asset": "FlareFonts.java" },
@@ -6317,7 +7520,11 @@
     { "Path": "core/assets/shaders/nis.comp", "Asset": "nis.comp" },
     { "Path": "core/assets/shaders/nis-coefficients.txt", "Asset": "nis-coefficients.txt" },
     { "Path": "core/src/mindustry/core/FlareTime.java", "Asset": "FlareTime.java" },
-    { "Path": "core/src/mindustry/graphics/FlarePresentation.java", "Asset": "FlarePresentation.java" }
+    { "Path": "core/src/mindustry/graphics/FlarePresentation.java", "Asset": "FlarePresentation.java" },
+    {
+      "Path": "core/src/mindustry/world/blocks/defense/turrets/FlareTurretShots.java",
+      "Asset": "FlareTurretShots.java"
+    }
   ],
   "Sources": [
     {

@@ -48,6 +48,7 @@ public final class FlareTime{
     private FlareTime(){}
 
     public static void install(){
+        mindustry.world.blocks.defense.turrets.FlareTurretShots.install();
         Events.on(ResetEvent.class, event -> {
             restoredRandom = false;
             reset();
@@ -155,7 +156,8 @@ public final class FlareTime{
         pending = Math.min(backlogLimit, pending + Math.max(0, elapsed) * ticksPerSecond * multiplier(level));
         while(pending + 1e-9 >= 1 && state.isPlaying() && generation == worldGeneration){
             if(frameTicks > 0 && Time.timeSinceNanos(now) >= frameBudget) break;
-            if(state.isCampaign() && !FlareInvasions.canAdvance(universe.isTurnDue())) break;
+            if(!LauncherMods.improvedComputationEnabled() && state.isCampaign() &&
+                !FlareInvasions.canAdvance(universe.isTurnDue())) break;
             pending = Math.max(0, pending - 1);
             runStep(worldUpdate, true);
             if(generation != worldGeneration) return;

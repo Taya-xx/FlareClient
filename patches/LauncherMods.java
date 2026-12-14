@@ -22,6 +22,7 @@ import static mindustry.Vars.mobile;
 
 public final class LauncherMods{
     private static final Toggle optimization = new Toggle("optimization");
+    private static final Toggle improvedComputation = new Toggle("improved-computation");
     private static final Toggle squads = new Toggle("squads");
     private static final Toggle squadCounts = new Toggle("squad-counts");
     private static final Toggle campaign = new Toggle("campaign", false);
@@ -87,6 +88,7 @@ public final class LauncherMods{
 
     public static void loadSettings(){
         optimization.load();
+        improvedComputation.load();
         squads.load();
         squadCounts.load();
         campaign.load();
@@ -120,6 +122,15 @@ public final class LauncherMods{
 
     public static void updateZoomDetail(){
         distant = !Lod.l2;
+    }
+
+    public static boolean improvedComputationEnabled(){
+        return improvedComputation.enabled;
+    }
+
+    /** The isolated defense receives setting changes from the foreground. */
+    public static void setWorkerComputation(boolean enabled){
+        improvedComputation.enabled = enabled;
     }
 
     public static boolean squadsEnabled(){
@@ -254,6 +265,7 @@ public final class LauncherMods{
             new ModCard("campaign", campaign, LauncherMods::showCampaignSettings)
         );
         if(!mobile){
+            entries.insert(1, new ModCard("computation", improvedComputation, null));
             entries.add(new ModCard("original-menu", originalMenu, null));
             entries.add(new ModCard("visibility", visibility, LauncherMods::showVisibilitySettings));
             entries.add(new ModCard("time", timeControl, null));
@@ -480,7 +492,7 @@ public final class LauncherMods{
     private static final class Toggle{
         final String key;
         final boolean defaultValue;
-        boolean enabled;
+        volatile boolean enabled;
 
         Toggle(String key){
             this(key, true);

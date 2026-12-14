@@ -18,8 +18,9 @@ import static java.nio.file.StandardCopyOption.*;
 
 /** Keeps the campaign save owned by the foreground game while another process runs a defense. */
 public final class FlareInvasions{
-    static final int commandHeaderSize = Long.BYTES + 1 + 2 * Integer.BYTES;
+    static final int commandHeaderSize = Long.BYTES + 1 + 3 * Integer.BYTES;
     static final int deliverySize = Long.BYTES + 2 * Integer.BYTES;
+    static final int unchangedImports = -1, disableLiveImports = -2;
 
     private static final ObjectMap<Sector, Defense> defenses = new ObjectMap<>();
     private static final ObjectSet<Sector> failed = new ObjectSet<>();
@@ -78,6 +79,7 @@ public final class FlareInvasions{
         if(!enabled) return;
 
         advance(elapsedTicks);
+        boolean improved = LauncherMods.improvedComputationEnabled();
         long now = Time.nanos();
         var iterator = defenses.entries();
         while(iterator.hasNext()){
@@ -96,7 +98,8 @@ public final class FlareInvasions{
             if(stopped || (defense.sentTicks > defense.completedTicks && now - defense.lastProgress > workerStallTimeout)){
                 iterator.remove();
                 abandon(defense, null);
-            }else if(defense.flush || (long)defense.clock - defense.sentTicks >= commandInterval){
+            }else if(defense.sentComputation != improved || (!improved && defense.flush) ||
+                (long)defense.clock - defense.sentTicks >= commandInterval){
                 try{
                     send(defense, false);
                 }catch(IOException error){
@@ -318,18 +321,38 @@ public final class FlareInvasions{
         // Append to an open file so the worker never races a replacement on Windows.
         DataOutputStream file = defense.commands;
         int deliveryCount = defense.deliveries.size;
+        boolean improved = LauncherMods.improvedComputationEnabled();
+        float[] rates = null;
+        if(improved){
+            defense.sector.info.refreshImportRates(defense.sector.planet);
+            rates = defense.sector.info.getImportRates(defense.sector.planet);
+        }
+        boolean changedRates = improved && !Arrays.equals(rates, defense.sentImportRates);
+        int importCount = unchangedImports;
+        if(changedRates){
+            importCount = defense.importItems.size;
+        }else if(!improved && defense.sentComputation){
+            importCount = disableLiveImports;
+        }
         file.writeLong(ticks);
         file.writeBoolean(stop);
         file.writeInt(defense.sector.save.isAutosave() && !disableSave
             ? Math.max(1, Core.settings.getInt("saveinterval", 60)) : 0);
         file.writeInt(deliveryCount - defense.sentDeliveries);
+        file.writeInt(importCount);
         for(int index = defense.sentDeliveries; index < deliveryCount; index++){
             Delivery delivery = defense.deliveries.get(index);
             file.writeLong(delivery.tick);
             file.writeInt(delivery.item);
             file.writeInt(delivery.amount);
         }
+        if(changedRates){
+            for(Item item : defense.importItems) file.writeFloat(rates[item.id]);
+        }
         file.flush();
+        if(changedRates) defense.sentImportRates = rates.clone();
+        if(!improved) defense.sentImportRates = null;
+        defense.sentComputation = improved;
         if(ticks > defense.sentTicks && defense.sentTicks == defense.completedTicks){
             defense.lastProgress = Time.nanos();
         }
@@ -357,19 +380,25 @@ public final class FlareInvasions{
         }
     }
 
+    static Seq<Item> importItems(){
+        return content.items().copy().sortComparing(item -> item.name);
+    }
+
     record Delivery(long tick, int item, int amount){}
 
     private static final class Defense{
         final Sector sector;
         final Fi directory;
         final Seq<Delivery> deliveries = new Seq<>();
+        final Seq<Item> importItems = importItems();
+        float[] sentImportRates;
         final DataOutputStream commands;
         Worker worker;
         RandomAccessFile progress;
         double clock;
+        boolean sentComputation, flush;
         long sentTicks, completedTicks, lastProgress, progressPosition = -1;
         int sentDeliveries;
-        boolean flush;
 
         Defense(Sector sector, Fi directory) throws IOException{
             this.sector = sector;
