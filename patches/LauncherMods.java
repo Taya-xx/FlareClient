@@ -25,6 +25,9 @@ public final class LauncherMods{
     private static final Toggle squads = new Toggle("squads");
     private static final Toggle squadCounts = new Toggle("squad-counts");
     private static final Toggle campaign = new Toggle("campaign", false);
+    private static final Toggle folders = new Toggle("folders");
+    private static final Toggle schematicFolders = new Toggle("folders-schematics");
+    private static final Toggle mapFolders = new Toggle("folders-maps");
     private static final Toggle campaignMining = new Toggle("campaign-mining");
     private static final Toggle campaignInvasions = new Toggle("campaign-invasions");
     private static final Toggle originalMenu = new Toggle("original-menu", false);
@@ -36,6 +39,11 @@ public final class LauncherMods{
     private static final Toggle graphics = new Toggle("graphics", false);
     private static final Toggle cpuPerformance = new Toggle("graphics-cpu-performance", false);
     private static final Toggle fastCores = new Toggle("graphics-fast-cores", false);
+    private static final Toggle backgroundLimit = new Toggle("graphics-heat-background", false);
+    private static final Toggle skipBloom = new Toggle("graphics-heat-bloom", false);
+    private static final String heatLimitKey = "launcher-mod-graphics-heat-fps";
+    private static final int[] heatLimits = {0, 60, 45, 30};
+    private static int heatLimit;
     private static final String nisModeKey = "launcher-mod-graphics-nis-mode";
     private static final String nisSharpnessKey = "launcher-mod-graphics-nis-sharpness";
     private static final NisMode[] nisModes = NisMode.values();
@@ -82,6 +90,9 @@ public final class LauncherMods{
         squads.load();
         squadCounts.load();
         campaign.load();
+        folders.load();
+        schematicFolders.load();
+        mapFolders.load();
         campaignMining.load();
         campaignInvasions.load();
         originalMenu.load();
@@ -94,6 +105,14 @@ public final class LauncherMods{
         cpuPerformance.load();
         fastCores.load();
         dlss.load();
+        backgroundLimit.load();
+        skipBloom.load();
+        heatLimit = switch(Core.settings.getInt(heatLimitKey, 0)){
+            case 30 -> 30;
+            case 45 -> 45;
+            case 60 -> 60;
+            default -> 0;
+        };
         selectedNisMode = nisModes[Mathf.clamp(Core.settings.getInt(nisModeKey, 0), 0, nisModes.length - 1)];
         nisSharpness = Mathf.clamp(Core.settings.getInt(nisSharpnessKey, 50), 0, 100);
         for(var detail : Detail.values()) detail.toggle.load();
@@ -119,12 +138,24 @@ public final class LauncherMods{
         return campaign.enabled && campaignInvasions.enabled;
     }
 
+    public static boolean schematicFoldersEnabled(){
+        return !mobile && folders.enabled && schematicFolders.enabled;
+    }
+
+    public static boolean mapFoldersEnabled(){
+        return !mobile && folders.enabled && mapFolders.enabled;
+    }
+
     public static boolean originalMenuEnabled(){
         return !mobile && originalMenu.enabled;
     }
 
+    public static boolean visibilityEnabled(){
+        return visibility.enabled;
+    }
+
     public static boolean enemyTurretRangeEnabled(){
-        return visibility.enabled && enemyTurretRange.enabled;
+        return visibilityEnabled() && enemyTurretRange.enabled;
     }
 
     public static boolean timeControlEnabled(){
@@ -191,6 +222,17 @@ public final class LauncherMods{
         return graphics.enabled && fastCoresAvailable && fastCores.enabled;
     }
 
+    public static int heatFrameLimit(int configured, boolean idleInBackground){
+        if(!graphics.enabled) return configured;
+        int limit = backgroundLimit.enabled && idleInBackground ? 15 : heatLimit;
+        if(limit == 0) return configured;
+        return configured > 0 && configured <= 240 ? Math.min(configured, limit) : limit;
+    }
+
+    public static boolean skipBloom(){
+        return graphics.enabled && skipBloom.enabled;
+    }
+
     /** Substitutes a no-op effect without changing the caller's evaluation of its arguments. */
     public static Effect visibleEffect(Effect effect){
         return effectAtDistance(effect, Detail.blocks);
@@ -215,9 +257,8 @@ public final class LauncherMods{
             entries.add(new ModCard("original-menu", originalMenu, null));
             entries.add(new ModCard("visibility", visibility, LauncherMods::showVisibilitySettings));
             entries.add(new ModCard("time", timeControl, null));
-            if(lowLatencyAvailable || sharpenAvailable || upscalingAvailable || cpuPerformanceAvailable || fastCoresAvailable || dlssAvailable){
-                entries.add(new ModCard("graphics", graphics, LauncherMods::showGraphicsSettings));
-            }
+            entries.add(new ModCard("graphics", graphics, LauncherMods::showGraphicsSettings));
+            entries.add(new ModCard("folders", folders, LauncherMods::showFolderSettings));
         }
         Runnable layout = () -> {
             dialog.cont.clear();
@@ -317,7 +358,7 @@ public final class LauncherMods{
         float width = Math.min(350f, availableWidth());
         addOption(dialog.cont, text("campaign.mining"), campaignMining, width);
         if(FlareInvasions.available()) addOption(dialog.cont, text("campaign.invasions"), campaignInvasions, width);
-        dialog.cont.add(text("optimization.singleplayer")).color(Color.lightGray).left().row();
+        dialog.cont.add(text("campaign.scope")).color(Color.lightGray).wrap().width(width).left().row();
         dialog.addCloseButton();
         dialog.show();
     }
@@ -330,6 +371,7 @@ public final class LauncherMods{
             dialog.cont.pane(options -> {
                 options.left().top().margin(12f);
                 float contentWidth = width - 34f;
+                heatOptions(options, contentWidth);
                 if(lowLatencyAvailable || sharpenAvailable || upscalingAvailable || dlssAvailable){
                     heading(options, text("graphics.gpu"));
                     if(lowLatencyAvailable) addOption(options, text("low-latency.name"), lowLatency, contentWidth);
@@ -347,6 +389,27 @@ public final class LauncherMods{
         layout.run();
         dialog.addCloseButton();
         dialog.show();
+    }
+
+    private static void heatOptions(Table options, float width){
+        heading(options, text("graphics.heat"));
+        options.add(text("graphics.heat.fps")).wrap().width(width).left().padBottom(4f).row();
+        options.table(limits -> {
+            for(int i = 0; i < heatLimits.length; i++){
+                int limit = heatLimits[i];
+                String label = limit == 0 ? text("graphics.heat.default") : limit + " FPS";
+                limits.button(label, Styles.flatTogglet, () -> {
+                    if(heatLimit == limit) return;
+                    heatLimit = limit;
+                    Core.settings.put(heatLimitKey, limit);
+                    Core.settings.manualSave();
+                }).checked(button -> heatLimit == limit).width((width - 8f) / 2f).minHeight(42f).pad(2f);
+                if(i % 2 == 1) limits.row();
+            }
+        }).left().padBottom(6f).row();
+        addOption(options, text("graphics.heat.background"), backgroundLimit, width);
+        addOption(options, text("graphics.heat.bloom"), skipBloom, width);
+        options.add().height(8f).row();
     }
 
     private static void imageScalingOptions(Table options, float width){
@@ -377,6 +440,15 @@ public final class LauncherMods{
             });
             strength.add(slider).growX().height(40f);
         }).width(width).left().padTop(6f).padBottom(12f).row();
+    }
+
+    private static void showFolderSettings(){
+        var dialog = new BaseDialog(text("folders.settings"));
+        float width = Math.min(350f, availableWidth());
+        addOption(dialog.cont, Core.bundle.get("schematics"), schematicFolders, width);
+        addOption(dialog.cont, Core.bundle.get("maps"), mapFolders, width);
+        dialog.addCloseButton();
+        dialog.show();
     }
 
     private static void showVisibilitySettings(){

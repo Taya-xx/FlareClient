@@ -207,8 +207,7 @@ public final class FlareTime{
     }
 
     private static boolean canChangeSpeed(){
-        return LauncherMods.timeControlEnabled() && !net.client() &&
-            (mods == null || !mods.list().contains(mod -> mod.enabled()));
+        return LauncherMods.timeControlEnabled() && !net.client();
     }
 
     static boolean canIncrease(){

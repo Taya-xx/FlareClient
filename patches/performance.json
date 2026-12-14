@@ -1,6 +1,6 @@
 {
   "Tag": "v160.8",
-  "Revision": 45,
+  "Revision": 54,
   "Files": [
     {
       "Path": "core/src/mindustry/game/SectorInfo.java",
@@ -30,13 +30,33 @@
         {
           "Find": [
             "            //refresh core items",
-            "            for(Item item : content.items()){"
+            "            for(Item item : content.items()){",
+            "                updateDelta(item, production, coreDeltas);",
+            "                updateDelta(item, rawProduction, productionDeltas);"
           ],
           "Replace": [
             "            var flareSample = FlareCampaign.beginDeliveryAccounting(this);",
             "            //refresh core items",
             "            for(Item item : content.items()){",
-            "                if(flareSample != null) updateDelta(item, flareSample.deliveries, flareSample.delivered);"
+            "                if(flareSample != null) FlareCampaign.sampleCoreFlow(this, flareSample, item, coreDeltas[item.id]);",
+            "                updateDelta(item, production, coreDeltas[item.id]);",
+            "                updateDelta(item, rawProduction, productionDeltas[item.id]);"
+          ]
+        },
+        {
+          "Find": [
+            "    void updateDelta(Item item, ObjectMap<Item, ExportStat> map, int[] deltas){"
+          ],
+          "Replace": [
+            "    void updateDelta(Item item, ObjectMap<Item, ExportStat> map, int delta){"
+          ]
+        },
+        {
+          "Find": [
+            "        stat.means.add(deltas[item.id]);"
+          ],
+          "Replace": [
+            "        stat.means.add(delta);"
           ]
         },
         {
@@ -48,6 +68,21 @@
             "            FlareCampaign.endDeliveryAccounting(flareSample);",
             "            Arrays.fill(coreDeltas, 0);",
             "            Arrays.fill(productionDeltas, 0);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/mod/Scripts.java",
+      "Edits": [
+        {
+          "Find": [
+            "        run(file.readString(), mod.name + \"/\" + file.name(), true);"
+          ],
+          "Replace": [
+            "        if(!run(file.readString(), mod.name + \"/\" + file.name(), true) && mindustry.game.FlareInvasionWorker.running()){",
+            "            errored = true;",
+            "        }"
           ]
         }
       ]
@@ -144,6 +179,11 @@
             "launcher.mods.graphics.name = Improved Graphics",
             "launcher.mods.graphics.description = Configure image scaling, rendering latency, and CPU scheduling.",
             "launcher.mods.graphics.settings = Improved Graphics Settings",
+            "launcher.mods.graphics.heat = Reduce Heat",
+            "launcher.mods.graphics.heat.fps = Rendering FPS Limit",
+            "launcher.mods.graphics.heat.default = Use Game Setting",
+            "launcher.mods.graphics.heat.background = Limit menus and paused screens to 15 FPS when unfocused",
+            "launcher.mods.graphics.heat.bloom = Disable Bloom",
             "launcher.mods.graphics.gpu = Rendering",
             "launcher.mods.graphics.cpu = CPU",
             "launcher.mods.low-latency.name = Low-Latency Rendering",
@@ -160,10 +200,10 @@
             "launcher.mods.original-menu.name = Original Main Menu",
             "launcher.mods.original-menu.description = Restores Mindustry's original menu layout. The Mods button still opens Game Mods and Flare Mods.",
             "launcher.mods.visibility.name = Improved Visibility",
-            "launcher.mods.visibility.description = Hover over an enemy turret to see its range in its team color.",
+            "launcher.mods.visibility.description = Hover over a turret to see its range. Click during unit command mode to pin or unpin it.",
             "launcher.mods.visibility.settings = Visibility Settings",
             "launcher.mods.visibility.enemy-turret-range = Show enemy turret range",
-            "launcher.mods.time.name = Time Control",
+            "launcher.mods.time.name = Improved Time",
             "launcher.mods.time.description = Use the controls at the top left to change game speed in single-player or in a game you host.",
             "launcher.mods.campaign.name = Improved Campaign",
             "launcher.mods.campaign.description = Simulates attacks on sectors you are away from and counts ordered mining toward sector production.",
@@ -192,7 +232,16 @@
             "launcher.mods.squads.settings = Squad Settings",
             "launcher.mods.squads.counts = Show counts by unit type",
             "launcher.mods.squads.add = Add Squad",
-            "launcher.mods.squads.remove = Remove Squad"
+            "launcher.mods.squads.remove = Remove Squad",
+            "launcher.mods.folders.name = Folder Management",
+            "launcher.mods.folders.description = Drag maps and schematics onto one another to create folders.",
+            "launcher.mods.folders.settings = Folder Management Settings",
+            "launcher.mods.campaign.scope = Available in single-player and games you host",
+            "launcher.folder.new = New Folder",
+            "launcher.folder.edit = Edit Folder",
+            "launcher.folder.dissolve = Dissolve this folder and move its contents to the parent folder?",
+            "launcher.folder.choose-icon = Choose Icon",
+            "launcher.folder.clear-icon = Remove Icon"
           ]
         }
       ]
@@ -230,10 +279,10 @@
             "launcher.mods.original-menu.name = 기본 메인 메뉴",
             "launcher.mods.original-menu.description = Mindustry의 기본 메뉴 배치를 사용합니다. 모드에서는 게임 모드와 플레어 모드를 선택할 수 있습니다.",
             "launcher.mods.visibility.name = 개선된 가시성",
-            "launcher.mods.visibility.description = 적 포탑에 마우스를 올리면 포탑 소속 팀의 색으로 사거리를 표시합니다.",
+            "launcher.mods.visibility.description = 포탑에 마우스를 올리면 사거리가 보입니다. 유닛 명령 모드에서 포탑을 눌러 표시를 고정하거나 해제할 수 있습니다.",
             "launcher.mods.visibility.settings = 개선된 가시성 설정",
             "launcher.mods.visibility.enemy-turret-range = 적 포탑 사거리 표시",
-            "launcher.mods.time.name = 시간 조절",
+            "launcher.mods.time.name = 개선된 시간",
             "launcher.mods.time.description = 싱글플레이나 직접 연 방에서 화면 왼쪽 위의 버튼으로 게임 속도를 조절합니다.",
             "launcher.mods.campaign.name = 개선된 캠페인",
             "launcher.mods.campaign.description = 자리를 비운 지역의 적 침공을 진행하고, 유닛에 내린 채굴 명령을 지역 생산에 반영합니다.",
@@ -262,7 +311,21 @@
             "launcher.mods.squads.settings = 개선된 부대 설정",
             "launcher.mods.squads.counts = 기체별 수량 표시",
             "launcher.mods.squads.add = 부대 추가",
-            "launcher.mods.squads.remove = 부대 삭제"
+            "launcher.mods.squads.remove = 부대 삭제",
+            "launcher.mods.graphics.heat = 발열 줄이기",
+            "launcher.mods.graphics.heat.fps = 렌더링 FPS 상한",
+            "launcher.mods.graphics.heat.default = 게임 설정 사용",
+            "launcher.mods.graphics.heat.background = 창이 비활성 상태일 때 메뉴·일시 정지 화면을 15 FPS로 제한",
+            "launcher.mods.graphics.heat.bloom = 발광 효과(블룸) 끄기",
+            "launcher.mods.folders.name = 폴더 관리",
+            "launcher.mods.folders.description = 맵이나 설계도를 다른 카드에 끌어다 놓아 폴더로 정리합니다.",
+            "launcher.mods.folders.settings = 폴더 관리 설정",
+            "launcher.mods.campaign.scope = 싱글플레이와 직접 연 방에서 적용",
+            "launcher.folder.new = 새 폴더",
+            "launcher.folder.edit = 폴더 수정",
+            "launcher.folder.dissolve = 폴더를 해제하고 내용물을 상위로 이동할까요?",
+            "launcher.folder.choose-icon = 아이콘 선택",
+            "launcher.folder.clear-icon = 아이콘 지우기"
           ]
         }
       ]
@@ -300,10 +363,10 @@
             "launcher.mods.original-menu.name = 原版主菜单",
             "launcher.mods.original-menu.description = 使用 Mindustry 的原版主菜单布局。点击「模组」后仍可选择游戏模组或 Flare 模组。",
             "launcher.mods.visibility.name = 可视性增强",
-            "launcher.mods.visibility.description = 将鼠标移到敌方炮塔上，即可查看以其队伍颜色标示的射程。",
+            "launcher.mods.visibility.description = 将鼠标移到炮塔上即可查看射程。在单位指挥模式下，点击炮塔可固定或取消固定射程显示。",
             "launcher.mods.visibility.settings = 可视性设置",
             "launcher.mods.visibility.enemy-turret-range = 显示敌方炮塔射程",
-            "launcher.mods.time.name = 时间调节",
+            "launcher.mods.time.name = 时间控制增强",
             "launcher.mods.time.description = 在单人游戏或自己创建的房间中，可通过左上角的按钮调整游戏速度。",
             "launcher.mods.campaign.name = 战役改进",
             "launcher.mods.campaign.description = 模拟玩家离开后区块遭受的敌袭，并将已下达的采矿指令计入区块产量。",
@@ -332,7 +395,21 @@
             "launcher.mods.squads.settings = 小队设置",
             "launcher.mods.squads.counts = 显示各类单位的数量",
             "launcher.mods.squads.add = 添加小队",
-            "launcher.mods.squads.remove = 删除小队"
+            "launcher.mods.squads.remove = 删除小队",
+            "launcher.mods.graphics.heat = 降低发热",
+            "launcher.mods.graphics.heat.fps = 渲染帧率上限",
+            "launcher.mods.graphics.heat.default = 使用游戏设置",
+            "launcher.mods.graphics.heat.background = 窗口失焦时，将菜单和暂停画面的帧率限制为 15 FPS",
+            "launcher.mods.graphics.heat.bloom = 关闭泛光",
+            "launcher.mods.folders.name = 文件夹管理",
+            "launcher.mods.folders.description = 将地图或蓝图拖到另一张卡片上，即可创建文件夹。",
+            "launcher.mods.folders.settings = 文件夹管理设置",
+            "launcher.mods.campaign.scope = 适用于单人游戏和由你主持的房间",
+            "launcher.folder.new = 新建文件夹",
+            "launcher.folder.edit = 编辑文件夹",
+            "launcher.folder.dissolve = 要解散此文件夹并将其中的内容移到上一级吗？",
+            "launcher.folder.choose-icon = 选择图标",
+            "launcher.folder.clear-icon = 移除图标"
           ]
         }
       ]
@@ -2329,6 +2406,27 @@
             "                                    squadsWereEnabled[0] = squadsEnabled;",
             "                                    rebuildCommand.run();"
           ]
+        },
+        {
+          "Find": [
+            "    final LauncherSquads launcherSquads = new LauncherSquads();"
+          ],
+          "Replace": [
+            "    final LauncherSquads launcherSquads = new LauncherSquads();",
+            "",
+            "    public boolean recallLauncherSquad(){",
+            "        return launcherSquads.recallShortcut();",
+            "    }"
+          ]
+        },
+        {
+          "Find": [
+            "                mainStack.add(blockCatTable);"
+          ],
+          "Replace": [
+            "                mainStack.add(blockCatTable);",
+            "                wasCommandMode = false;"
+          ]
         }
       ]
     },
@@ -2436,6 +2534,125 @@
             "",
             "        input.drawOverSelect();"
           ]
+        },
+        {
+          "Find": [
+            "    private boolean updatedCores;"
+          ],
+          "Replace": [
+            "    private boolean updatedCores;",
+            "    private final Seq<BaseTurretBuild> pinnedTurrets = new Seq<>();",
+            "    private BaseTurretBuild suppressedTurret;",
+            "    private Team rangeTeam;"
+          ]
+        },
+        {
+          "Find": [
+            "        Events.on(WorldLoadEvent.class, e -> {",
+            "            updatedCores = true;",
+            "        });",
+            "",
+            "        Events.on(CoreChangeEvent.class,"
+          ],
+          "Replace": [
+            "        Events.on(WorldLoadEvent.class, e -> {",
+            "            updatedCores = true;",
+            "            clearTurretRanges();",
+            "        });",
+            "        Events.on(ResetEvent.class, e -> clearTurretRanges());",
+            "",
+            "        Events.on(CoreChangeEvent.class,"
+          ]
+        },
+        {
+          "Find": [
+            "    private void updateCoreEdges(){"
+          ],
+          "Replace": [
+            "    public boolean toggleTurretRange(Building build){",
+            "        if(!LauncherMods.visibilityEnabled() || !(build instanceof BaseTurretBuild turret) || !canShowRange(turret)) return false;",
+            "        updateRangeTeam();",
+            "        if(pinnedTurrets.remove(turret, true)){",
+            "            suppressedTurret = turret;",
+            "        }else{",
+            "            pinnedTurrets.add(turret);",
+            "            suppressedTurret = null;",
+            "        }",
+            "        return true;",
+            "    }",
+            "",
+            "    private boolean canShowRange(BaseTurretBuild turret){",
+            "        return turret.isValid() && turret.team != Team.derelict &&",
+            "            (turret.team == player.team() || LauncherMods.enemyTurretRangeEnabled()) && !turret.inFogTo(player.team());",
+            "    }",
+            "",
+            "    private void clearTurretRanges(){",
+            "        pinnedTurrets.clear();",
+            "        suppressedTurret = null;",
+            "        rangeTeam = null;",
+            "    }",
+            "",
+            "    private void updateRangeTeam(){",
+            "        if(rangeTeam != player.team()){",
+            "            clearTurretRanges();",
+            "            rangeTeam = player.team();",
+            "        }",
+            "    }",
+            "",
+            "    private void drawPinnedTurretRanges(Building hovered){",
+            "        if(!LauncherMods.visibilityEnabled()){",
+            "            clearTurretRanges();",
+            "            return;",
+            "        }",
+            "        updateRangeTeam();",
+            "        if(suppressedTurret != hovered) suppressedTurret = null;",
+            "        pinnedTurrets.removeAll(turret -> !turret.isValid());",
+            "        for(var turret : pinnedTurrets){",
+            "            if(canShowRange(turret)) turret.drawSelect();",
+            "        }",
+            "    }",
+            "",
+            "    private boolean showHoverRange(BaseTurretBuild turret){",
+            "        return turret != suppressedTurret && !pinnedTurrets.contains(turret, true);",
+            "    }",
+            "",
+            "    private void updateCoreEdges(){"
+          ]
+        },
+        {
+          "Find": [
+            "        //draw selected block",
+            "        if(input.block == null && !Core.scene.hasMouse()){",
+            "            Vec2 vec = Core.input.mouseWorld(input.getMouseX(), input.getMouseY());",
+            "            Building build = world.buildWorld(vec.x, vec.y);",
+            "",
+            "            if(build != null && build.team == player.team()){",
+            "                build.drawSelect();"
+          ],
+          "Replace": [
+            "        //draw selected block",
+            "        Building hoveredBuilding = null;",
+            "        if(input.block == null && !Core.scene.hasMouse()){",
+            "            Vec2 vec = Core.input.mouseWorld(input.getMouseX(), input.getMouseY());",
+            "            hoveredBuilding = world.buildWorld(vec.x, vec.y);",
+            "        }",
+            "        drawPinnedTurretRanges(hoveredBuilding);",
+            "",
+            "        if(hoveredBuilding != null){",
+            "            Building build = hoveredBuilding;",
+            "            if(build.team == player.team()){",
+            "                if(!(build instanceof BaseTurretBuild turret) || showHoverRange(turret)) build.drawSelect();"
+          ]
+        },
+        {
+          "Find": [
+            "            }else if(LauncherMods.enemyTurretRangeEnabled() && build instanceof BaseTurretBuild turret && turret.team != Team.derelict && !turret.inFogTo(player.team())){",
+            "                turret.drawSelect();"
+          ],
+          "Replace": [
+            "            }else if(build instanceof BaseTurretBuild turret && canShowRange(turret) && showHoverRange(turret)){",
+            "                turret.drawSelect();"
+          ]
         }
       ]
     },
@@ -2456,6 +2673,29 @@
     {
       "Path": "core/src/mindustry/ClientLauncher.java",
       "Edits": [
+        {
+          "Find": [
+            "        int targetfps = ios ? 0 : Core.settings.getInt(\"fpscap\", 120);"
+          ],
+          "Replace": [
+            "        int configuredFps = ios ? 0 : Core.settings.getInt(\"fpscap\", 120);",
+            "        int targetfps = finished ? platform.adjustFrameLimit(configuredFps) : configuredFps;"
+          ]
+        },
+        {
+          "Find": [
+            "            nextFrame += (1000 * 1000000) / targetfps;"
+          ],
+          "Replace": [
+            "            long interval = 1_000_000_000L / targetfps;",
+            "            nextFrame += interval;",
+            "            if(targetfps != configuredFps){",
+            "                long now = Time.nanos();",
+            "                // Resume from a missed deadline without rendering a burst of catch-up frames.",
+            "                if(nextFrame <= now) nextFrame = now + interval;",
+            "            }"
+          ]
+        },
         {
           "Find": [
             "        if(limitFps){",
@@ -2484,7 +2724,11 @@
             "        return Core.graphics.setFullscreen(fullscreen);",
             "    }",
             "",
-            "    default void endRenderedFrame(){}"
+            "    default void endRenderedFrame(){}",
+            "",
+            "    default int adjustFrameLimit(int configured){",
+            "        return configured;",
+            "    }"
           ]
         }
       ]
@@ -3596,6 +3840,70 @@
             "                }else{",
             "                    Core.camera.position.lerpDelta(panTarget, Core.settings.getBool(\"smoothcamera\") ? 0.08f : 1f);",
             "                }"
+          ]
+        },
+        {
+          "Find": [
+            "        shouldShoot = !scene.hasMouse() && !locked && !state.isEditor();",
+            "",
+            "        if(!locked"
+          ],
+          "Replace": [
+            "        shouldShoot = !scene.hasMouse() && !locked && !state.isEditor();",
+            "",
+            "        boolean squadRecalled = false;",
+            "        if(!locked"
+          ]
+        },
+        {
+          "Find": [
+            "            }else if(input.keyTap(Binding.commandMode)){",
+            "                commandMode = !commandMode;",
+            "            }",
+            "        }else{"
+          ],
+          "Replace": [
+            "            }else if(input.keyTap(Binding.commandMode)){",
+            "                commandMode = !commandMode;",
+            "            }",
+            "            squadRecalled = ui.hudfrag.blockfrag.recallLauncherSquad();",
+            "            if(squadRecalled) commandMode = true;",
+            "        }else{"
+          ]
+        },
+        {
+          "Find": [
+            "        if(commandMode && !scene.hasField() && !scene.hasDialog()){",
+            "            if(input.keyTap(Binding.selectAllUnits)){"
+          ],
+          "Replace": [
+            "        if(commandMode && !squadRecalled && !scene.hasField() && !scene.hasDialog()){",
+            "            if(input.keyTap(Binding.selectAllUnits)){"
+          ]
+        },
+        {
+          "Find": [
+            "        //click: select a single unit",
+            "        if(button == KeyCode.mouseLeft){",
+            "            if(count >= 2){"
+          ],
+          "Replace": [
+            "        //click: select a single unit or toggle the range of a turret under the cursor",
+            "        if(button == KeyCode.mouseLeft){",
+            "            Vec2 cursor = input.mouseWorld(x, y);",
+            "            if(LauncherMods.visibilityEnabled() && selectedCommandUnit(cursor.x, cursor.y) == null &&",
+            "                renderer.overlays.toggleTurretRange(world.buildWorld(cursor.x, cursor.y))) return true;",
+            "",
+            "            if(count >= 2){"
+          ]
+        },
+        {
+          "Find": [
+            "import mindustry.gen.*;"
+          ],
+          "Replace": [
+            "import mindustry.gen.*;",
+            "import mindustry.graphics.LauncherMods;"
           ]
         }
       ]
@@ -5126,9 +5434,11 @@
         },
         {
           "Find": [
+            "        if(bloom != null){",
             "            bloom.resize(graphics.getWidth(), graphics.getHeight());"
           ],
           "Replace": [
+            "        if(bloom != null && !LauncherMods.skipBloom()){",
             "            bloom.resize(flareWorldWidth > 0 ? flareWorldWidth : graphics.getWidth(),",
             "                flareWorldHeight > 0 ? flareWorldHeight : graphics.getHeight());"
           ]
@@ -5187,6 +5497,11 @@
             "    public void update(){",
             "        if(dlss != null) dlss.begin(!inactive && !(steam && SVars.net != null && SVars.net.overlayActive));",
             "        super.update();",
+            "    }",
+            "",
+            "    @Override",
+            "    public int adjustFrameLimit(int configured){",
+            "        return LauncherMods.heatFrameLimit(configured, inactive && (state.isMenu() || state.isPaused()));",
             "    }",
             "",
             "    @Override",
@@ -5253,9 +5568,745 @@
           ]
         }
       ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/MapListDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "    private Seq<Gamemode> modes = new Seq<>();"
+          ],
+          "Replace": [
+            "    private final FlareFolders.Browser folders = new FlareFolders.Browser(FlareFolders.maps(), LauncherMods::mapFoldersEnabled, this::openFolder, this::rebuildMaps);",
+            "    private final ObjectMap<String, MapViewSettings> folderFilters = new ObjectMap<>();",
+            "    private final ObjectMap<String, Seq<Gamemode>> folderModes = new ObjectMap<>();",
+            "    private ScrollPane mapPane;"
+          ]
+        },
+        {
+          "Find": [
+            "        hidden(() -> rulesCache.clear());"
+          ],
+          "Replace": [
+            "        hidden(() -> {",
+            "            rulesCache.clear();",
+            "            folders.clear();",
+            "        });"
+          ]
+        },
+        {
+          "Find": [
+            "        ScrollPane pane = new ScrollPane(mapTable);",
+            "        pane.setFadeScrollBars(false);",
+            "        pane.setScrollingDisabledX(true);"
+          ],
+          "Replace": [
+            "        mapPane = new ScrollPane(mapTable);",
+            "        mapPane.setFadeScrollBars(false);",
+            "        mapPane.setScrollingDisabledX(true);",
+            "        if(folders.enabled()) mapPane.setFlickScroll(false);"
+          ]
+        },
+        {
+          "Find": [
+            "        cont.add(pane).padLeft(28f).uniformX().grow().padBottom(64f);",
+            "    }",
+            "",
+            "    void rebuildMaps(){",
+            "        mapTable.clear();"
+          ],
+          "Replace": [
+            "        cont.add(mapPane).padLeft(28f).uniformX().grow().padBottom(64f);",
+            "    }",
+            "",
+            "    private void openFolder(){",
+            "        searchString = null;",
+            "        searchField.setText(\"\");",
+            "        rebuildMaps();",
+            "        mapPane.setScrollY(0f);",
+            "        mapPane.updateVisualScroll();",
+            "    }",
+            "",
+            "    private MapViewSettings filters(){",
+            "        return folders.location().equals(FlareFolders.root) ? settings : folderFilters.get(folders.location(), MapViewSettings::new);",
+            "    }",
+            "",
+            "    void rebuildMaps(){",
+            "        folders.clear();",
+            "        mapTable.clear();"
+          ]
+        },
+        {
+          "Find": [
+            "        float mapsize = 200f;",
+            "        boolean noMapsShown = true;",
+            "",
+            "        int i = 0;",
+            "",
+            "        Seq<Map> mapList = new Seq<>();",
+            "        Seq<String> activePlanetFilters = settings.planets.select(p -> availablePlanets.contains(p));",
+            "",
+            "        if(settings.showCustom) mapList.addAll(maps.customMaps());",
+            "        if(settings.showBuiltIn) mapList.addAll(maps.defaultMaps());",
+            "        if(settings.showModded) mapList.addAll(maps.moddedMaps());"
+          ],
+          "Replace": [
+            "        float mapsize = 200f, folderHeight = displayType ? 278f : 254f;",
+            "        int i = folders.addNavigation(mapTable, maxwidth, mapsize, folderHeight, 8f, searchString);",
+            "        Seq<Map> mapList = new Seq<>();",
+            "        MapViewSettings filters = filters();",
+            "        Seq<Gamemode> modes = folderModes.get(folders.location(), Seq::new);",
+            "        Seq<String> activePlanetFilters = filters.planets.select(p -> availablePlanets.contains(p));",
+            "",
+            "        if(filters.showCustom) mapList.addAll(maps.customMaps());",
+            "        if(filters.showBuiltIn) mapList.addAll(maps.defaultMaps());",
+            "        if(filters.showModded) mapList.addAll(maps.moddedMaps());"
+          ]
+        },
+        {
+          "Find": [
+            "        for(Map map : mapList){",
+            "",
+            "            boolean invalid = false;"
+          ],
+          "Replace": [
+            "        for(Map map : mapList){",
+            "            String key = FlareFolders.key(map);",
+            "            if(!folders.contains(key)) continue;",
+            "",
+            "            boolean invalid = false;"
+          ]
+        },
+        {
+          "Find": [
+            "            && (!settings.searchAuthor || !map.plainAuthor().toLowerCase().contains(searchString))",
+            "            && (!settings.searchDescription || !map.plainDescription().toLowerCase().contains(searchString))",
+            "            && (!settings.searchModname || !(map.mod == null ? \"\" : Strings.stripColors(map.mod.meta.displayName).toLowerCase()).contains(searchString)))){",
+            "                continue;",
+            "            }",
+            "",
+            "            noMapsShown = false;"
+          ],
+          "Replace": [
+            "            && (!filters.searchAuthor || !map.plainAuthor().toLowerCase().contains(searchString))",
+            "            && (!filters.searchDescription || !map.plainDescription().toLowerCase().contains(searchString))",
+            "            && (!filters.searchModname || !(map.mod == null ? \"\" : Strings.stripColors(map.mod.meta.displayName).toLowerCase()).contains(searchString)))){",
+            "                continue;",
+            "            }"
+          ]
+        },
+        {
+          "Find": [
+            "            i++;",
+            "        }",
+            "",
+            "        if(noMapsShown){",
+            "            mapTable.add(\"@maps.none\");",
+            "        }",
+            "    }",
+            "",
+            "    void showMapFilters(){",
+            "        activeDialog ="
+          ],
+          "Replace": [
+            "            folders.file(button, key);",
+            "            i++;",
+            "        }",
+            "",
+            "        if(folders.empty(i)){",
+            "            mapTable.row();",
+            "            mapTable.add(\"@maps.none\");",
+            "        }",
+            "    }",
+            "",
+            "    void showMapFilters(){",
+            "        MapViewSettings filters = filters();",
+            "        Seq<Gamemode> modes = folderModes.get(folders.location(), Seq::new);",
+            "        activeDialog ="
+          ]
+        },
+        {
+          "Find": [
+            "                                        if(settings.planets.contains(Planets.sun.name)){"
+          ],
+          "Replace": [
+            "                                        if(filters.planets.contains(Planets.sun.name)){"
+          ]
+        },
+        {
+          "Find": [
+            "                                            settings.planets.remove(Planets.sun.name);"
+          ],
+          "Replace": [
+            "                                            filters.planets.remove(Planets.sun.name);"
+          ]
+        },
+        {
+          "Find": [
+            "                                            settings.planets.add(Planets.sun.name);"
+          ],
+          "Replace": [
+            "                                            filters.planets.add(Planets.sun.name);"
+          ]
+        },
+        {
+          "Find": [
+            "                                    }).marginLeft(12f).checked(settings.planets.contains(Planets.sun.name)).row();"
+          ],
+          "Replace": [
+            "                                    }).marginLeft(12f).checked(filters.planets.contains(Planets.sun.name)).row();"
+          ]
+        },
+        {
+          "Find": [
+            "                                            if(settings.planets.contains(planet.name)){"
+          ],
+          "Replace": [
+            "                                            if(filters.planets.contains(planet.name)){"
+          ]
+        },
+        {
+          "Find": [
+            "                                                settings.planets.remove(planet.name);"
+          ],
+          "Replace": [
+            "                                                filters.planets.remove(planet.name);"
+          ]
+        },
+        {
+          "Find": [
+            "                                                settings.planets.add(planet.name);"
+          ],
+          "Replace": [
+            "                                                filters.planets.add(planet.name);"
+          ]
+        },
+        {
+          "Find": [
+            "                                        }).marginLeft(12f).checked(settings.planets.contains(planet.name)).row();"
+          ],
+          "Replace": [
+            "                                        }).marginLeft(12f).checked(filters.planets.contains(planet.name)).row();"
+          ]
+        },
+        {
+          "Find": [
+            "                        }).size(60f).tooltip(\"@editor.filters.planetselect\").checked(b -> settings.planets.find(p -> availablePlanets.contains(p)) != null)"
+          ],
+          "Replace": [
+            "                        }).size(60f).tooltip(\"@editor.filters.planetselect\").checked(b -> filters.planets.find(p -> availablePlanets.contains(p)) != null)"
+          ]
+        },
+        {
+          "Find": [
+            "                                if(mobile) return;",
+            "                                settings.planets.removeAll(p -> availablePlanets.contains(p));",
+            "                                rebuildMaps();"
+          ],
+          "Replace": [
+            "                                if(mobile) return;",
+            "                                filters.planets.removeAll(p -> availablePlanets.contains(p));",
+            "                                rebuildMaps();"
+          ]
+        },
+        {
+          "Find": [
+            "                                settings.planets.removeAll(p -> availablePlanets.contains(p));"
+          ],
+          "Replace": [
+            "                                filters.planets.removeAll(p -> availablePlanets.contains(p));"
+          ]
+        },
+        {
+          "Find": [
+            "                    settings.showCustom = !settings.showCustom;"
+          ],
+          "Replace": [
+            "                    filters.showCustom = !filters.showCustom;"
+          ]
+        },
+        {
+          "Find": [
+            "                }).size(150f, 60f).checked(settings.showCustom);"
+          ],
+          "Replace": [
+            "                }).size(150f, 60f).checked(filters.showCustom);"
+          ]
+        },
+        {
+          "Find": [
+            "                    settings.showBuiltIn = !settings.showBuiltIn;"
+          ],
+          "Replace": [
+            "                    filters.showBuiltIn = !filters.showBuiltIn;"
+          ]
+        },
+        {
+          "Find": [
+            "                }).size(150f, 60f).checked(settings.showBuiltIn);"
+          ],
+          "Replace": [
+            "                }).size(150f, 60f).checked(filters.showBuiltIn);"
+          ]
+        },
+        {
+          "Find": [
+            "                    settings.showModded = !settings.showModded;"
+          ],
+          "Replace": [
+            "                    filters.showModded = !filters.showModded;"
+          ]
+        },
+        {
+          "Find": [
+            "                }).size(150f, 60f).checked(settings.showModded);"
+          ],
+          "Replace": [
+            "                }).size(150f, 60f).checked(filters.showModded);"
+          ]
+        },
+        {
+          "Find": [
+            "                    settings.searchAuthor = !settings.searchAuthor;"
+          ],
+          "Replace": [
+            "                    filters.searchAuthor = !filters.searchAuthor;"
+          ]
+        },
+        {
+          "Find": [
+            "                }).size(150f, 60f).checked(settings.searchAuthor);"
+          ],
+          "Replace": [
+            "                }).size(150f, 60f).checked(filters.searchAuthor);"
+          ]
+        },
+        {
+          "Find": [
+            "                    settings.searchDescription = !settings.searchDescription;"
+          ],
+          "Replace": [
+            "                    filters.searchDescription = !filters.searchDescription;"
+          ]
+        },
+        {
+          "Find": [
+            "                }).size(150f, 60f).checked(settings.searchDescription);"
+          ],
+          "Replace": [
+            "                }).size(150f, 60f).checked(filters.searchDescription);"
+          ]
+        },
+        {
+          "Find": [
+            "                    settings.searchModname = !settings.searchModname;"
+          ],
+          "Replace": [
+            "                    filters.searchModname = !filters.searchModname;"
+          ]
+        },
+        {
+          "Find": [
+            "                }).size(150f, 60f).checked(settings.searchModname);"
+          ],
+          "Replace": [
+            "                }).size(150f, 60f).checked(filters.searchModname);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/SchematicsDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "    private Seq<String> tags, selectedTags = new Seq<>();",
+            "    private boolean checkedTags;"
+          ],
+          "Replace": [
+            "    private final FlareFolders.Browser folders = new FlareFolders.Browser(FlareFolders.schematics(), LauncherMods::schematicFoldersEnabled, this::openFolder, () -> rebuildPane.run());",
+            "    private final ObjectMap<String, Seq<String>> folderTags = new ObjectMap<>();",
+            "    private Seq<String> tags, selectedTags = folderTags.get(FlareFolders.root, Seq::new);",
+            "    private ScrollPane schematicPane;",
+            "    private boolean checkedTags;"
+          ]
+        },
+        {
+          "Find": [
+            "        onResize(this::setup);",
+            "    }",
+            "",
+            "    void setup(){"
+          ],
+          "Replace": [
+            "        hidden(folders::clear);",
+            "        onResize(this::setup);",
+            "    }",
+            "",
+            "    private void openFolder(){",
+            "        selectedTags = folderTags.get(folders.location(), Seq::new);",
+            "        searchField.setText(search = \"\");",
+            "        rebuildTags.run();",
+            "        rebuildPane.run();",
+            "        schematicPane.setScrollY(0f);",
+            "        schematicPane.updateVisualScroll();",
+            "    }",
+            "",
+            "    void setup(){",
+            "        selectedTags = folderTags.get(folders.location(), Seq::new);"
+          ]
+        },
+        {
+          "Find": [
+            "        cont.pane(t -> {",
+            "            t.top();",
+            "",
+            "            t.update("
+          ],
+          "Replace": [
+            "        schematicPane = cont.pane(t -> {",
+            "            t.top();",
+            "",
+            "            t.update("
+          ]
+        },
+        {
+          "Find": [
+            "                t.clear();",
+            "                int i = 0;",
+            "                String searchString"
+          ],
+          "Replace": [
+            "                folders.clear();",
+            "                t.clear();",
+            "                int i = folders.addNavigation(t, cols, 200f, 250f, 4f,",
+            "                    search.isEmpty() ? null : search.toLowerCase(java.util.Locale.ROOT));",
+            "                String searchString"
+          ]
+        },
+        {
+          "Find": [
+            "                for(Schematic s : schematics.all()){",
+            "                    //make sure *tags* fit"
+          ],
+          "Replace": [
+            "                for(Schematic s : schematics.all()){",
+            "                    String key = FlareFolders.key(s);",
+            "                    if(!folders.contains(key)) continue;",
+            "                    //make sure *tags* fit"
+          ]
+        },
+        {
+          "Find": [
+            "                    Button[] sel = {null};",
+            "                    sel[0] = t.button(b -> {"
+          ],
+          "Replace": [
+            "                    if(i > 0 && i % cols == 0) t.row();",
+            "                    i++;",
+            "                    Button[] sel = {null};",
+            "                    sel[0] = t.button(b -> {"
+          ]
+        },
+        {
+          "Find": [
+            "                                            schematics.remove(s);",
+            "                                            rebuildPane.run();"
+          ],
+          "Replace": [
+            "                                            schematics.remove(s);",
+            "                                            FlareFolders.removed(s);",
+            "                                            rebuildPane.run();"
+          ]
+        },
+        {
+          "Find": [
+            "                        b.stack(new SchematicImage(s).setScaling(Scaling.fit), new Table(n -> {"
+          ],
+          "Replace": [
+            "                        b.stack(new SchematicImage(s).setScaling(Scaling.fit), new Table(n -> {"
+          ]
+        },
+        {
+          "Find": [
+            "                        })).size(200f);",
+            "                    }, () -> {",
+            "                        if(sel[0].childrenPressed()) return;"
+          ],
+          "Replace": [
+            "                        })).size(200f);",
+            "                    }, () -> {",
+            "                        if(sel[0].childrenPressed()) return;"
+          ]
+        },
+        {
+          "Find": [
+            "                    sel[0].getStyle().up = Tex.pane;",
+            "",
+            "                    if(++i % cols == 0){",
+            "                        t.row();",
+            "                    }",
+            "                }",
+            "",
+            "                if(firstSchematic == null){"
+          ],
+          "Replace": [
+            "                    sel[0].getStyle().up = Tex.pane;",
+            "                    folders.file(sel[0], key);",
+            "                }",
+            "",
+            "                if(folders.empty(i)){",
+            "                    t.row();"
+          ]
+        },
+        {
+          "Find": [
+            "        }).grow().scrollX(false);",
+            "    }",
+            "",
+            "    public void showInfo"
+          ],
+          "Replace": [
+            "        }).grow().scrollX(false).get();",
+            "        if(folders.enabled()) schematicPane.setFlickScroll(false);",
+            "    }",
+            "",
+            "    public void showInfo"
+          ]
+        },
+        {
+          "Find": [
+            "                                        selectedTags.replace(tag, result);"
+          ],
+          "Replace": [
+            "                                        for(Seq<String> selection : folderTags.values()) selection.replace(tag, result);"
+          ]
+        },
+        {
+          "Find": [
+            "                                    selectedTags.remove(tag);",
+            "                                    tags.remove(tag);"
+          ],
+          "Replace": [
+            "                                    for(Seq<String> selection : folderTags.values()) selection.remove(tag);",
+            "                                    tags.remove(tag);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/EditorMapsDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "                    maps.removeMap(map);"
+          ],
+          "Replace": [
+            "                    maps.removeMap(map);",
+            "                    FlareFolders.removed(map);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/MapListDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "            TextButton button = mapTable.button(\"\", Styles.grayt, () -> showMap(map)).width(mapsize).bottom().pad(8).get();",
+            "            button.clearChildren();",
+            "            button.margin(9);",
+            "            button.bottom();",
+            "",
+            "            //TODO hide in editor?",
+            "            button.table(t -> {",
+            "                t.left();",
+            "                for(Gamemode mode : Gamemode.all){",
+            "                    TextureRegionDrawable icon = Vars.ui.getIcon(\"mode\" + Strings.capitalize(mode.name()) + \"Small\");",
+            "                    if(mode.valid(map) && Core.atlas.isFound(icon.getRegion())){",
+            "                        t.image(icon).size(16f).pad(4f);",
+            "                    }",
+            "                }",
+            "                if(t.getChildren().size == 0){",
+            "                    t.add().size(16f).pad(4f);",
+            "                }",
+            "            }).left().row();",
+            "",
+            "            button.add(map.name()).width(mapsize - 18f).center().get().setEllipsis(true);",
+            "            button.row();",
+            "            button.image().growX().pad(4).color(Pal.gray);",
+            "            button.row();",
+            "            button.stack(new Image(map.safeTexture()).setScaling(Scaling.fit), new BorderImage(map.safeTexture()).setScaling(Scaling.fit)).size(mapsize - 20f);",
+            "",
+            "            if(displayType){",
+            "                button.row();",
+            "                button.add(map.custom ? \"@custom\" : map.workshop ? \"@workshop\" : map.mod != null ? \"[lightgray]\" + map.mod.meta.displayName : \"@builtin\").color(Color.gray).padTop(3);",
+            "            }",
+            "",
+            "            folders.file(button, key);"
+          ],
+          "Replace": [
+            "            arc.func.Cons<Button> buildCard = button -> {",
+            "                button.clearChildren();",
+            "                button.margin(9);",
+            "                button.bottom();",
+            "",
+            "                //TODO hide in editor?",
+            "                button.table(t -> {",
+            "                    t.left();",
+            "                    for(Gamemode mode : Gamemode.all){",
+            "                        TextureRegionDrawable icon = Vars.ui.getIcon(\"mode\" + Strings.capitalize(mode.name()) + \"Small\");",
+            "                        if(mode.valid(map) && Core.atlas.isFound(icon.getRegion())){",
+            "                            t.image(icon).size(16f).pad(4f);",
+            "                        }",
+            "                    }",
+            "                    if(t.getChildren().size == 0){",
+            "                        t.add().size(16f).pad(4f);",
+            "                    }",
+            "                }).left().row();",
+            "",
+            "                button.add(map.name()).width(mapsize - 18f).center().get().setEllipsis(true);",
+            "                button.row();",
+            "                button.image().growX().pad(4).color(Pal.gray);",
+            "                button.row();",
+            "                button.stack(new Image(map.safeTexture()).setScaling(Scaling.fit), new BorderImage(map.safeTexture()).setScaling(Scaling.fit)).size(mapsize - 20f);",
+            "",
+            "                if(displayType){",
+            "                    button.row();",
+            "                    button.add(map.custom ? \"@custom\" : map.workshop ? \"@workshop\" : map.mod != null ? \"[lightgray]\" + map.mod.meta.displayName : \"@builtin\").color(Color.gray).padTop(3);",
+            "                }",
+            "            };",
+            "            TextButton button = mapTable.button(\"\", Styles.grayt, () -> showMap(map)).width(mapsize).bottom().pad(8).get();",
+            "            buildCard.get(button);",
+            "            folders.file(button, key, buildCard);"
+          ]
+        }
+      ]
+    },
+    {
+      "Path": "core/src/mindustry/ui/dialogs/SchematicsDialog.java",
+      "Edits": [
+        {
+          "Find": [
+            "                    Button[] sel = {null};",
+            "                    sel[0] = t.button(b -> {"
+          ],
+          "Replace": [
+            "                    Cons<Button> buildCard = b -> {"
+          ]
+        },
+        {
+          "Find": [
+            "                        })).size(200f);",
+            "                    }, () -> {",
+            "                        if(sel[0].childrenPressed()) return;"
+          ],
+          "Replace": [
+            "                        })).size(200f);",
+            "                    };",
+            "                    Button[] sel = {null};",
+            "                    sel[0] = t.button(buildCard, () -> {",
+            "                        if(sel[0].childrenPressed()) return;"
+          ]
+        },
+        {
+          "Find": [
+            "                    folders.file(sel[0], key);"
+          ],
+          "Replace": [
+            "                    folders.file(sel[0], key, buildCard);"
+          ]
+        },
+        {
+          "Find": [
+            "    void showNewIconTag(Cons<String> cons){",
+            "        new Dialog(){{"
+          ],
+          "Replace": [
+            "    void showNewIconTag(Cons<String> cons){",
+            "        showIconTagPicker(out -> !tags.contains(out), out -> {",
+            "            tags.add(out);",
+            "            tagsChanged();",
+            "            cons.get(out);",
+            "        });",
+            "    }",
+            "",
+            "    static void showIconTagPicker(Boolf<String> accepts, Cons<String> selected){",
+            "        new Dialog(){{"
+          ]
+        },
+        {
+          "Find": [
+            "            //TODO: use IconSelectDialog",
+            "            cont.pane(t -> {"
+          ],
+          "Replace": [
+            "            cont.pane(t -> {"
+          ]
+        },
+        {
+          "Find": [
+            "                        if(tags.contains(out)) continue;",
+            "",
+            "                        t.button(Icon.icons.get(icon), Styles.flati, iconMed, () -> {",
+            "                            tags.add(out);",
+            "                            tagsChanged();",
+            "                            cons.get(out);",
+            "                            hide();",
+            "                        });"
+          ],
+          "Replace": [
+            "                        if(!accepts.get(out)) continue;",
+            "",
+            "                        t.button(Icon.icons.get(icon), Styles.flati, iconMed, () -> {",
+            "                            selected.get(out);",
+            "                            hide();",
+            "                        });"
+          ]
+        },
+        {
+          "Find": [
+            "                        var all = content.getBy(ctype).<UnlockableContent>as().select(u -> !u.isHidden() && u.unlockedNow() && u.hasEmoji());",
+            "",
+            "                        t.row();",
+            "                        if(all.count(u -> !tags.contains(u.emoji())) > 0) t.image().colspan(cols).growX().width(Float.NEGATIVE_INFINITY).height(3f).color(Pal.accent);",
+            "                        t.row();",
+            "",
+            "                        i = 0;",
+            "                        for(UnlockableContent u : all){",
+            "                            if(tags.contains(u.emoji())) continue;",
+            "                            t.button(new TextureRegionDrawable(u.uiIcon), Styles.flati, iconMed, () -> {",
+            "                                String out = u.emoji() + \"\";",
+            "",
+            "                                tags.add(out);",
+            "                                tagsChanged();",
+            "                                cons.get(out);",
+            "",
+            "                                hide();",
+            "                            }).tooltip(u.localizedName);"
+          ],
+          "Replace": [
+            "                        var all = content.getBy(ctype).<UnlockableContent>as()",
+            "                            .select(u -> !u.isHidden() && u.unlockedNow() && u.hasEmoji() && accepts.get(u.emoji()));",
+            "                        if(all.isEmpty()) continue;",
+            "",
+            "                        t.row();",
+            "                        t.image().colspan(cols).growX().width(Float.NEGATIVE_INFINITY).height(3f).color(Pal.accent);",
+            "                        t.row();",
+            "",
+            "                        i = 0;",
+            "                        for(UnlockableContent u : all){",
+            "                            t.button(new TextureRegionDrawable(u.uiIcon), Styles.flati, iconMed, () -> {",
+            "                                selected.get(u.emoji());",
+            "                                hide();",
+            "                            }).tooltip(u.localizedName);"
+          ]
+        }
+      ]
     }
   ],
   "WindowsSources": [
+    { "Path": "core/src/mindustry/ui/dialogs/FlareFolders.java", "Asset": "FlareFolders.java" },
     { "Path": "core/src/mindustry/core/FlareUiScale.java", "Asset": "FlareUiScale.java" },
     { "Path": "core/src/mindustry/ui/FlareFonts.java", "Asset": "FlareFonts.java" },
     { "Path": "desktop/src/mindustry/desktop/WindowsBorderlessWindow.java", "Asset": "WindowsBorderlessWindow.java" },

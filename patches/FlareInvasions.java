@@ -54,8 +54,7 @@ public final class FlareInvasions{
     }
 
     private static boolean enabled(){
-        return available() && !net.active() && LauncherMods.campaignInvasionsEnabled() &&
-            !mods.list().contains(mod -> mod.enabled());
+        return available() && !net.client() && LauncherMods.campaignInvasionsEnabled();
     }
 
     public static boolean allowInvasions(Planet planet){
@@ -148,7 +147,7 @@ public final class FlareInvasions{
     }
 
     private static boolean running(){
-        return !stopping && !net.active() && state.isCampaign() && state.isPlaying() && !state.gameOver;
+        return !stopping && !net.client() && state.isCampaign() && state.isPlaying() && !state.gameOver;
     }
 
     private static boolean sameCampaign(Planet active, Planet candidate){
@@ -160,8 +159,8 @@ public final class FlareInvasions{
         Fi directory = tmpDirectory.child("flare-invasion-" + UUID.randomUUID());
         Defense defense = null;
         try{
-            if(sector.save == null || !sector.save.file.exists() ||
-                (sector.save.meta != null && sector.save.meta.mods != null && sector.save.meta.mods.length > 0)){
+            if(mods.requiresReload()) return false;
+            if(sector.save == null || !sector.save.file.exists()){
                 failed.add(sector);
                 return true;
             }
@@ -172,6 +171,7 @@ public final class FlareInvasions{
             Core.settings.manualSave();
             Fi settings = Core.settings.getSettingsFile();
             if(settings.exists()) settings.copyTo(directory.child("settings.bin"));
+            FlareInvasionWorker.snapshotMods(directory);
             defense = new Defense(sector, directory);
             send(defense, false);
             defense.worker = transport.start(directory);

@@ -30,6 +30,7 @@ public final class FlareCampaign{
 
     public static class Mining{
         public ObjectMap<Item, SectorInfo.ExportStat> deliveries = new ObjectMap<>();
+        public ObjectMap<Item, SectorInfo.ExportStat> nonMiningFlow = new ObjectMap<>();
         public Seq<Miner> miners = new Seq<>();
         public ObjectFloatMap<Item> fractions = new ObjectFloatMap<>();
         public boolean ready;
@@ -48,6 +49,21 @@ public final class FlareCampaign{
             return null;
         }
         return mining(info);
+    }
+
+    static void sampleCoreFlow(SectorInfo info, Mining mining, Item item, int coreDelta){
+        int delivered = mining.delivered[item.id];
+        if(mining.ready){
+            var flow = mining.nonMiningFlow.get(item);
+            if(flow == null){
+                flow = new SectorInfo.ExportStat();
+                flow.mean = legacyFactoryRate(info, mining, item);
+                mining.nonMiningFlow.put(item, flow);
+            }
+            // Separate core withdrawals and other deliveries before vanilla caps its production statistic.
+            info.updateDelta(item, mining.nonMiningFlow, coreDelta - delivered);
+        }
+        info.updateDelta(item, mining.deliveries, delivered);
     }
 
     static void endDeliveryAccounting(Mining mining){
@@ -176,6 +192,13 @@ public final class FlareCampaign{
     }
 
     private static float factoryRate(SectorInfo info, Mining mining, Item item){
+        var flow = mining.nonMiningFlow.get(item);
+        if(flow == null || !Float.isFinite(flow.mean)) return legacyFactoryRate(info, mining, item);
+        var raw = info.rawProduction.get(item);
+        return raw == null ? flow.mean : Math.min(flow.mean, raw.mean);
+    }
+
+    private static float legacyFactoryRate(SectorInfo info, Mining mining, Item item){
         var total = info.production.get(item);
         if(total == null) return 0f;
         var measured = mining.deliveries.get(item);
@@ -229,7 +252,7 @@ public final class FlareCampaign{
     }
 
     private static boolean enabled(){
-        return !net.active() && LauncherMods.campaignMiningEnabled();
+        return !net.client() && LauncherMods.campaignMiningEnabled();
     }
 
     private static boolean automated(Unit unit){

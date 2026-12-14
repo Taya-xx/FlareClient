@@ -7,17 +7,22 @@ import arc.struct.*;
 import arc.util.*;
 import mindustry.*;
 import mindustry.core.*;
+import mindustry.ctype.MappableContent;
+import mindustry.game.EventType.ServerLoadEvent;
 import mindustry.io.*;
+import mindustry.mod.Mod;
+import mindustry.mod.Mods.LoadedMod;
 import mindustry.net.*;
 import mindustry.type.*;
 import mindustry.ui.*;
 
 import java.io.*;
+import java.util.Arrays;
 import java.util.function.BooleanSupplier;
 
 import static mindustry.Vars.*;
 
-/** Runs vanilla Logic in a headless process with its own static engine state. */
+/** Runs game logic in a headless process with its own static engine state and mods. */
 public final class FlareInvasionWorker{
     private static SaveMeta original;
     private static boolean running;
@@ -31,6 +36,55 @@ public final class FlareInvasionWorker{
     /** Keep the player's view, playtime and control groups when replacing a headless map save. */
     public static String playerTag(String name, String fallback){
         return original == null ? fallback : original.tags.get(name, fallback);
+    }
+
+    /** Use private copies so workers and the game never write to the same mod installation. */
+    static void snapshotMods(Fi directory){
+        Seq<LoadedMod> enabled = mods.list().select(LoadedMod::enabled);
+        if(enabled.isEmpty()) return;
+
+        Fi snapshot = directory.child("mods");
+        snapshot.mkdirs();
+        for(int index = 0; index < enabled.size; index++){
+            LoadedMod mod = enabled.get(index);
+            Fi source = mod.file;
+            Fi target = snapshot.child(source.name());
+            if(target.exists()) target = snapshot.child(index + "-" + source.name());
+            if(source.isDirectory()){
+                target.mkdirs();
+                for(Fi child : source.list()) child.copyTo(target);
+            }else{
+                source.copyTo(target);
+            }
+
+            // This is the conventional Java mod config returned by Mods.getConfig.
+            String configFolder = mod.meta.name;
+            if(configFolder.equals(".") || configFolder.equals("..") ||
+                configFolder.indexOf('/') >= 0 || configFolder.indexOf('\\') >= 0 ||
+                configFolder.indexOf(':') >= 0) continue;
+            Fi config = modDirectory.child(configFolder).child("config.json");
+            Fi snapshotConfig = snapshot.child(configFolder).child("config.json");
+            if(config.exists() && !snapshotConfig.exists()) config.copyTo(snapshotConfig);
+        }
+
+        directory.child("enabled-mods.json").writeString(JsonIO.write(modIdentities(enabled)));
+        directory.child("mod-content.json").writeString(JsonIO.write(modContentNames()));
+    }
+
+    private static String[] modIdentities(Seq<LoadedMod> enabled){
+        return enabled.map(mod -> mod.name + ":" + mod.meta.version).sort().toArray(String.class);
+    }
+
+    private static String[] modContentNames(){
+        var required = new Seq<String>();
+        for(var group : content.getContentMap()){
+            for(var entry : group){
+                if(entry instanceof MappableContent named && entry.isModded() && !entry.isPatchContent() && !entry.removed){
+                    required.add(entry.getContentType().name() + ":" + named.name);
+                }
+            }
+        }
+        return required.sort().toArray(String.class);
     }
 
     public static void run(Fi directory, arc.Files files, BooleanSupplier ownerAlive){
@@ -73,11 +127,30 @@ public final class FlareInvasionWorker{
         Vars.init();
         UI.loadColors();
         Fonts.loadContentIconsHeadless();
+        Fi manifest = directory.child("enabled-mods.json");
+        if(manifest.exists() && !Arrays.equals(JsonIO.read(String[].class, manifest.readString()),
+            modIdentities(mods.list().select(LoadedMod::enabled)))){
+            throw new IOException("The background defense could not load the same mods as the game");
+        }
+
         content.createBaseContent();
+        mods.loadScripts();
+        content.createModContent();
         content.init();
+        mods.loadModPatches();
+        if(mods.hasContentErrors()) throw new IOException("Mod content could not be loaded in the background defense");
         bases.load();
         logic = new Logic();
         netServer = new NetServer();
+        mods.eachClass(Mod::init);
+        Events.fire(new ServerLoadEvent());
+        tasks.run();
+
+        // A client-only mod can load successfully but skip registering its saved content headlessly.
+        Fi modContent = directory.child("mod-content.json");
+        if(modContent.exists() && !Arrays.equals(JsonIO.read(String[].class, modContent.readString()), modContentNames())){
+            throw new IOException("The background defense has different mod content from the game");
+        }
         Time.setDeltaProvider(() -> 1f);
 
         String[] key = directory.child("sector.txt").readString().split("\n");
@@ -85,6 +158,13 @@ public final class FlareInvasionWorker{
         sector.info = JsonIO.read(SectorInfo.class, directory.child("sector.json").readString());
         Fi input = directory.child("input.msav");
         original = SaveIO.getMeta(input);
+        if(original.mods != null){
+            for(String required : original.mods){
+                int version = required.indexOf(':');
+                String name = version == -1 ? required : required.substring(0, version);
+                if(mods.locateMod(name) == null) throw new IOException("The defense save needs game mod " + name);
+            }
+        }
         SaveIO.load(input, world.makeSectorContext(sector));
         if(state.getSector() != sector || !sector.info.hasCore || !(state.rules.waves || state.rules.attackMode)){
             throw new IOException("The input save does not contain an active defense");

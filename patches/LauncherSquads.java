@@ -1,9 +1,8 @@
 package mindustry.ui.fragments;
 
+import arc.Core;
 import arc.Events;
 import arc.input.KeyCode;
-import arc.scene.event.InputEvent;
-import arc.scene.event.InputListener;
 import arc.scene.event.Touchable;
 import arc.scene.ui.Button;
 import arc.scene.ui.ScrollPane;
@@ -21,6 +20,7 @@ import mindustry.gen.Tex;
 import mindustry.gen.Unit;
 import mindustry.graphics.LauncherMods;
 import mindustry.graphics.Pal;
+import mindustry.input.Binding;
 import mindustry.ui.Styles;
 import mindustry.world.meta.StatValues;
 
@@ -31,12 +31,13 @@ import static mindustry.Vars.*;
 
 /** Local shortcuts for recalling a selection in the current match. */
 final class LauncherSquads{
-    private static final InputListener ignoreBadgeClicks = new InputListener(){
-        @Override
-        public boolean touchDown(InputEvent event, float x, float y, int pointer, KeyCode button){
-            event.stop();
-            return true;
-        }
+    private static final KeyCode[] digits = {
+        KeyCode.num1, KeyCode.num2, KeyCode.num3, KeyCode.num4, KeyCode.num5,
+        KeyCode.num6, KeyCode.num7, KeyCode.num8, KeyCode.num9, KeyCode.num0
+    };
+    private static final KeyCode[] keypad = {
+        KeyCode.numpad1, KeyCode.numpad2, KeyCode.numpad3, KeyCode.numpad4, KeyCode.numpad5,
+        KeyCode.numpad6, KeyCode.numpad7, KeyCode.numpad8, KeyCode.numpad9, KeyCode.numpad0
     };
 
     private final Seq<Squad> squads = new Seq<>();
@@ -107,20 +108,33 @@ final class LauncherSquads{
         pane.setScrollYForce(0);
     }
 
-    private void select(Squad squad){
-        if(!commandPanelVisible()) return;
+    boolean recallShortcut(){
+        if(!LauncherMods.squadsEnabled() || player == null || !state.isGame() ||
+            !Core.input.keyDown(Binding.commandMode) || Core.input.keyDown(Binding.createControlGroup)) return false;
+        var commandKey = Binding.commandMode.value.key;
+        for(int i = 0; i < Math.min(squads.size, digits.length); i++){
+            if((digits[i] != commandKey && Core.input.keyTap(digits[i])) ||
+                (keypad[i] != commandKey && Core.input.keyTap(keypad[i]))){
+                return select(squads.get(squads.size - i - 1));
+            }
+        }
+        return false;
+    }
+
+    private boolean select(Squad squad){
         checkTeam();
-        if(!squads.contains(squad, true)) return;
+        if(!squads.contains(squad, true)) return false;
         recalled.clear();
         for(int i = 0; i < squad.ids.size; i++){
             Unit unit = Groups.unit.getByID(squad.ids.get(i));
             if(canSelect(unit)) recalled.add(unit);
         }
-        if(recalled.isEmpty()) return;
+        if(recalled.isEmpty()) return false;
         control.input.selectedUnits.set(recalled);
         recalled.clear();
         control.input.commandBuildings.clear();
         Events.fire(Trigger.unitCommandChange);
+        return true;
     }
 
     private void remove(Squad squad){
@@ -156,11 +170,13 @@ final class LauncherSquads{
         for(int index = 0; index < squads.size; index++){
             var squad = squads.get(index);
             if(index > 0) rows.image(Tex.whiteui, Pal.gray).height(1f).growX().row();
-            rows.table(Styles.black8, row -> {
+            rows.table(row -> {
                 var select = new Button(selectionStyle);
                 select.name = "launcher-squad-select";
                 select.left().margin(4f);
-                select.clicked(() -> select(squad));
+                select.clicked(() -> {
+                    if(commandPanelVisible()) select(squad);
+                });
                 var icons = new Table();
                 icons.left();
                 int occupied = 0;
@@ -172,8 +188,7 @@ final class LauncherSquads{
                     var badge = StatValues.stack(type, showCounts ? squad.counts[id] : 0, false);
                     // StatValues installs a content click listener even with tooltips off.
                     badge.clearListeners();
-                    badge.touchable = Touchable.enabled;
-                    badge.addListener(ignoreBadgeClicks);
+                    badge.touchable = Touchable.disabled;
                     icons.add(badge).size(32f).pad(2f);
                 }
                 select.setDisabled(occupied == 0);
